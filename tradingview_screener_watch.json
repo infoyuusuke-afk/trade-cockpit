@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-01 20:32:08 JST",
+  "updated_at": "2026-12-02 01:14:06 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -633,7 +633,7 @@
           "high": 4954,
           "low": 4768,
           "market_cap": 2726864186035,
-          "sector": "Consumer Non-Durables",
+          "sector": "Retail Trade",
           "already_watched": true
         },
         {
@@ -3916,7 +3916,7 @@
       "high": 4954,
       "low": 4768,
       "market_cap": 2726864186035,
-      "sector": "Consumer Non-Durables",
+      "sector": "Retail Trade",
       "already_watched": true
     },
     {
@@ -5888,22 +5888,6 @@
       "already_watched": false
     },
     {
-      "code": "7649",
-      "name": "Sugi Holdings Co., Ltd.",
-      "exchange": "TSE",
-      "price": 1332.5,
-      "change_pct": -1.5151515151515151,
-      "volume": 2071000,
-      "relative_volume": 1.7596927547560985,
-      "atr_pct": 2.62,
-      "vwap": 1324,
-      "high": 1333,
-      "low": 1306.5,
-      "market_cap": 525818667571.99994,
-      "sector": "Retail Trade",
-      "already_watched": false
-    },
-    {
       "code": "4369",
       "name": "Tri Chemical Laboratories Inc.",
       "exchange": "TSE",
@@ -5917,6 +5901,22 @@
       "low": 2580,
       "market_cap": 92551623657,
       "sector": "Producer Manufacturing",
+      "already_watched": false
+    },
+    {
+      "code": "7649",
+      "name": "Sugi Holdings Co., Ltd.",
+      "exchange": "TSE",
+      "price": 1332.5,
+      "change_pct": -1.5151515151515151,
+      "volume": 2071000,
+      "relative_volume": 1.7596927547560985,
+      "atr_pct": 2.62,
+      "vwap": 1324,
+      "high": 1333,
+      "low": 1306.5,
+      "market_cap": 525818667571.99994,
+      "sector": "Retail Trade",
       "already_watched": false
     },
     {
