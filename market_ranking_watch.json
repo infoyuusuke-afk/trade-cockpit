@@ -1,6 +1,6 @@
 {
   "schema_version": "market-ranking-watch-1.0",
-  "updated_at": "2026-12-01 15:36:19 JST",
+  "updated_at": "2026-12-01 20:32:02 JST",
   "source": "Yahoo!ファイナンス 日本株ランキング（値上がり率/値下がり率/出来高急増率/売買代金上位）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではなくYahoo!ファイナンスの遅延/日次データ。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。",
   "rankings": {
@@ -16,7 +16,7 @@
           "price": "3,415",
           "change_yen": "+225",
           "change_pct": "+7.05",
-          "volume": "59,000",
+          "volume": "68,500",
           "already_watched": false
         },
         {
@@ -27,7 +27,7 @@
           "price": "333",
           "change_yen": "+21",
           "change_pct": "+6.73",
-          "volume": "1,508,200",
+          "volume": "1,586,700",
           "already_watched": false
         },
         {
@@ -38,7 +38,7 @@
           "price": "896",
           "change_yen": "+52",
           "change_pct": "+6.16",
-          "volume": "365,300",
+          "volume": "427,000",
           "already_watched": false
         },
         {
@@ -49,7 +49,7 @@
           "price": "89",
           "change_yen": "+5",
           "change_pct": "+5.95",
-          "volume": "2,317,700",
+          "volume": "2,431,200",
           "already_watched": false
         },
         {
@@ -60,7 +60,7 @@
           "price": "4,259",
           "change_yen": "+227",
           "change_pct": "+5.63",
-          "volume": "859,500",
+          "volume": "1,121,900",
           "already_watched": false
         },
         {
@@ -71,7 +71,7 @@
           "price": "1,818",
           "change_yen": "+96",
           "change_pct": "+5.57",
-          "volume": "551,800",
+          "volume": "630,600",
           "already_watched": false
         },
         {
@@ -82,7 +82,7 @@
           "price": "2,824",
           "change_yen": "+148.5",
           "change_pct": "+5.55",
-          "volume": "2,562,100",
+          "volume": "3,203,200",
           "already_watched": false
         },
         {
@@ -93,7 +93,7 @@
           "price": "5,908",
           "change_yen": "+308",
           "change_pct": "+5.50",
-          "volume": "39,559,600",
+          "volume": "41,185,900",
           "already_watched": false
         },
         {
@@ -104,7 +104,7 @@
           "price": "4,891",
           "change_yen": "+252",
           "change_pct": "+5.43",
-          "volume": "2,254,100",
+          "volume": "3,606,300",
           "already_watched": false
         },
         {
@@ -115,7 +115,7 @@
           "price": "2,892",
           "change_yen": "+148",
           "change_pct": "+5.39",
-          "volume": "122,600",
+          "volume": "131,600",
           "already_watched": false
         },
         {
@@ -126,7 +126,7 @@
           "price": "6,500",
           "change_yen": "+330",
           "change_pct": "+5.35",
-          "volume": "42,500",
+          "volume": "69,700",
           "already_watched": false
         },
         {
@@ -137,7 +137,7 @@
           "price": "1,679",
           "change_yen": "+83",
           "change_pct": "+5.20",
-          "volume": "4,254,900",
+          "volume": "6,052,500",
           "already_watched": false
         },
         {
@@ -148,7 +148,7 @@
           "price": "1,380",
           "change_yen": "+67",
           "change_pct": "+5.10",
-          "volume": "77,300",
+          "volume": "84,700",
           "already_watched": false
         },
         {
@@ -159,7 +159,7 @@
           "price": "2,589",
           "change_yen": "+124.5",
           "change_pct": "+5.05",
-          "volume": "5,205,400",
+          "volume": "5,768,700",
           "already_watched": false
         },
         {
@@ -170,7 +170,7 @@
           "price": "3,579",
           "change_yen": "+172",
           "change_pct": "+5.05",
-          "volume": "3,881,900",
+          "volume": "5,021,800",
           "already_watched": false
         },
         {
@@ -181,7 +181,7 @@
           "price": "2,727",
           "change_yen": "+128",
           "change_pct": "+4.92",
-          "volume": "485,400",
+          "volume": "623,400",
           "already_watched": false
         },
         {
@@ -192,7 +192,7 @@
           "price": "3,235",
           "change_yen": "+146",
           "change_pct": "+4.73",
-          "volume": "66,160,000",
+          "volume": "71,537,400",
           "already_watched": true
         },
         {
@@ -203,7 +203,7 @@
           "price": "1,621",
           "change_yen": "+73",
           "change_pct": "+4.72",
-          "volume": "2,548,500",
+          "volume": "3,468,900",
           "already_watched": false
         },
         {
@@ -214,7 +214,7 @@
           "price": "335",
           "change_yen": "+15",
           "change_pct": "+4.69",
-          "volume": "403,500",
+          "volume": "427,300",
           "already_watched": false
         },
         {
@@ -225,7 +225,7 @@
           "price": "1,178",
           "change_yen": "+52",
           "change_pct": "+4.62",
-          "volume": "888,600",
+          "volume": "1,076,500",
           "already_watched": true
         }
       ]
@@ -242,7 +242,7 @@
           "price": "6,122",
           "change_yen": "-610",
           "change_pct": "-9.06",
-          "volume": "690,900",
+          "volume": "834,200",
           "already_watched": false
         },
         {
@@ -253,7 +253,7 @@
           "price": "2,610",
           "change_yen": "-238",
           "change_pct": "-8.36",
-          "volume": "1,904,200",
+          "volume": "2,071,000",
           "already_watched": false
         },
         {
@@ -264,7 +264,7 @@
           "price": "1,872",
           "change_yen": "-163",
           "change_pct": "-8.01",
-          "volume": "1,939,300",
+          "volume": "2,335,300",
           "already_watched": true
         },
         {
@@ -275,7 +275,7 @@
           "price": "942.5",
           "change_yen": "-73",
           "change_pct": "-7.19",
-          "volume": "2,635,400",
+          "volume": "3,346,300",
           "already_watched": false
         },
         {
@@ -286,7 +286,7 @@
           "price": "58",
           "change_yen": "-4",
           "change_pct": "-6.45",
-          "volume": "112,900",
+          "volume": "168,700",
           "already_watched": false
         },
         {
@@ -297,7 +297,7 @@
           "price": "1,474",
           "change_yen": "-92",
           "change_pct": "-5.87",
-          "volume": "335,200",
+          "volume": "353,800",
           "already_watched": false
         },
         {
@@ -308,7 +308,7 @@
           "price": "5,890",
           "change_yen": "-330",
           "change_pct": "-5.31",
-          "volume": "20,700",
+          "volume": "25,000",
           "already_watched": false
         },
         {
@@ -319,7 +319,7 @@
           "price": "586",
           "change_yen": "-32",
           "change_pct": "-5.18",
-          "volume": "318,900",
+          "volume": "363,700",
           "already_watched": false
         },
         {
@@ -330,7 +330,7 @@
           "price": "6,389",
           "change_yen": "-349",
           "change_pct": "-5.18",
-          "volume": "643,600",
+          "volume": "744,100",
           "already_watched": true
         },
         {
@@ -341,7 +341,7 @@
           "price": "3,500",
           "change_yen": "-185",
           "change_pct": "-5.02",
-          "volume": "233,800",
+          "volume": "263,100",
           "already_watched": false
         },
         {
@@ -352,7 +352,7 @@
           "price": "1,762",
           "change_yen": "-93",
           "change_pct": "-5.01",
-          "volume": "537,300",
+          "volume": "624,000",
           "already_watched": false
         },
         {
@@ -363,7 +363,7 @@
           "price": "1,955",
           "change_yen": "-102",
           "change_pct": "-4.96",
-          "volume": "294,400",
+          "volume": "356,800",
           "already_watched": false
         },
         {
@@ -374,7 +374,7 @@
           "price": "787",
           "change_yen": "-39",
           "change_pct": "-4.72",
-          "volume": "1,899,900",
+          "volume": "2,301,700",
           "already_watched": false
         },
         {
@@ -385,7 +385,7 @@
           "price": "6,220",
           "change_yen": "-300",
           "change_pct": "-4.60",
-          "volume": "179,900",
+          "volume": "224,400",
           "already_watched": false
         },
         {
@@ -396,7 +396,7 @@
           "price": "2,626",
           "change_yen": "-115",
           "change_pct": "-4.20",
-          "volume": "256,000",
+          "volume": "304,500",
           "already_watched": false
         },
         {
@@ -407,7 +407,7 @@
           "price": "4,570",
           "change_yen": "-190",
           "change_pct": "-3.99",
-          "volume": "187,300",
+          "volume": "218,900",
           "already_watched": false
         },
         {
@@ -418,7 +418,7 @@
           "price": "2,061",
           "change_yen": "-85",
           "change_pct": "-3.96",
-          "volume": "178,000",
+          "volume": "244,700",
           "already_watched": false
         },
         {
@@ -429,7 +429,7 @@
           "price": "2,396",
           "change_yen": "-96",
           "change_pct": "-3.85",
-          "volume": "784,300",
+          "volume": "936,300",
           "already_watched": true
         },
         {
@@ -440,7 +440,7 @@
           "price": "8,370",
           "change_yen": "-330",
           "change_pct": "-3.79",
-          "volume": "468,600",
+          "volume": "527,600",
           "already_watched": false
         },
         {
@@ -451,7 +451,7 @@
           "price": "1,348",
           "change_yen": "-52",
           "change_pct": "-3.71",
-          "volume": "787,100",
+          "volume": "1,003,400",
           "already_watched": false
         }
       ]
@@ -477,7 +477,7 @@
           "code": "295A",
           "market": "東証ETF",
           "price": "9,150",
-          "change_yen": "1,091",
+          "change_yen": "1,094",
           "change_pct": null,
           "volume": "2",
           "already_watched": false
@@ -499,7 +499,7 @@
           "code": "7500",
           "market": "東証STD",
           "price": "11,450",
-          "change_yen": "13,900",
+          "change_yen": "15,500",
           "change_pct": null,
           "volume": "100",
           "already_watched": false
@@ -539,28 +539,39 @@
         },
         {
           "rank": 8,
-          "name": "iシェアーズ 米ドル建てハイイールド社債",
-          "code": "2258",
-          "market": "東証ETF",
-          "price": "218.5",
-          "change_yen": "685,660",
-          "change_pct": null,
-          "volume": "12,090",
-          "already_watched": false
-        },
-        {
-          "rank": 9,
           "name": "(株)コパ・コーポレーション",
           "code": "7689",
           "market": "東証GRT",
           "price": "471",
-          "change_yen": "596,900",
+          "change_yen": "624,100",
           "change_pct": null,
           "volume": "11,000",
           "already_watched": false
         },
         {
+          "rank": 9,
+          "name": "iシェアーズ 米ドル建てハイイールド社債",
+          "code": "2258",
+          "market": "東証ETF",
+          "price": "218.5",
+          "change_yen": "685,870",
+          "change_pct": null,
+          "volume": "12,090",
+          "already_watched": false
+        },
+        {
           "rank": 10,
+          "name": "WisdomTree ブロード上場投信",
+          "code": "1684",
+          "market": "東証ETF",
+          "price": "2,659",
+          "change_yen": "3,550",
+          "change_pct": null,
+          "volume": "70",
+          "already_watched": false
+        },
+        {
+          "rank": 11,
           "name": "京福電気鉄道(株)",
           "code": "9049",
           "market": "東証STD",
@@ -571,23 +582,12 @@
           "already_watched": false
         },
         {
-          "rank": 11,
-          "name": "WisdomTree ブロード上場投信",
-          "code": "1684",
-          "market": "東証ETF",
-          "price": "2,659",
-          "change_yen": "3,200",
-          "change_pct": null,
-          "volume": "70",
-          "already_watched": false
-        },
-        {
           "rank": 12,
           "name": "GX グリーン・J-REIT",
           "code": "2855",
           "market": "東証ETF",
           "price": "855",
-          "change_yen": "3,721",
+          "change_yen": "3,722",
           "change_pct": null,
           "volume": "95",
           "already_watched": false
@@ -598,7 +598,7 @@
           "code": "2852",
           "market": "東証ETF",
           "price": "159",
-          "change_yen": "91,240",
+          "change_yen": "91,270",
           "change_pct": null,
           "volume": "2,380",
           "already_watched": false
@@ -616,6 +616,17 @@
         },
         {
           "rank": 15,
+          "name": "北沢産業(株)",
+          "code": "9930",
+          "market": "東証STD",
+          "price": "390",
+          "change_yen": "28,800",
+          "change_pct": null,
+          "volume": "800",
+          "already_watched": false
+        },
+        {
+          "rank": 16,
           "name": "AIセレクトメガトレンド日本株(ネットリターン)ETN",
           "code": "162A",
           "market": "東証ETF",
@@ -626,29 +637,29 @@
           "already_watched": false
         },
         {
-          "rank": 16,
-          "name": "北沢産業(株)",
-          "code": "9930",
-          "market": "東証STD",
-          "price": "390",
-          "change_yen": "28,100",
-          "change_pct": null,
-          "volume": "800",
-          "already_watched": false
-        },
-        {
           "rank": 17,
           "name": "(株)杉村倉庫",
           "code": "9307",
           "market": "東証STD",
           "price": "883",
-          "change_yen": "35,900",
+          "change_yen": "39,300",
           "change_pct": null,
           "volume": "1,200",
           "already_watched": false
         },
         {
           "rank": 18,
+          "name": "(株)白鳩",
+          "code": "3192",
+          "market": "東証STD",
+          "price": "181",
+          "change_yen": "1,347,300",
+          "change_pct": null,
+          "volume": "43,800",
+          "already_watched": false
+        },
+        {
+          "rank": 19,
           "name": "GX Morningstar 高配当 ESG-日本株式",
           "code": "2849",
           "market": "東証ETF",
@@ -656,17 +667,6 @@
           "change_yen": "548",
           "change_pct": null,
           "volume": "21",
-          "already_watched": false
-        },
-        {
-          "rank": 19,
-          "name": "(株)白鳩",
-          "code": "3192",
-          "market": "東証STD",
-          "price": "181",
-          "change_yen": "1,123,700",
-          "change_pct": null,
-          "volume": "43,800",
           "already_watched": false
         },
         {
@@ -694,7 +694,7 @@
           "price": "9,480",
           "change_yen": "-16",
           "change_pct": "-0.17",
-          "volume": "1,570,301,876,300",
+          "volume": "1,610,620,503,900",
           "already_watched": true
         },
         {
@@ -705,7 +705,7 @@
           "price": "28,060",
           "change_yen": "-120",
           "change_pct": "-0.43",
-          "volume": "581,523,476,000",
+          "volume": "615,889,039,500",
           "already_watched": true
         },
         {
@@ -716,7 +716,7 @@
           "price": "5,908",
           "change_yen": "+308",
           "change_pct": "+5.50",
-          "volume": "235,051,597,000",
+          "volume": "244,657,877,700",
           "already_watched": false
         },
         {
@@ -727,7 +727,7 @@
           "price": "3,235",
           "change_yen": "+146",
           "change_pct": "+4.73",
-          "volume": "216,040,480,500",
+          "volume": "233,438,959,700",
           "already_watched": true
         },
         {
@@ -738,7 +738,7 @@
           "price": "34,590",
           "change_yen": "-260",
           "change_pct": "-0.75",
-          "volume": "193,056,506,000",
+          "volume": "199,796,727,000",
           "already_watched": true
         },
         {
@@ -749,7 +749,7 @@
           "price": "7,391",
           "change_yen": "+198",
           "change_pct": "+2.75",
-          "volume": "164,293,434,300",
+          "volume": "169,537,725,400",
           "already_watched": false
         },
         {
@@ -760,30 +760,30 @@
           "price": "2,467.5",
           "change_yen": "+65.5",
           "change_pct": "+2.73",
-          "volume": "154,512,525,200",
+          "volume": "162,828,211,350",
           "already_watched": true
         },
         {
           "rank": 8,
-          "name": "(株)村田製作所",
-          "code": "6981",
-          "market": "東証PRM",
-          "price": "5,543",
-          "change_yen": "+163",
-          "change_pct": "+3.03",
-          "volume": "128,663,829,500",
-          "already_watched": false
-        },
-        {
-          "rank": 9,
           "name": "東京エレクトロン(株)",
           "code": "8035",
           "market": "東証PRM",
           "price": "8,605",
           "change_yen": "-118",
           "change_pct": "-1.35",
-          "volume": "120,268,960,200",
+          "volume": "143,074,684,400",
           "already_watched": true
+        },
+        {
+          "rank": 9,
+          "name": "(株)村田製作所",
+          "code": "6981",
+          "market": "東証PRM",
+          "price": "5,543",
+          "change_yen": "+163",
+          "change_pct": "+3.03",
+          "volume": "141,050,890,300",
+          "already_watched": false
         },
         {
           "rank": 10,
@@ -793,7 +793,7 @@
           "price": "2,120",
           "change_yen": "+87",
           "change_pct": "+4.28",
-          "volume": "118,619,372,850",
+          "volume": "125,755,806,900",
           "already_watched": true
         },
         {
@@ -804,40 +804,40 @@
           "price": "56,480",
           "change_yen": "+440",
           "change_pct": "+0.79",
-          "volume": "116,102,290,170",
+          "volume": "118,272,294,360",
           "already_watched": false
         },
         {
           "rank": 12,
-          "name": "(株)ディスコ",
-          "code": "6146",
-          "market": "東証PRM",
-          "price": "44,890",
-          "change_yen": "-180",
-          "change_pct": "-0.40",
-          "volume": "81,482,037,000",
-          "already_watched": true
-        },
-        {
-          "rank": 13,
           "name": "(株)ファーストリテイリング",
           "code": "9983",
           "market": "東証PRM",
           "price": "84,640",
           "change_yen": "-260",
           "change_pct": "-0.31",
-          "volume": "80,363,773,000",
+          "volume": "101,224,092,000",
           "already_watched": false
         },
         {
-          "rank": 14,
+          "rank": 13,
           "name": "(株)三菱ＵＦＪフィナンシャル・グループ",
           "code": "8306",
           "market": "東証PRM",
           "price": "3,274",
           "change_yen": "+27",
           "change_pct": "+0.83",
-          "volume": "72,521,568,400",
+          "volume": "95,458,744,700",
+          "already_watched": true
+        },
+        {
+          "rank": 14,
+          "name": "(株)ディスコ",
+          "code": "6146",
+          "market": "東証PRM",
+          "price": "44,890",
+          "change_yen": "-180",
+          "change_pct": "-0.40",
+          "volume": "88,804,293,000",
           "already_watched": true
         },
         {
@@ -848,63 +848,63 @@
           "price": "8,719",
           "change_yen": "-267",
           "change_pct": "-2.97",
-          "volume": "71,097,876,000",
+          "volume": "83,633,318,200",
           "already_watched": true
         },
         {
           "rank": 16,
-          "name": "(株)ＫＯＫＵＳＡＩ　ＥＬＥＣＴＲＩＣ",
-          "code": "6525",
-          "market": "東証PRM",
-          "price": "5,311",
-          "change_yen": "+79",
-          "change_pct": "+1.51",
-          "volume": "56,524,637,900",
-          "already_watched": false
-        },
-        {
-          "rank": 17,
-          "name": "三菱重工業(株)",
-          "code": "7011",
-          "market": "東証PRM",
-          "price": "2,898.5",
-          "change_yen": "+73.5",
-          "change_pct": "+2.60",
-          "volume": "54,382,677,900",
-          "already_watched": true
-        },
-        {
-          "rank": 18,
           "name": "ソニーグループ(株)",
           "code": "6758",
           "market": "東証PRM",
           "price": "4,329",
           "change_yen": "-133",
           "change_pct": "-2.98",
-          "volume": "54,142,789,300",
+          "volume": "80,924,377,400",
           "already_watched": true
         },
         {
-          "rank": 19,
+          "rank": 17,
           "name": "(株)日立製作所",
           "code": "6501",
           "market": "東証PRM",
           "price": "5,372",
           "change_yen": "-138",
           "change_pct": "-2.50",
-          "volume": "52,752,216,600",
+          "volume": "75,520,193,000",
           "already_watched": true
         },
         {
-          "rank": 20,
+          "rank": 18,
+          "name": "三菱重工業(株)",
+          "code": "7011",
+          "market": "東証PRM",
+          "price": "2,898.5",
+          "change_yen": "+73.5",
+          "change_pct": "+2.60",
+          "volume": "67,914,206,600",
+          "already_watched": true
+        },
+        {
+          "rank": 19,
           "name": "(株)みずほフィナンシャルグループ",
           "code": "8411",
           "market": "東証PRM",
           "price": "8,141",
           "change_yen": "+219",
           "change_pct": "+2.76",
-          "volume": "46,938,992,600",
+          "volume": "63,858,153,000",
           "already_watched": false
+        },
+        {
+          "rank": 20,
+          "name": "トヨタ自動車(株)",
+          "code": "7203",
+          "market": "東証PRM",
+          "price": "3,443",
+          "change_yen": "+34",
+          "change_pct": "+1.00",
+          "volume": "63,226,216,900",
+          "already_watched": true
         }
       ]
     }
