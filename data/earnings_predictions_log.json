@@ -39018,7 +39018,10 @@
     "logged_at": "2026-11-26 03:51:11 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -0.96,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -5.18,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "3329",
@@ -39027,7 +39030,10 @@
     "logged_at": "2026-11-26 03:51:11 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -0.86,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 0.33,
+    "actual_direction": "中立",
+    "hit": true
   },
   {
     "code": "4369",
@@ -39036,7 +39042,10 @@
     "logged_at": "2026-11-26 03:51:11 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -2.09,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -8.36,
+    "actual_direction": "下落",
+    "hit": true
   },
   {
     "code": "7865",
@@ -39045,7 +39054,10 @@
     "logged_at": "2026-11-26 03:51:11 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -2.97,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -5.14,
+    "actual_direction": "下落",
+    "hit": true
   },
   {
     "code": "2593",
