@@ -1,44 +1,7 @@
 {
-  "updated_at": "2026-12-02 07:52:14 JST",
+  "updated_at": "2026-12-02 09:27:36 JST",
   "side": "SHORT",
   "status": "試運転・検証中",
-  "count": 2,
-  "candidates": [
-    {
-      "name": "Sansan（4443）",
-      "code": "4443",
-      "ticker": "4443.T",
-      "side": "SHORT",
-      "score": 68,
-      "trigger": 1838.0,
-      "stop": 2063.0,
-      "target1": 1500.0,
-      "target2": 1276.0,
-      "rvol": 1.83,
-      "atr_pct": 5.85,
-      "supply_phase": null,
-      "margin_caution_flagged": false,
-      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-11.1%／出来高比1.83倍／信用需給不明",
-      "caution": "貸借銘柄・在庫・逆日歩・空売り規制を楽天MS2で必ず確認。",
-      "status": "試運転・検証中（LONG側と異なりまだ実績なし）"
-    },
-    {
-      "name": "マネーフォワード（3994）",
-      "code": "3994",
-      "ticker": "3994.T",
-      "side": "SHORT",
-      "score": 61,
-      "trigger": 6260.0,
-      "stop": 6940.0,
-      "target1": 5240.0,
-      "target2": 4560.0,
-      "rvol": 1.46,
-      "atr_pct": 6.05,
-      "supply_phase": null,
-      "margin_caution_flagged": false,
-      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-9.6%／出来高比1.46倍／信用需給不明",
-      "caution": "貸借銘柄・在庫・逆日歩・空売り規制を楽天MS2で必ず確認。",
-      "status": "試運転・検証中（LONG側と異なりまだ実績なし）"
-    }
-  ]
+  "count": 0,
+  "candidates": []
 }
