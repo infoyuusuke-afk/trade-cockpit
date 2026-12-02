@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-02 12:26:21 JST",
+  "updated_at": "2026-12-02 15:35:59 JST",
   "relationships": [
     {
       "anchor": "キオクシアHD（285A）",
@@ -31,9 +31,9 @@
       "state": "確認",
       "confidence": 77,
       "anchor_today": {
-        "ret": 1.75,
-        "or15": "レンジ内",
-        "vwap": "上",
+        "ret": -3.37,
+        "or15": "下抜け",
+        "vwap": "下",
         "ema": "下向き"
       },
       "peer_today": {
@@ -74,9 +74,9 @@
       "state": "確認",
       "confidence": 73,
       "anchor_today": {
-        "ret": 1.75,
-        "or15": "レンジ内",
-        "vwap": "上",
+        "ret": -3.37,
+        "or15": "下抜け",
+        "vwap": "下",
         "ema": "下向き"
       },
       "peer_today": {
@@ -117,8 +117,8 @@
       "state": "確認",
       "confidence": 88,
       "anchor_today": {
-        "ret": 1.26,
-        "or15": "レンジ内",
+        "ret": -1.43,
+        "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -150,7 +150,7 @@
         "corr_all": 0.66,
         "corr_first_half": 0.6,
         "corr_second_half": 0.69,
-        "corr_after_open": -0.08,
+        "corr_after_open": -0.09,
         "big_days": 191,
         "big_same_dir_pct": 88.5,
         "corr20": 0.86,
@@ -160,8 +160,8 @@
       "state": "確認",
       "confidence": 88,
       "anchor_today": {
-        "ret": -0.75,
-        "or15": "レンジ内",
+        "ret": -4.2,
+        "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -203,7 +203,7 @@
       "state": "確認",
       "confidence": 87,
       "anchor_today": {
-        "ret": -2.41,
+        "ret": -8.62,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -246,8 +246,8 @@
       "state": "確認",
       "confidence": 86,
       "anchor_today": {
-        "ret": 0.83,
-        "or15": "レンジ内",
+        "ret": -2.37,
+        "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -289,10 +289,10 @@
       "state": "確認",
       "confidence": 85,
       "anchor_today": {
-        "ret": 2.44,
-        "or15": "上抜け",
-        "vwap": "上",
-        "ema": "上向き"
+        "ret": -1.6,
+        "or15": "下抜け",
+        "vwap": "下",
+        "ema": "下向き"
       },
       "peer_today": {
         "ret": null,
