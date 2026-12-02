@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:12:32.607533+09:00",
+  "updated_at": "2026-12-02T15:10:18.147490+09:00",
   "calendar": [
     {
       "code": "2391",
@@ -238,9 +238,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 521.0,
-        "return_5d_pct": -0.76,
-        "return_20d_pct": -2.98,
+        "last_close": 520.0,
+        "return_5d_pct": -0.95,
+        "return_20d_pct": -3.17,
         "momentum_direction": "中立"
       }
     },
@@ -268,9 +268,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1068.0,
-        "return_5d_pct": -0.19,
-        "return_20d_pct": -1.02,
+        "last_close": 1077.0,
+        "return_5d_pct": 1.32,
+        "return_20d_pct": 0.37,
         "momentum_direction": "中立"
       }
     },
@@ -298,10 +298,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2495.0,
-        "return_5d_pct": 5.36,
-        "return_20d_pct": 2.8,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 2520.0,
+        "return_5d_pct": 0.96,
+        "return_20d_pct": 5.48,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -5192,6 +5192,65 @@
   ],
   "catalysts": [
     {
+      "code": "1820",
+      "name": "西松建",
+      "title": "（訂正）「2027年３月期 第２四半期（中間期）決算短信〔日本基準〕(連結)」の一部訂正について",
+      "published_at": "2026-12-02T15:00:00+09:00",
+      "date": "2026-12-02",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261202590776.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "9823",
+      "name": "マミーマートＨＤ",
+      "title": "（訂正・数値データ訂正）「2026年９月期 決算短信〔日本基準〕（連結）」の一部訂正について",
+      "published_at": "2026-12-02T14:00:00+09:00",
+      "date": "2026-12-02",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261202590592.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "1326",
+      "name": "ＳＰＤＲゴール",
+      "title": "2026年9月期ＳＰＤＲゴールド・シェア決算短信",
+      "published_at": "2026-12-02T12:00:00+09:00",
+      "date": "2026-12-02",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261202590565.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "3672",
+      "name": "オルトプラスＨＤ",
+      "title": "（訂正）「2026年９月期決算短信〔日本基準〕（連結）」の一部訂正について",
+      "published_at": "2026-12-02T11:30:00+09:00",
+      "date": "2026-12-02",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261202590400.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "7719",
       "name": "東京衡機",
       "title": "(訂正)適時開示書類「非上場の親会社等（その他の関係会社）の 決算情報に関するお知らせ」の一部訂正について",
@@ -5985,6 +6044,11 @@
   ],
   "disclosure_coverage": [
     {
+      "date": "2026-12-02",
+      "pages": 1,
+      "truncated": false
+    },
+    {
       "date": "2026-12-01",
       "pages": 5,
       "truncated": false
@@ -5998,11 +6062,6 @@
       "date": "2026-11-29",
       "pages": 1,
       "truncated": false
-    },
-    {
-      "date": "2026-11-28",
-      "pages": 1,
-      "truncated": false
     }
   ],
   "errors": [],
@@ -6012,7 +6071,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-03",
   "momentum_validation": {
-    "resolved_n": 3255,
+    "resolved_n": 3256,
     "hit_rate_pct": 35.1,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
