@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-03 06:41:50 JST",
+  "updated_at": "2026-12-03 07:37:33 JST",
   "relationships": [
     {
       "anchor": "キオクシアHD（285A）",
@@ -52,8 +52,8 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "NAND・SSD価格と米国メモリ株",
-      "corr20": 0.71,
-      "corr60": 0.69,
+      "corr20": 0.55,
+      "corr60": 0.6,
       "sample20": 20,
       "sample60": 60,
       "intraday_corr": null,
@@ -61,18 +61,18 @@
       "bars": 0,
       "gap_test": {
         "days": 437,
-        "corr_all": 0.62,
+        "corr_all": 0.6,
         "corr_first_half": 0.63,
-        "corr_second_half": 0.6,
-        "corr_after_open": -0.02,
+        "corr_second_half": 0.58,
+        "corr_after_open": -0.03,
         "big_days": 302,
-        "big_same_dir_pct": 74.2,
-        "corr20": 0.71,
-        "corr60": 0.69,
+        "big_same_dir_pct": 72.8,
+        "corr20": 0.55,
+        "corr60": 0.6,
         "since": "2025-02-17"
       },
       "state": "確認",
-      "confidence": 74,
+      "confidence": 73,
       "anchor_today": {
         "ret": -3.24,
         "or15": "下抜け",
