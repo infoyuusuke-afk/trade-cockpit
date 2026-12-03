@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-04 07:00:21 JST",
+  "updated_at": "2026-12-04 07:51:31 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -4912,22 +4912,6 @@
       "already_watched": true
     },
     {
-      "code": "268A",
-      "name": "Rigaku Holdings Corporation",
-      "exchange": "TSE",
-      "price": 1465,
-      "change_pct": 5.168700646087581,
-      "volume": 2431500,
-      "relative_volume": 1.2102795364950425,
-      "atr_pct": 6.78,
-      "vwap": 1433,
-      "high": 1473,
-      "low": 1361,
-      "market_cap": 315788228241,
-      "sector": "Health Technology",
-      "already_watched": false
-    },
-    {
       "code": "446A",
       "name": "Northsand,Inc.",
       "exchange": "TSE",
@@ -4941,6 +4925,22 @@
       "low": 2625,
       "market_cap": 180090000000,
       "sector": "Technology Services",
+      "already_watched": false
+    },
+    {
+      "code": "268A",
+      "name": "Rigaku Holdings Corporation",
+      "exchange": "TSE",
+      "price": 1465,
+      "change_pct": 5.168700646087581,
+      "volume": 2431500,
+      "relative_volume": 1.2102795364950425,
+      "atr_pct": 6.78,
+      "vwap": 1433,
+      "high": 1473,
+      "low": 1361,
+      "market_cap": 315788228241,
+      "sector": "Health Technology",
       "already_watched": false
     },
     {
@@ -6256,22 +6256,6 @@
       "already_watched": false
     },
     {
-      "code": "6721",
-      "name": "Wintest Corp.",
-      "exchange": "TSE",
-      "price": 100,
-      "change_pct": 1.0101010101010102,
-      "volume": 1654300,
-      "relative_volume": 0.35754965126859556,
-      "atr_pct": 17.04,
-      "vwap": 100.66666666666669,
-      "high": 104,
-      "low": 98,
-      "market_cap": 6003458885,
-      "sector": "Electronic Technology",
-      "already_watched": false
-    },
-    {
       "code": "6727",
       "name": "Wacom Co., Ltd.",
       "exchange": "TSE",
@@ -6284,6 +6268,22 @@
       "high": 1016,
       "low": 1014,
       "market_cap": 135102936401.00002,
+      "sector": "Electronic Technology",
+      "already_watched": false
+    },
+    {
+      "code": "6721",
+      "name": "Wintest Corp.",
+      "exchange": "TSE",
+      "price": 100,
+      "change_pct": 1.0101010101010102,
+      "volume": 1654300,
+      "relative_volume": 0.35754965126859556,
+      "atr_pct": 17.04,
+      "vwap": 100.66666666666669,
+      "high": 104,
+      "low": 98,
+      "market_cap": 6003458885,
       "sector": "Electronic Technology",
       "already_watched": false
     },
