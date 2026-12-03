@@ -1,53 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-03T19:40:10.042930+09:00",
+  "updated_at": "2026-12-04T06:48:25.881363+09:00",
   "calendar": [
-    {
-      "code": "2590",
-      "name": "ダイドーグループホールディングス",
-      "date": "2026-11-26",
-      "source_url": "https://www.jpx.co.jp/listing/event-schedules/financial-announcement/tvdivq0000001ofb-att/kessan10_1120.xlsx",
-      "source": "JPX公表予定",
-      "status": "予定（変更あり）",
-      "watched": false,
-      "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
-        "upward_revision_probability": null,
-        "checks": [
-          "通期計画と進捗率・前年同期の季節性",
-          "営業利益と一過性損益の区別",
-          "会社予想と市場予想の差",
-          "増配の実質額（株式分割調整後）",
-          "決算前の株価上昇・織り込み"
-        ],
-        "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      }
-    },
-    {
-      "code": "7590",
-      "name": "タカショー",
-      "date": "2026-11-26",
-      "source_url": "https://www.jpx.co.jp/listing/event-schedules/financial-announcement/tvdivq0000001ofb-att/kessan10_1120.xlsx",
-      "source": "JPX公表予定",
-      "status": "予定（変更あり）",
-      "watched": false,
-      "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
-        "upward_revision_probability": null,
-        "checks": [
-          "通期計画と進捗率・前年同期の季節性",
-          "営業利益と一過性損益の区別",
-          "会社予想と市場予想の差",
-          "増配の実質額（株式分割調整後）",
-          "決算前の株価上昇・織り込み"
-        ],
-        "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      }
-    },
     {
       "code": "3031",
       "name": "ラクーンホールディングス",
@@ -57,13 +11,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261130588684.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -84,16 +34,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表",
-          "業績修正・方向要確認",
-          "配当変更・内容要確認"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261119583279.pdf",
-          "https://www.release.tdnet.info/inbs/140120261130588733.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -114,13 +57,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261126586801.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -141,15 +80,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "警戒材料あり",
-        "recent_tags": [
-          "決算発表",
-          "減配・無配"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261130588762.pdf",
-          "https://www.release.tdnet.info/inbs/140120261130588778.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -293,13 +226,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 322.0,
-        "return_5d_pct": -2.13,
-        "return_20d_pct": 5.23,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -323,13 +249,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 1407.0,
-        "return_5d_pct": -0.57,
-        "return_20d_pct": 6.03,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -353,13 +272,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 1129.0,
-        "return_5d_pct": 0.09,
-        "return_20d_pct": -0.18,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -383,13 +295,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 820.0,
-        "return_5d_pct": -2.03,
-        "return_20d_pct": -9.89,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -413,13 +318,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 1150.0,
-        "return_5d_pct": 4.74,
-        "return_20d_pct": 6.09,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -443,13 +341,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 1647.0,
-        "return_5d_pct": -4.58,
-        "return_20d_pct": 1.17,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -473,13 +364,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 323.0,
-        "return_5d_pct": 1.25,
-        "return_20d_pct": 1.25,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -503,13 +387,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 491.0,
-        "return_5d_pct": -1.21,
-        "return_20d_pct": -0.81,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -533,13 +410,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 276.0,
-        "return_5d_pct": 13.11,
-        "return_20d_pct": 4.15,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -563,13 +433,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 2852.0,
-        "return_5d_pct": -1.35,
-        "return_20d_pct": -1.18,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -593,13 +456,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 5520.0,
-        "return_5d_pct": 0.36,
-        "return_20d_pct": -1.78,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -623,6 +479,13 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
+      },
+      "momentum": {
+        "available": true,
+        "last_close": 2170.0,
+        "return_5d_pct": -2.16,
+        "return_20d_pct": -3.9,
+        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -646,6 +509,13 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
+      },
+      "momentum": {
+        "available": true,
+        "last_close": 8870.0,
+        "return_5d_pct": 3.14,
+        "return_20d_pct": 4.48,
+        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -669,6 +539,13 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
+      },
+      "momentum": {
+        "available": true,
+        "last_close": 1807.0,
+        "return_5d_pct": 1.57,
+        "return_20d_pct": -3.78,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -5971,374 +5848,6 @@
       "basis": "TDnet表題。数値・本文はリンク先で確認",
       "forecast_probability": null,
       "watched": false
-    },
-    {
-      "code": "7630",
-      "name": "壱番屋",
-      "title": "2027年２月期の期末配当予想の修正（無配）及び株主優待制度の廃止に関するお知らせ",
-      "published_at": "2026-11-30T19:15:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130589178.pdf",
-      "tags": [
-        "減配・無配"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "146A",
-      "name": "コロンビア・ワークス",
-      "title": "業績予想の修正に関するお知らせ",
-      "published_at": "2026-11-30T18:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588682.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4025",
-      "name": "多木化学",
-      "title": "投資有価証券売却益（特別利益）の計上に関するお知らせ",
-      "published_at": "2026-11-30T17:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261125586107.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6111",
-      "name": "旭精機",
-      "title": "特別利益（投資有価証券売却益）の計上及び業績予想の修正に関するお知らせ",
-      "published_at": "2026-11-30T16:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261126586863.pdf",
-      "tags": [
-        "業績修正・方向要確認",
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7865",
-      "name": "ピープル",
-      "title": "2027年１月期第３四半期決算短信〔日本基準〕（非連結）",
-      "published_at": "2026-11-30T16:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588762.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7865",
-      "name": "ピープル",
-      "title": "配当予想の修正（無配）に関するお知らせ",
-      "published_at": "2026-11-30T16:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588778.pdf",
-      "tags": [
-        "減配・無配"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8887",
-      "name": "シーラＨＤ",
-      "title": "配当予想の修正（増配）に関するお知らせ",
-      "published_at": "2026-11-30T16:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588754.pdf",
-      "tags": [
-        "増配"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3628",
-      "name": "Ｇ－データＨＲ",
-      "title": "営業外費用の計上および連結業績予想の修正に関するお知らせ",
-      "published_at": "2026-11-30T16:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588202.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3967",
-      "name": "Ｇ－エルテス",
-      "title": "資本政策の進捗報告～配当方針変更と配当予想の修正で株主還元強化へ～",
-      "published_at": "2026-11-30T16:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261127588140.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3967",
-      "name": "Ｇ－エルテス",
-      "title": "配当方針の変更及び2027年２月期期末の配当予想の修正（初配）に関するお知らせ",
-      "published_at": "2026-11-30T16:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261126587065.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6493",
-      "name": "ＮＩＴＴＡＮ",
-      "title": "投資有価証券売却に伴う特別利益の計上見込みに関するお知らせ",
-      "published_at": "2026-11-30T16:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588920.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7176",
-      "name": "Ｐ－シンプレクスＦＨ",
-      "title": "2027年３月期 中間決算短信〔日本基準〕（連結）",
-      "published_at": "2026-11-30T16:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588448.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "9248",
-      "name": "人・夢・技術Ｇ",
-      "title": "(訂正・数値データ訂正)「2026年９月期 決算短信［日本基準］(連結)」の一部訂正について",
-      "published_at": "2026-11-30T16:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261126586890.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3031",
-      "name": "ラクーンＨＤ",
-      "title": "2027年４月期第２四半期（中間期）決算短信〔日本基準〕(連結)",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588684.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4369",
-      "name": "トリケミカル",
-      "title": "2027年1月期　第3四半期決算短信〔日本基準〕（連結）",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261126586801.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4933",
-      "name": "Ｉｎｅ",
-      "title": "（訂正）「ＭＢＯの実施に関する賛同及び応募中立の意見表明のお知らせ」の一部訂正について",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588857.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4933",
-      "name": "Ｉｎｅ",
-      "title": "（訂正）公開買付開始公告の訂正に関するお知らせ",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588844.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6305",
-      "name": "日立建機",
-      "title": "株式分割、定款一部変更、配当予想の修正及び株主優待品の贈呈に関するお知らせ",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588795.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8349",
-      "name": "東北銀",
-      "title": "臨時株主総会及び種類株主総会招集のための基準日設定の取消しに関するお知らせ",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588292.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8742",
-      "name": "小林洋行",
-      "title": "（開示事項の経過）固定資産の譲渡完了及び特別利益の計上に関するお知らせ",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261127587323.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "9110",
-      "name": "ユナイテド海",
-      "title": "「日本郵船による当社株式公開買付けへの賛同・応募推奨」及び（訂正）「自己株式公開買付け予定」の一部訂正",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588773.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "9934",
-      "name": "因幡電産",
-      "title": "配当予想の修正（増配）及び自己株式取得に係る事項の決定に関するお知らせ",
-      "published_at": "2026-11-30T15:30:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588437.pdf",
-      "tags": [
-        "増配"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "5184",
-      "name": "ニチリン",
-      "title": "特別損失（減損損失）の計上、連結業績予想の修正及び個別業績の前期実績値との差異に関するお知らせ",
-      "published_at": "2026-11-30T15:00:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261127587786.pdf",
-      "tags": [
-        "業績修正・方向要確認",
-        "一過性損失"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3329",
-      "name": "東和フード",
-      "title": "2027年４月期第２四半期（中間期）決算短信〔日本基準〕（非連結）",
-      "published_at": "2026-11-30T14:20:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261119583279.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3329",
-      "name": "東和フード",
-      "title": "2027年４月期第２四半期業績予想値と実績値の差異および通期業績予想の修正ならびに剰余金の配当（中間配当）、期末配当予想の修正に関するお知らせ",
-      "published_at": "2026-11-30T14:20:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588733.pdf",
-      "tags": [
-        "業績修正・方向要確認",
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3710",
-      "name": "ジョルダン",
-      "title": "（訂正）「2026年9月期決算 事業内容・展開について」の一部訂正について",
-      "published_at": "2026-11-30T14:01:00+09:00",
-      "date": "2026-11-30",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261130588722.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
     }
   ],
   "sources": [
@@ -6348,10 +5857,15 @@
     },
     {
       "url": "https://www.jpx.co.jp/listing/event-schedules/financial-announcement/tvdivq0000001ofb-att/kessan10_1120.xlsx",
-      "events": 222
+      "events": 220
     }
   ],
   "disclosure_coverage": [
+    {
+      "date": "2026-12-04",
+      "pages": 1,
+      "truncated": false
+    },
     {
       "date": "2026-12-03",
       "pages": 2,
@@ -6366,11 +5880,6 @@
       "date": "2026-12-01",
       "pages": 5,
       "truncated": false
-    },
-    {
-      "date": "2026-11-30",
-      "pages": 3,
-      "truncated": false
     }
   ],
   "errors": [],
@@ -6378,7 +5887,7 @@
   "coverage_note": "JPX掲載月次表の前7日〜先60日（掲載対象のみ、全銘柄網羅ではない）。TDnetは直近4暦日・各日最大8ページ。",
   "kabutan_calendar_url": "https://s.kabutan.jp/warnings/news_schedule/",
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
-  "momentum_target_date": "2026-12-04",
+  "momentum_target_date": "2026-12-07",
   "momentum_validation": {
     "resolved_n": 3256,
     "hit_rate_pct": 35.1,
