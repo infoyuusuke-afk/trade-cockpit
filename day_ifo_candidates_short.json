@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-03 11:37:07 JST",
+  "updated_at": "2026-12-03 14:40:26 JST",
   "side": "SHORT",
   "status": "試運転・検証中",
-  "count": 0,
-  "candidates": []
+  "count": 1,
+  "candidates": [
+    {
+      "name": "良品計画（7453）",
+      "code": "7453",
+      "ticker": "7453.T",
+      "side": "SHORT",
+      "score": 68,
+      "trigger": 4570.0,
+      "stop": 4925.0,
+      "target1": 4040.0,
+      "target2": 3680.0,
+      "rvol": 1.49,
+      "atr_pct": 3.51,
+      "supply_phase": null,
+      "margin_caution_flagged": false,
+      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-5.8%／出来高比1.49倍／信用需給不明",
+      "caution": "貸借銘柄・在庫・逆日歩・空売り規制を楽天MS2で必ず確認。",
+      "status": "試運転・検証中（LONG側と異なりまだ実績なし）"
+    }
+  ]
 }
