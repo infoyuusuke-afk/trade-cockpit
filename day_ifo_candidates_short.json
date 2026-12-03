@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-03 15:37:24 JST",
+  "updated_at": "2026-12-03 17:09:24 JST",
   "side": "SHORT",
   "status": "試運転・検証中",
   "count": 1,
@@ -11,14 +11,14 @@
       "side": "SHORT",
       "score": 75,
       "trigger": 4570.0,
-      "stop": 4935.0,
-      "target1": 4020.0,
-      "target2": 3660.0,
-      "rvol": 1.67,
-      "atr_pct": 3.47,
+      "stop": 4945.0,
+      "target1": 4010.0,
+      "target2": 3630.0,
+      "rvol": 2.03,
+      "atr_pct": 3.44,
       "supply_phase": null,
       "margin_caution_flagged": false,
-      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-4.8%／出来高比1.67倍／信用需給不明",
+      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-4.1%／出来高比2.03倍／信用需給不明",
       "caution": "貸借銘柄・在庫・逆日歩・空売り規制を楽天MS2で必ず確認。",
       "status": "試運転・検証中（LONG側と異なりまだ実績なし）"
     }
