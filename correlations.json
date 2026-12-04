@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04 12:35:59 JST",
+  "updated_at": "2026-12-04 15:23:20 JST",
   "relationships": [
     {
       "anchor": "キオクシアHD（285A）",
@@ -21,7 +21,7 @@
         "corr_all": 0.55,
         "corr_first_half": 0.58,
         "corr_second_half": 0.53,
-        "corr_after_open": -0.05,
+        "corr_after_open": -0.06,
         "big_days": 297,
         "big_same_dir_pct": 77.4,
         "corr20": 0.72,
@@ -31,8 +31,8 @@
       "state": "確認",
       "confidence": 77,
       "anchor_today": {
-        "ret": -0.78,
-        "or15": "レンジ内",
+        "ret": -11.62,
+        "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -52,8 +52,8 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "NAND・SSD価格と米国メモリ株",
-      "corr20": 0.52,
-      "corr60": 0.58,
+      "corr20": 0.71,
+      "corr60": 0.7,
       "sample20": 20,
       "sample60": 60,
       "intraday_corr": null,
@@ -61,21 +61,21 @@
       "bars": 0,
       "gap_test": {
         "days": 439,
-        "corr_all": 0.6,
+        "corr_all": 0.62,
         "corr_first_half": 0.63,
-        "corr_second_half": 0.58,
+        "corr_second_half": 0.61,
         "corr_after_open": -0.03,
         "big_days": 304,
-        "big_same_dir_pct": 72.7,
-        "corr20": 0.52,
-        "corr60": 0.58,
+        "big_same_dir_pct": 74.3,
+        "corr20": 0.71,
+        "corr60": 0.7,
         "since": "2025-02-17"
       },
       "state": "確認",
-      "confidence": 73,
+      "confidence": 74,
       "anchor_today": {
-        "ret": -0.78,
-        "or15": "レンジ内",
+        "ret": -11.62,
+        "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -107,7 +107,7 @@
         "corr_all": 0.66,
         "corr_first_half": 0.6,
         "corr_second_half": 0.69,
-        "corr_after_open": -0.09,
+        "corr_after_open": -0.1,
         "big_days": 193,
         "big_same_dir_pct": 88.6,
         "corr20": 0.86,
@@ -117,7 +117,7 @@
       "state": "確認",
       "confidence": 89,
       "anchor_today": {
-        "ret": -1.7,
+        "ret": -8.01,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -160,7 +160,7 @@
       "state": "確認",
       "confidence": 88,
       "anchor_today": {
-        "ret": -3.07,
+        "ret": -8.0,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -203,7 +203,7 @@
       "state": "確認",
       "confidence": 87,
       "anchor_today": {
-        "ret": -1.65,
+        "ret": -7.53,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -246,7 +246,7 @@
       "state": "確認",
       "confidence": 86,
       "anchor_today": {
-        "ret": -3.3,
+        "ret": -7.82,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -289,7 +289,7 @@
       "state": "確認",
       "confidence": 85,
       "anchor_today": {
-        "ret": -1.4,
+        "ret": -6.27,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
