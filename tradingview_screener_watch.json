@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-05 00:18:18 JST",
+  "updated_at": "2026-12-05 14:38:52 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -6096,22 +6096,6 @@
       "already_watched": false
     },
     {
-      "code": "7912",
-      "name": "Dai Nippon Printing Co., Ltd.",
-      "exchange": "TSE",
-      "price": 2606,
-      "change_pct": -1.3626040878122634,
-      "volume": 2143500,
-      "relative_volume": 0.9689055232361038,
-      "atr_pct": 2.72,
-      "vwap": 2615.3333333333335,
-      "high": 2647,
-      "low": 2593,
-      "market_cap": 1132935767273,
-      "sector": "Commercial Services",
-      "already_watched": false
-    },
-    {
       "code": "1893",
       "name": "Penta-Ocean Construction Co., Ltd.",
       "exchange": "TSE",
@@ -6125,6 +6109,22 @@
       "low": 1358,
       "market_cap": 408372315674,
       "sector": "Industrial Services",
+      "already_watched": false
+    },
+    {
+      "code": "7912",
+      "name": "Dai Nippon Printing Co., Ltd.",
+      "exchange": "TSE",
+      "price": 2606,
+      "change_pct": -1.3626040878122634,
+      "volume": 2143500,
+      "relative_volume": 0.9689055232361038,
+      "atr_pct": 2.72,
+      "vwap": 2615.3333333333335,
+      "high": 2647,
+      "low": 2593,
+      "market_cap": 1132935767273,
+      "sector": "Commercial Services",
       "already_watched": false
     },
     {
