@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08 20:00:06 JST",
+  "updated_at": "2026-12-08 20:47:37 JST",
   "relationships": [
     {
       "anchor": "キオクシアHD（285A）",
@@ -161,49 +161,6 @@
       "confidence": 87,
       "anchor_today": {
         "ret": 4.16,
-        "or15": "上抜け",
-        "vwap": "上",
-        "ema": "上向き"
-      },
-      "peer_today": {
-        "ret": null,
-        "or15": "—",
-        "vwap": "—",
-        "ema": "—"
-      },
-      "decision": "寄りの窓の向きの確認に使う（寄った後の方向には使わない）"
-    },
-    {
-      "anchor": "ディスコ（6146）",
-      "anchor_ticker": "6146.T",
-      "peer": "SOXX",
-      "peer_ticker": "SOXX",
-      "relation": "米国前日→日本の寄り（窓）",
-      "expected": "正相関",
-      "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.77,
-      "corr60": 0.74,
-      "sample20": 20,
-      "sample60": 60,
-      "intraday_corr": null,
-      "lead_bars": null,
-      "bars": 0,
-      "gap_test": {
-        "days": 483,
-        "corr_all": 0.68,
-        "corr_first_half": 0.71,
-        "corr_second_half": 0.67,
-        "corr_after_open": -0.09,
-        "big_days": 195,
-        "big_same_dir_pct": 87.2,
-        "corr20": 0.77,
-        "corr60": 0.74,
-        "since": "2024-12-11"
-      },
-      "state": "確認",
-      "confidence": 87,
-      "anchor_today": {
-        "ret": 7.8,
         "or15": "上抜け",
         "vwap": "上",
         "ema": "上向き"
