@@ -1,6 +1,6 @@
 {
   "ticker": "285A.T",
-  "updated_at": "2026-12-03 15:37:25 JST",
+  "updated_at": "2026-12-08 15:37:09 JST",
   "records": [
     {
       "date": "2026-09-07",
@@ -551,12 +551,23 @@
       "direction_hit": true,
       "path_fit": 69.0,
       "decision": "売買禁止"
+    },
+    {
+      "date": "2026-12-08",
+      "analog_date": "2026-10-30",
+      "similarity": 86.0,
+      "predicted_close_ret": 0.297,
+      "actual_close_ret": 0.724,
+      "absolute_error": 0.427,
+      "direction_hit": true,
+      "path_fit": 82.0,
+      "decision": "売買禁止"
     }
   ],
   "summary": {
     "sample": 20,
     "direction_hit_rate": 90.0,
-    "mean_absolute_error": 0.904
+    "mean_absolute_error": 0.895
   },
   "rule": "15:25以降の二経路照合済み実績だけを1営業日1件保存。方向一致率と絶対誤差を翌回の信頼度監査に使用。"
 }
