@@ -39246,7 +39246,10 @@
     "logged_at": "2026-12-04 06:48:30 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -2.16,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -0.99,
+    "actual_direction": "下落",
+    "hit": true
   },
   {
     "code": "5971",
@@ -39255,7 +39258,10 @@
     "logged_at": "2026-12-04 06:48:30 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 3.14,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -2.44,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "7856",
@@ -39264,7 +39270,10 @@
     "logged_at": "2026-12-04 06:48:31 JST",
     "momentum_direction": "中立",
     "return_5d_pct": 1.57,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 1.14,
+    "actual_direction": "上昇",
+    "hit": false
   },
   {
     "code": "1436",
