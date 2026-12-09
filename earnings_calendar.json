@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T05:52:56.201855+09:00",
+  "updated_at": "2026-12-09T16:08:41.801225+09:00",
   "calendar": [
     {
       "code": "4750",
@@ -659,9 +659,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261208593398.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -682,9 +686,15 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表",
+          "業績修正・方向要確認"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261209593693.pdf",
+          "https://www.release.tdnet.info/inbs/140120261209593742.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -705,9 +715,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261209593798.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -728,9 +742,17 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表",
+          "配当変更・内容要確認",
+          "業績修正・方向要確認"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261209593705.pdf",
+          "https://www.release.tdnet.info/inbs/140120261209593716.pdf",
+          "https://www.release.tdnet.info/inbs/140120261209593718.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -751,9 +773,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261209593770.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -774,9 +800,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261208593201.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -820,9 +850,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "決算発表"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261208593503.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -858,9 +892,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1117.0,
-        "return_5d_pct": -0.09,
-        "return_20d_pct": 1.64,
+        "last_close": 1106.0,
+        "return_5d_pct": -1.07,
+        "return_20d_pct": -4.49,
         "momentum_direction": "中立"
       }
     },
@@ -888,9 +922,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2183.0,
+        "last_close": 2165.0,
         "return_5d_pct": -0.64,
-        "return_20d_pct": 4.95,
+        "return_20d_pct": 3.05,
         "momentum_direction": "中立"
       }
     },
@@ -919,9 +953,9 @@
       "momentum": {
         "available": true,
         "last_close": 335.0,
-        "return_5d_pct": -2.9,
-        "return_20d_pct": -2.9,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "return_5d_pct": -1.18,
+        "return_20d_pct": -7.71,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -948,10 +982,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 3372.0,
-        "return_5d_pct": -2.32,
-        "return_20d_pct": -2.96,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 3348.0,
+        "return_5d_pct": -1.03,
+        "return_20d_pct": -5.29,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -979,8 +1013,8 @@
       "momentum": {
         "available": true,
         "last_close": 1298.0,
-        "return_5d_pct": 0.46,
-        "return_20d_pct": -5.53,
+        "return_5d_pct": -0.61,
+        "return_20d_pct": -12.3,
         "momentum_direction": "中立"
       }
     },
@@ -1009,9 +1043,9 @@
       "momentum": {
         "available": true,
         "last_close": 949.0,
-        "return_5d_pct": 2.48,
-        "return_20d_pct": 4.63,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "return_5d_pct": 1.17,
+        "return_20d_pct": 1.39,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -1038,9 +1072,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 733.0,
-        "return_5d_pct": 0.27,
-        "return_20d_pct": 4.71,
+        "last_close": 741.0,
+        "return_5d_pct": 1.37,
+        "return_20d_pct": 0.68,
         "momentum_direction": "中立"
       }
     },
@@ -1068,9 +1102,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2509.0,
-        "return_5d_pct": 0.28,
-        "return_20d_pct": 3.12,
+        "last_close": 2508.0,
+        "return_5d_pct": 0.12,
+        "return_20d_pct": -0.24,
         "momentum_direction": "中立"
       }
     },
@@ -1098,10 +1132,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 177.0,
-        "return_5d_pct": 0.57,
-        "return_20d_pct": 0.57,
-        "momentum_direction": "中立"
+        "last_close": 183.0,
+        "return_5d_pct": 2.81,
+        "return_20d_pct": 3.39,
+        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -1128,9 +1162,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1676.0,
-        "return_5d_pct": -0.06,
-        "return_20d_pct": -0.42,
+        "last_close": 1681.0,
+        "return_5d_pct": -0.83,
+        "return_20d_pct": -2.1,
         "momentum_direction": "中立"
       }
     },
@@ -1160,7 +1194,7 @@
         "available": true,
         "last_close": 74.0,
         "return_5d_pct": 2.78,
-        "return_20d_pct": 2.78,
+        "return_20d_pct": -7.5,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1188,9 +1222,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 522.0,
-        "return_5d_pct": -0.95,
-        "return_20d_pct": -6.12,
+        "last_close": 525.0,
+        "return_5d_pct": -0.94,
+        "return_20d_pct": -7.89,
         "momentum_direction": "中立"
       }
     },
@@ -1218,10 +1252,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1365.0,
-        "return_5d_pct": 3.17,
-        "return_20d_pct": -3.74,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 1350.0,
+        "return_5d_pct": -0.15,
+        "return_20d_pct": -8.97,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -1248,10 +1282,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 639.0,
-        "return_5d_pct": -4.34,
-        "return_20d_pct": -4.05,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 638.0,
+        "return_5d_pct": -1.39,
+        "return_20d_pct": -5.76,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -1278,10 +1312,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1353.0,
-        "return_5d_pct": -2.45,
-        "return_20d_pct": -6.17,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 1389.0,
+        "return_5d_pct": 0.51,
+        "return_20d_pct": -10.04,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -1308,9 +1342,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 451.0,
-        "return_5d_pct": 7.38,
-        "return_20d_pct": -8.89,
+        "last_close": 461.0,
+        "return_5d_pct": 4.06,
+        "return_20d_pct": -15.26,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1338,9 +1372,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1389.0,
-        "return_5d_pct": 1.02,
-        "return_20d_pct": 0.22,
+        "last_close": 1402.0,
+        "return_5d_pct": 0.0,
+        "return_20d_pct": -5.01,
         "momentum_direction": "中立"
       }
     },
@@ -1368,10 +1402,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 357.0,
-        "return_5d_pct": -1.11,
-        "return_20d_pct": -2.72,
-        "momentum_direction": "中立"
+        "last_close": 356.0,
+        "return_5d_pct": -2.47,
+        "return_20d_pct": -5.32,
+        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -1398,9 +1432,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 637.0,
-        "return_5d_pct": -18.85,
-        "return_20d_pct": 82.52,
+        "last_close": 615.0,
+        "return_5d_pct": -22.74,
+        "return_20d_pct": 60.57,
         "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1428,9 +1462,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1526.0,
-        "return_5d_pct": 3.67,
-        "return_20d_pct": 6.34,
+        "last_close": 1536.0,
+        "return_5d_pct": 3.09,
+        "return_20d_pct": 2.47,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1458,9 +1492,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 286.0,
-        "return_5d_pct": 3.62,
-        "return_20d_pct": 1.78,
+        "last_close": 289.0,
+        "return_5d_pct": 5.09,
+        "return_20d_pct": -5.86,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1488,9 +1522,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 575.0,
-        "return_5d_pct": -1.54,
-        "return_20d_pct": 0.7,
+        "last_close": 586.0,
+        "return_5d_pct": 1.91,
+        "return_20d_pct": -1.35,
         "momentum_direction": "中立"
       }
     },
@@ -1518,9 +1552,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 456.0,
-        "return_5d_pct": -1.51,
-        "return_20d_pct": 0.66,
+        "last_close": 461.0,
+        "return_5d_pct": -0.22,
+        "return_20d_pct": -1.28,
         "momentum_direction": "中立"
       }
     },
@@ -1548,9 +1582,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1024.0,
-        "return_5d_pct": -2.01,
-        "return_20d_pct": -8.33,
+        "last_close": 988.0,
+        "return_5d_pct": -3.42,
+        "return_20d_pct": -11.39,
         "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1605,10 +1639,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 88.0,
-        "return_5d_pct": 4.76,
-        "return_20d_pct": -3.3,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 80.0,
+        "return_5d_pct": -13.04,
+        "return_20d_pct": -16.67,
+        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -1635,9 +1669,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 742.0,
-        "return_5d_pct": -2.11,
-        "return_20d_pct": -3.64,
+        "last_close": 740.0,
+        "return_5d_pct": -3.14,
+        "return_20d_pct": -11.59,
         "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1666,8 +1700,8 @@
       "momentum": {
         "available": true,
         "last_close": 707.0,
-        "return_5d_pct": 0.43,
-        "return_20d_pct": 1.0,
+        "return_5d_pct": 0.0,
+        "return_20d_pct": -0.42,
         "momentum_direction": "中立"
       }
     },
@@ -1696,8 +1730,8 @@
       "momentum": {
         "available": true,
         "last_close": 147.0,
-        "return_5d_pct": 0.68,
-        "return_20d_pct": 8.09,
+        "return_5d_pct": 1.38,
+        "return_20d_pct": 2.08,
         "momentum_direction": "中立"
       }
     },
@@ -1725,9 +1759,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 3715.0,
-        "return_5d_pct": -0.54,
-        "return_20d_pct": 0.13,
+        "last_close": 3725.0,
+        "return_5d_pct": 0.0,
+        "return_20d_pct": -0.4,
         "momentum_direction": "中立"
       }
     },
@@ -1755,10 +1789,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 310.0,
-        "return_5d_pct": 1.64,
-        "return_20d_pct": 4.73,
-        "momentum_direction": "中立"
+        "last_close": 303.0,
+        "return_5d_pct": -3.81,
+        "return_20d_pct": -4.72,
+        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -1785,10 +1819,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 436.0,
-        "return_5d_pct": -0.91,
-        "return_20d_pct": 0.69,
-        "momentum_direction": "中立"
+        "last_close": 427.0,
+        "return_5d_pct": -2.29,
+        "return_20d_pct": -4.69,
+        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -1815,9 +1849,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 5230.0,
-        "return_5d_pct": 4.39,
-        "return_20d_pct": -5.08,
+        "last_close": 5260.0,
+        "return_5d_pct": 2.33,
+        "return_20d_pct": -5.05,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1845,9 +1879,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 5970.0,
-        "return_5d_pct": 8.35,
-        "return_20d_pct": 17.98,
+        "last_close": 5890.0,
+        "return_5d_pct": 4.8,
+        "return_20d_pct": 8.47,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -1875,9 +1909,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 4320.0,
-        "return_5d_pct": 1.05,
-        "return_20d_pct": 3.1,
+        "last_close": 4325.0,
+        "return_5d_pct": 0.58,
+        "return_20d_pct": 2.25,
         "momentum_direction": "中立"
       }
     },
@@ -1905,10 +1939,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2185.0,
-        "return_5d_pct": 3.9,
-        "return_20d_pct": 7.48,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 2172.0,
+        "return_5d_pct": 1.26,
+        "return_20d_pct": 2.7,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -13394,9 +13428,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "関連開示を確認",
+        "recent_tags": [
+          "一過性利益"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261209593676.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -14979,6 +15017,275 @@
   ],
   "catalysts": [
     {
+      "code": "2751",
+      "name": "テンポスＨＤ",
+      "title": "2027年４月期第２四半期（中間期）決算短信〔日本基準〕(連結)",
+      "published_at": "2026-12-09T16:00:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593693.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "2751",
+      "name": "テンポスＨＤ",
+      "title": "2027年４月期中間期連結業績予想値と実績との差異及び通期連結業績予想の修正に関するお知らせ",
+      "published_at": "2026-12-09T16:00:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593742.pdf",
+      "tags": [
+        "業績修正・方向要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "5132",
+      "name": "Ｇ－ｐｌｕｓｚｅｒｏ",
+      "title": "2026年10月期決算短信〔日本基準〕(非連結)",
+      "published_at": "2026-12-09T16:00:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593770.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "2217",
+      "name": "モロゾフ",
+      "title": "2027年１月期 第３四半期決算短信〔日本基準〕（連結）",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261208593398.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "272A",
+      "name": "グリーンクロスＨＤ",
+      "title": "令和9年4月期　第2四半期（中間期）決算短信〔日本基準〕（連結）",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261206592301.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "3512",
+      "name": "日フエルト",
+      "title": "(訂正)「自己株式の取得状況に関するお知らせ」の一部訂正について",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593813.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "4599",
+      "name": "Ｇ－ステムリム",
+      "title": "2027年７月期 第１四半期決算短信〔日本基準〕（非連結）",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593798.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "5032",
+      "name": "ＡＮＹＣＯＬＯＲ",
+      "title": "2027年４月期 第２四半期（中間期）決算短信〔日本基準〕（非連結）",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593705.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "5032",
+      "name": "ＡＮＹＣＯＬＯＲ",
+      "title": "剰余金の配当（中間配当）に関するお知らせ",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593716.pdf",
+      "tags": [
+        "配当変更・内容要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "5032",
+      "name": "ＡＮＹＣＯＬＯＲ",
+      "title": "通期業績予想の修正および配当予想の修正に関するお知らせ",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593718.pdf",
+      "tags": [
+        "業績修正・方向要確認",
+        "配当変更・内容要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "7064",
+      "name": "ハウテレビジョン",
+      "title": "2027年1月期 第3四半期決算短信〔日本基準〕（連結）",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261208593201.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "7804",
+      "name": "ビーアンドピー",
+      "title": "2026年10月期 決算短信〔日本基準〕（連結）",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261208593503.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "7936",
+      "name": "アシックス",
+      "title": "2026年12月期期末配当予想の修正（増配）及び自己株式消却に関するお知らせ",
+      "published_at": "2026-12-09T15:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261208592969.pdf",
+      "tags": [
+        "増配"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "6167",
+      "name": "冨士ダイス",
+      "title": "（訂正）「2027年３月期第２四半期（中間期）連結業績予想と実績との差異及び通期連結業績予想の修正に関するお知らせ」の一部訂正について",
+      "published_at": "2026-12-09T14:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593844.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "業績修正・方向要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "6167",
+      "name": "冨士ダイス",
+      "title": "（訂正）「2027年3月期第2四半期決算 補足説明資料」の一部訂正について",
+      "published_at": "2026-12-09T14:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593861.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "3323",
+      "name": "レカム",
+      "title": "（訂正・数値データ訂正）配当原資の変更に関するお知らせ及び 「2026年９月期 決算短信〔ＩＦＲＳ〕(連結)」の一部訂正に関するお知らせ",
+      "published_at": "2026-12-09T13:30:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593793.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "6897",
+      "name": "ツインバード",
+      "title": "投資有価証券売却益（特別利益）の計上に関するお知らせ",
+      "published_at": "2026-12-09T13:00:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593676.pdf",
+      "tags": [
+        "一過性利益"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "1557",
+      "name": "ＳＰＤＲ５００",
+      "title": "2026年9月期 State Street SPDR S&P500 ETF決算短信",
+      "published_at": "2026-12-09T10:40:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593621.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "3948",
+      "name": "光ビジネス",
+      "title": "2026年12月期通期業績予想の修正に関するお知らせ",
+      "published_at": "2026-12-09T10:00:00+09:00",
+      "date": "2026-12-09",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261209593537.pdf",
+      "tags": [
+        "業績修正・方向要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "4996",
       "name": "クミアイ化",
       "title": "通期連結業績予想の修正及び個別業績見込と前期実績値との差異に関するお知らせ",
@@ -15736,7 +16043,7 @@
   "disclosure_coverage": [
     {
       "date": "2026-12-09",
-      "pages": 1,
+      "pages": 2,
       "truncated": false
     },
     {
@@ -15762,7 +16069,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-10",
   "momentum_validation": {
-    "resolved_n": 3273,
+    "resolved_n": 3282,
     "hit_rate_pct": 35.1,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
