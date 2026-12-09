@@ -236,6 +236,9 @@ class JpxCredit(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('(supply.change_basis || "前週比") + " " + fmtSignedShares(supply.margin_buy_change_1w)', html)
         self.assertIn('supply.change_basis === "前日比" ? "日次（JPX）" : "週次"', html)
+        # a stale credit file is marked on the supply rows themselves (audit 2026-12-09)
+        self.assertIn('(meta.files || {})["credit_supply.json"]', html)
+        self.assertIn('ph.textContent = "古いデータ・判断に使わない";', html)
 
 class Wiring(unittest.TestCase):
     def test_observer_pin_matches_and_runs_in_the_background(self):

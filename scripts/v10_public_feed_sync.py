@@ -786,11 +786,11 @@ def sync(target: Path, *, fetch=_download, now: datetime | None = None, grok_roo
             if name == CREDIT_FILE:   # 2026-12-09: main's copy stopped on 11-07; the JPX cache on this PC
                 try:
                     built = refresh_credit(target, doc)
+                    if built is not None:
+                        doc, data = built, (target / name).read_bytes()
+                        fresh = dict(freshness(name, doc, now), source="JPX")
                 except Exception:
-                    built = None
-                if built is not None:
-                    doc, data = built, (target / name).read_bytes()
-                    fresh = dict(freshness(name, doc, now), source="JPX")
+                    pass
             files[name] = dict(fresh, ok=True, bytes=len(data))
         except Exception as exc:  # keep the previous copy
             files[name] = {"ok": False, "reason": type(exc).__name__ if not isinstance(exc, ValueError) else str(exc)[:40]}
