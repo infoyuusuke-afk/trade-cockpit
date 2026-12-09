@@ -38,7 +38,8 @@ class TickWatch(unittest.TestCase):
         self.assertIn('Invoke-SerializedSpeak $speaker "歩み値が5分入っていません。コクピットを起動し直してください。"', block)
         self.assertIn("$script:tickStallSpoken = $false", block)
         self.assertIn("real_submit_allowed = $false; trade_instruction = $false", block)
-        self.assertIn('Join-Path $PSScriptRoot "tick_watch_v1.json"', block)
+        self.assertIn('Write-AtomicUtf8 (Join-Path $PSScriptRoot "tick_watch_v1.json") $twText', block)
+        self.assertIn("if ($null -ne $script:lastSpeakOk) { $script:tickStallSpoken = $true }", block)   # an untried voice is retried
         self.assertIn("try {", block)
         for bad in ("Submit", "Order", "注文"):
             self.assertNotIn(bad, block)

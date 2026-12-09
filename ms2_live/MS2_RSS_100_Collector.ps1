@@ -3562,9 +3562,11 @@ try {
             $tw = Get-TickWatchState $twNow $script:tickLastNewAt ([bool]$scalp8Ready) $script:tickWatchStartedAt
             if ($tw.State -eq 'STALLED') {
                 if (-not $script:tickStallSpoken) {
-                    $script:tickStallSpoken = $true
                     Write-Host ("[TICK_WATCH] STALLED - no new SCALP8 trade for " + [string]$tw.Minutes + " min") -ForegroundColor Red
                     Invoke-SerializedSpeak $speaker "歩み値が5分入っていません。コクピットを起動し直してください。"
+                    # audit 2026-12-10: only a voice that was tried counts (a price-source mismatch returns at once without trying,
+                    # and the next look tries again); a tried voice, answered or not, is not repeated in the same stop
+                    if ($null -ne $script:lastSpeakOk) { $script:tickStallSpoken = $true }
                 }
             } else {
                 $script:tickStallSpoken = $false
@@ -3574,9 +3576,7 @@ try {
                 $twText = ([ordered]@{ schema_version = '100b-v10-tick-watch-v1'; checked_at = $twNow.ToString("yyyy-MM-ddTHH:mm:ss+09:00");
                     state = [string]$tw.State; stalled_minutes = [int]$tw.Minutes; last_new_tick_at = $twLast;
                     real_submit_allowed = $false; trade_instruction = $false }) | ConvertTo-Json -Compress
-                $twFile = Join-Path $PSScriptRoot "tick_watch_v1.json"
-                [IO.File]::WriteAllText($twFile + ".tmp", $twText, [Text.UTF8Encoding]::new($false))
-                Move-Item -LiteralPath ($twFile + ".tmp") -Destination $twFile -Force
+                Write-AtomicUtf8 (Join-Path $PSScriptRoot "tick_watch_v1.json") $twText   # audit 2026-12-10: no moment without the file
                 $script:tickWatchWrittenAt = $twNow
                 $script:tickWatchLastState = [string]$tw.State
             }
