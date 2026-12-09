@@ -1309,6 +1309,35 @@ function Test-JnxSession([DateTime]$at) {
     return ($clock -ge [TimeSpan]::Parse("16:30:00") -and $clock -lt [TimeSpan]::Parse("23:59:00"))
 }
 
+# OWNER 2026-12-09 「場中に歩み値が5分入らなかったら声とランプで知らせる版を作って。売買と注文には関係させない」:
+# on 12/9 the Collector ran overnight and the next morning the SCALP8 reads went on but no new trade came in from 9:00 to the
+# 11:04 restart. This watch only looks at when the last new SCALP8 trade was read: in the session (9:05-11:30, 12:30-15:25 on an
+# exchange day) 5 minutes without one is STALLED. It speaks once per stop and writes RuntimeDir\tick_watch_v1.json for the screen
+# lamp. Display and voice only: nothing here reads or changes an order, a signal or a position.
+# The same weekday exchange holidays as the Gateway and scripts/v10_positions_live.py EXCHANGE_HOLIDAYS (a test keeps them equal).
+$TickWatchHolidays = @('2026-11-23', '2026-12-31', '2027-01-01', '2027-01-11', '2027-02-11', '2027-02-23', '2027-03-22', '2027-04-29', '2027-05-03', '2027-05-04', '2027-05-05', '2027-07-19', '2027-08-11', '2027-09-20', '2027-09-23', '2027-10-11', '2027-11-03', '2027-11-23', '2027-12-31', '2028-01-03')
+function Get-TickWatchState([DateTime]$now, $lastNewAt, [bool]$on, $startedAt) {
+    if (-not $on) { return @{ State = 'OFF'; Minutes = 0 } }
+    if ($now.DayOfWeek -in @([DayOfWeek]::Saturday, [DayOfWeek]::Sunday) -or $TickWatchHolidays -contains $now.ToString('yyyy-MM-dd')) {
+        return @{ State = 'OUT_OF_SESSION'; Minutes = 0 }
+    }
+    $clock = $now.TimeOfDay
+    if ($clock -ge [TimeSpan]::new(9, 0, 0) -and $clock -lt [TimeSpan]::new(11, 30, 0)) { $open = $now.Date.AddHours(9).AddMinutes(5) }   # the first trades of the day came in at 9:03-9:06 (11/20-12/8)
+    elseif ($clock -ge [TimeSpan]::new(12, 30, 0) -and $clock -lt [TimeSpan]::new(15, 25, 0)) { $open = $now.Date.AddHours(12.5) }
+    else { return @{ State = 'OUT_OF_SESSION'; Minutes = 0 } }
+    $since = $open
+    if ($null -ne $lastNewAt -and $lastNewAt -gt $since) { $since = $lastNewAt }
+    if ($null -ne $startedAt -and $startedAt -gt $since) { $since = $startedAt }   # a start in the session waits 5 minutes too
+    $minutes = [int][Math]::Floor(($now - $since).TotalMinutes)
+    if ($minutes -ge 5) { return @{ State = 'STALLED'; Minutes = $minutes } }
+    return @{ State = 'OK'; Minutes = 0 }
+}
+$script:tickLastNewAt = $null
+$script:tickWatchStartedAt = Get-Date
+$script:tickStallSpoken = $false
+$script:tickWatchWrittenAt = [datetime]::MinValue
+$script:tickWatchLastState = ''
+
 function Get-UnderRatioAt([object]$samples, [DateTime]$cutoff) {
     $baseline = $null
     foreach ($sample in $samples) {
@@ -3501,6 +3530,7 @@ try {
                         $s8DiagLines.Add((@($s8Stamp, [string]$scalp8Seq, [string]$s8ReadMs, $code, [string]$keys.Count, [string]$newTicks.Count, [string]([bool]$diff.Gap)) -join ","))
                     }
                 }
+                if ($s8TickLines.Count -gt 0) { $script:tickLastNewAt = $s8Now }   # OWNER 2026-12-09: the 歩み値 watch
                 if ($s8TickLines.Count -gt 0) { Add-RecordLines $s8TickCsv $s8TickLines }
                 if ($s8BoardLines.Count -gt 0) { Add-RecordLines $s8BoardCsv $s8BoardLines }
                 if ($s8DiagLines.Count -gt 0) { Add-RecordLines $s8DiagCsv $s8DiagLines }
@@ -3525,6 +3555,32 @@ try {
         }
         }
         . $scalp8ReadBlock
+        # OWNER 2026-12-09 「場中に歩み値が5分入らなかったら声とランプで知らせる」: once per stop in the voice, the lamp's file every 10 s
+        # (and at once when the state changes). Any error here is ignored: the watch never stops the Collector.
+        try {
+            $twNow = Get-Date
+            $tw = Get-TickWatchState $twNow $script:tickLastNewAt ([bool]$scalp8Ready) $script:tickWatchStartedAt
+            if ($tw.State -eq 'STALLED') {
+                if (-not $script:tickStallSpoken) {
+                    $script:tickStallSpoken = $true
+                    Write-Host ("[TICK_WATCH] STALLED - no new SCALP8 trade for " + [string]$tw.Minutes + " min") -ForegroundColor Red
+                    Invoke-SerializedSpeak $speaker "歩み値が5分入っていません。コクピットを起動し直してください。"
+                }
+            } else {
+                $script:tickStallSpoken = $false
+            }
+            if (($twNow - $script:tickWatchWrittenAt).TotalSeconds -ge 10 -or $tw.State -cne $script:tickWatchLastState) {
+                $twLast = if ($null -ne $script:tickLastNewAt) { $script:tickLastNewAt.ToString("yyyy-MM-ddTHH:mm:ss+09:00") } else { "" }
+                $twText = ([ordered]@{ schema_version = '100b-v10-tick-watch-v1'; checked_at = $twNow.ToString("yyyy-MM-ddTHH:mm:ss+09:00");
+                    state = [string]$tw.State; stalled_minutes = [int]$tw.Minutes; last_new_tick_at = $twLast;
+                    real_submit_allowed = $false; trade_instruction = $false }) | ConvertTo-Json -Compress
+                $twFile = Join-Path $PSScriptRoot "tick_watch_v1.json"
+                [IO.File]::WriteAllText($twFile + ".tmp", $twText, [Text.UTF8Encoding]::new($false))
+                Move-Item -LiteralPath ($twFile + ".tmp") -Destination $twFile -Force
+                $script:tickWatchWrittenAt = $twNow
+                $script:tickWatchLastState = [string]$tw.State
+            }
+        } catch { }
         # OWNER 2026-10-23 夜: the OWNER's real holdings, read only, this PC only (see REAL_POS above).
         if ($realPosReady -and $null -eq (Get-RealPosConfig)) {
             $realPosReady = $false   # switched off: stays off until restart. Only unreadable: the next line lets the cycle retry

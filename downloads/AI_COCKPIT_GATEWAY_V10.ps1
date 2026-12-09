@@ -1396,6 +1396,30 @@ function Get-ScheduleWatchView([string]$RuntimeDir) {
     }
 }
 
+# OWNER 2026-12-09 「場中に歩み値が5分入らなかったら声とランプで知らせる」: RuntimeDir\tick_watch_v1.json, written by the
+# Collector's own watch of new SCALP8 trades, is served as-is when its flags are safe (the 歩み値 lamp). Display only.
+function Get-TickWatchView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'tick_watch_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'TICK_WATCH_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 4096) {
+            return (& $fail 'TICK_WATCH_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-tick-watch-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'TICK_WATCH_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'TICK_WATCH_UNREADABLE')
+    }
+}
+
 # OWNER 2026-11-02 「楽天のCSVで確定損益を出す形にする」: RuntimeDir\realized_csv_today_v1.json (today's total from the
 # OWNER's Rakuten 実現損益 CSV on this PC, written by the Brain observer) is served as-is when its flags are safe.
 function Get-RealizedCsvView([string]$RuntimeDir) {
@@ -3660,6 +3684,11 @@ try {
             if ($path -eq '/schedule_watch.json') {
                 $schedView = Get-ScheduleWatchView $RuntimeDir
                 Send-Response $stream $schedView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$schedView.body))
+                continue
+            }
+            if ($path -eq '/tick_watch.json') {
+                $tickView = Get-TickWatchView $RuntimeDir
+                Send-Response $stream $tickView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$tickView.body))
                 continue
             }
             if ($path -eq '/realized_csv.json') {

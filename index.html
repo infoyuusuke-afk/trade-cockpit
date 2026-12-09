@@ -348,6 +348,28 @@ document.addEventListener("DOMContentLoaded",()=>{
  // the lamp row is built by a later script: the first look waits for it
  setTimeout(renderSched,2500);
  setInterval(renderSched,60000);
+ // OWNER 2026-12-09 「場中に歩み値が5分入らなかったら声とランプで知らせる版を作って。売買と注文には関係させない」: the 歩み値 lamp.
+ // /tick_watch.json = the Collector's own watch of new SCALP8 trades (the voice comes from the Collector, once per stop).
+ // green = trades coming in, red = none for 5 minutes in the session, gray = outside the session, SCALP8 off, or no / an old watch.
+ // Display only: nothing here touches an order, a signal or a position.
+ const renderTick=()=>{
+   const el=document.getElementById("trade-tick-lamp");if(!el||typeof freshLamp!=="function")return;
+   fetch("/tick_watch.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+     const t=j&&j.checked_at?Date.parse(j.checked_at):NaN,age=Number.isFinite(t)?(Date.now()-t)/1000:null,
+       last=j&&j.last_new_tick_at?String(j.last_new_tick_at).slice(11,19):"";
+     const [cls,label,line]=!j||age==null?["gray","歩み値：見張りなし","データ収集の見張りの記録がありません"]:
+       age>120?["gray","歩み値：見張りが古い","最後の見張り "+String(j.checked_at).slice(11,16)+"（データ収集が止まっている可能性）"]:
+       j.state==="STALLED"?["red","歩み値：止まり",String(Number(j.stalled_minutes)||5)+"分 新しい約定なし（最後 "+(last||"なし")+"）\nコクピットを起動し直してください"]:
+       j.state==="OK"?["green","歩み値：正常","最後の約定 "+(last||"—")]:
+       j.state==="OUT_OF_SESSION"?["gray","歩み値：場の外","場中（9:05〜11:30・12:30〜15:25）だけ見張ります"]:
+       j.state==="OFF"?["gray","歩み値：見張りなし","SCALP8が動いていないので見張りません"]:
+       ["gray","歩み値：読めない","見張りの結果の形が違います"];
+     el.innerHTML=freshLamp(cls,label,line);el.title=line;
+   }).catch(()=>{el.innerHTML=freshLamp("gray","歩み値：見張りなし","見張りの結果が読めません");el.title="";});
+ };
+ renderTick();
+ setInterval(renderTick,10000);
+ {const st=document.createElement("style");st.textContent="#trade-tick-lamp{min-width:0;max-width:100%}#trade-tick-lamp .brain-lamp small{white-space:pre-line!important;overflow-wrap:break-word;line-height:1.6}";document.head.appendChild(st);}
 
  const eventIntro=document.createElement("section");
  eventIntro.className="card wide";
@@ -1775,7 +1797,7 @@ window.buildTradeWatch = () => {
   sec.innerHTML = "<h2>トレード中に見るところ</h2><ol class='trade-watch-steps'><li><b>いちばん上の「注目」</b>：ランキング入り・ルール①②④⑤のサインが時刻つきで積まれる。まずここ</li>" +
     "<li><b>上のランプ（ブレイン・Grok・定時）</b>：緑ならOK。赤になったら止まっているので、その時だけ確認</li><li><b>注文カード</b>：期待値がプラスの注目銘柄とキオクシアHD（285A）にサインが出た時に出る（検証中・参考のみ。執行は自分で）</li>" +
     "<li><b>その下の好機レーダーとAIアナリスト注目TOP5</b>：今動いている銘柄と、AIアナリストが注目した期待値の高い5銘柄（入れ替え自由）・今日フォーカスする手法。キオクシアの板・歩み値の詳細はKIOXIAタブ</li></ol>" +
-    "<div class='trade-watch-lamps'><div id='trade-brain-lamp'></div><div id='trade-ai-lamp'></div><div id='trade-sched-lamp'></div><div id='trade-type-line'></div></div><div id='trade-fx-link'></div><div id='trade-watch-orders'></div>";
+    "<div class='trade-watch-lamps'><div id='trade-brain-lamp'></div><div id='trade-ai-lamp'></div><div id='trade-sched-lamp'></div><div id='trade-tick-lamp'></div><div id='trade-type-line'></div></div><div id='trade-fx-link'></div><div id='trade-watch-orders'></div>";
   const intro = pane.querySelector(":scope > .pane-intro");
   if (intro) intro.insertAdjacentElement("afterend", sec); else pane.prepend(sec);
 };
