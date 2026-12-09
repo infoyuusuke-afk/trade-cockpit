@@ -15,7 +15,7 @@ class MarketTypesLine(unittest.TestCase):
         self.assertIn("if ($path -eq '/market_types.json') {", GW)
 
     def test_one_line_today_only_and_not_a_signal(self):
-        self.assertIn("<div id='trade-sched-lamp'></div><div id='trade-type-line'></div></div>", HTML)
+        self.assertIn("<div id='trade-sched-lamp'></div><div id='trade-tick-lamp'></div><div id='trade-type-line'></div></div>", HTML)
         i = HTML.index("const renderTypes=()=>{")
         block = HTML[i:HTML.index("setInterval(renderTypes,60000);", i)]
         self.assertIn('if(!j||String(j.day||"")!==today){el.innerHTML="";', block)   # only today's 8:11 record
