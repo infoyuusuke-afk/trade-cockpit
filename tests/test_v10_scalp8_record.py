@@ -74,10 +74,14 @@ class Scalp8Static(unittest.TestCase):
         # OWNER 2026-11-02 「SCALP8の8銘柄で、下で大口が吸収している時に音声で知らせて…未検証と言って」: the one voice allowed in
         # the cycle is the absorb voice (test_v10_scalp8_absorb_voice.py); nothing else speaks, signals or feeds the brain.
         absorb_voice = 'Invoke-SerializedSpeak $speaker ($s8Name + "、下で大口が売りを吸収しています。約定で確認しました。未検証です。")'
-        self.assertEqual(cycle.count("Invoke-SerializedSpeak"), 1)
+        # OWNER 2026-12-09 「場中に歩み値が5分入らなかったら声とランプで知らせる…売買と注文には関係させない」: the second and last
+        # voice is the tick watch's, once per stop (test_v10_tick_watch_20261209.py).
+        stall_voice = 'Invoke-SerializedSpeak $speaker "歩み値が5分入っていません。コクピットを起動し直してください。"'
+        self.assertEqual(cycle.count("Invoke-SerializedSpeak"), 2)
         self.assertIn(absorb_voice, cycle)
+        self.assertIn(stall_voice, cycle)
         for gate in ("speak", "Speak", "signal", "brain", "jsonPath"):
-            self.assertNotIn(gate, cycle.replace(absorb_voice, ""))
+            self.assertNotIn(gate, cycle.replace(absorb_voice, "").replace(stall_voice, ""))
 
     def test_failure_suspends_only_this_recorder(self):
         cycle = _cycle(_text())
