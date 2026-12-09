@@ -80,8 +80,12 @@ class Scalp8Static(unittest.TestCase):
         self.assertEqual(cycle.count("Invoke-SerializedSpeak"), 2)
         self.assertIn(absorb_voice, cycle)
         self.assertIn(stall_voice, cycle)
+        # audit 2026-12-10: the stall voice counts as said only when it was tried (reads the voice's own answer, nothing else)
+        stall_tried = "if ($null -ne $script:lastSpeakOk) { $script:tickStallSpoken = $true }"
+        self.assertEqual(cycle.count("lastSpeakOk"), 1)
+        self.assertIn(stall_tried, cycle)
         for gate in ("speak", "Speak", "signal", "brain", "jsonPath"):
-            self.assertNotIn(gate, cycle.replace(absorb_voice, "").replace(stall_voice, ""))
+            self.assertNotIn(gate, cycle.replace(absorb_voice, "").replace(stall_voice, "").replace(stall_tried, ""))
 
     def test_failure_suspends_only_this_recorder(self):
         cycle = _cycle(_text())
