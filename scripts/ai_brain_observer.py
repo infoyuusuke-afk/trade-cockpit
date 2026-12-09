@@ -75,7 +75,7 @@ BOARD_MODULE = ("v10_board_live", "dcdcc5c9c31790ba1dbce6415ccaa6605953d4c8")
 # OWNER 2026-10-23 「キオクシアの予測チャートが直ってない」: every 10 minutes, fresh copies of
 # the public analysis files from main into RuntimeDir/public_feed (pinned module), in a
 # background thread so a slow download never delays the Brain core. Display data only.
-PUBLIC_FEED_MODULE = ("v10_public_feed_sync", "9f0b1c62dda8b8e54c1df7509d64a58b0864b89e")
+PUBLIC_FEED_MODULE = ("v10_public_feed_sync", "cdabc0f982b0d99384afe1eb748bd2eec7e4d59d")
 PUBLIC_FEED_DIR = "public_feed"
 PUBLIC_FEED_INTERVAL = timedelta(minutes=10)
 # Brain core (OWNER 2026-10-21 「全部やりたい」): every pass, score the lit live
@@ -90,7 +90,7 @@ JPX_PACKAGE = "v10_pinned_jpx"
 JPX_MODULES = (
     ("agent_sdk_public_feed_ingest", "a03ad2aa16996d91eb60f496c04babfbe8f72900"),
     ("agent_sdk_jpx_margin_ingest", "88b9749795bba809a1d37813f0b1c15468e42074"),
-    ("agent_sdk_jpx_margin_all_ingest", "db10e2d42ff5ae416739824a957f0e945e67c82c"),
+    ("agent_sdk_jpx_margin_all_ingest", "0990b82219d67b1895326af4c4ab5db72c01fe46"),
 )
 JPX_RETRY = timedelta(minutes=30)
 JPX_CHILD_DEADLINE_SECONDS = 60   # audit 6327603446: fetch + parse never block the loop longer

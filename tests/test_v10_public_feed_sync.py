@@ -1,6 +1,7 @@
 """OWNER 2026-10-23 「キオクシアの予測チャートが直ってない」: fresh copies of the public analysis
 JSON from main for the local V10 screen. Synthetic fetches only; no network."""
 import importlib.util
+from datetime import datetime, timezone
 import json
 import tempfile
 import unittest
@@ -176,6 +177,65 @@ class RegimeSummary(unittest.TestCase):
         self.assertIn('fetch("market_summary.json?t="', html)
         self.assertIn("場中の売買サイン・安全ゲート・ブレインの点数・音声には使いません", html)
 
+
+
+class JpxCredit(unittest.TestCase):
+    """2026-12-09: KIOXIA credit balances from the Brain's JPX cache when main's copy is older. Synthetic figures."""
+
+    def cache(self, day, buy, buy_d, sell, sell_d, fetched="2026-11-11T23:30:00+00:00"):
+        return {"schema_version": feed.JPX_CACHE_SCHEMA, "as_of_date": day, "fetched_at": fetched,
+                "source_url": "https://www.jpx.co.jp/example_mtall.pdf",
+                "issues": {"285A": {"sales": sell, "sales_change": sell_d, "purchases": buy, "purchases_change": buy_d}}}
+
+    def test_built_in_mains_shape_and_history_kept(self):
+        first = feed.credit_from_jpx(self.cache("2026-11-10", 1000, 100, 200, -50), None)
+        s = first["stocks"]["285A"]
+        self.assertEqual((s["margin_date"], s["margin_buy_balance"], s["margin_sell_balance"], s["credit_ratio"]),
+                         ("2026-11-10", 1000, 200, 5.0))
+        self.assertEqual((s["margin_buy_change_1w"], s["margin_sell_change_1w"], s["change_basis"]), (100, -50, "前日比"))
+        self.assertAlmostEqual(s["margin_buy_change_1w_pct"], 11.11)
+        self.assertEqual(s["margin_sell_change_1w_pct"], -20.0)
+        self.assertIsNone(s["margin_buy_change_4w_pct"])   # not before 20 business days of history
+        self.assertTrue(s["verified"])
+        self.assertEqual(first["updated_at"], "2026-11-12 08:30:00 JST")
+        second = feed.credit_from_jpx(self.cache("2026-11-11", 1100, 100, 300, 100), first)
+        self.assertEqual([h["date"] for h in second["stocks"]["285A"]["history"]], ["2026-11-10", "2026-11-11"])
+        self.assertEqual(second["stocks"]["285A"]["previous_margin_date"], "2026-11-10")
+        again = feed.credit_from_jpx(self.cache("2026-11-11", 1100, 100, 300, 100), second)   # same day: no duplicate
+        self.assertEqual(len(again["stocks"]["285A"]["history"]), 2)
+
+    def test_unusable_cache_gives_nothing(self):
+        self.assertIsNone(feed.credit_from_jpx({"schema_version": "other"}, None))
+        self.assertIsNone(feed.credit_from_jpx(self.cache("2026-11-10", 0, 0, 200, 0), None))
+        bad = self.cache("2026-11-10", 1000, 100, 200, -50)
+        del bad["issues"]["285A"]
+        self.assertIsNone(feed.credit_from_jpx(bad, None))
+
+    def test_sync_uses_the_cache_only_when_newer_than_main(self):
+        main = {"updated_at": "2026-11-07 13:06:56 JST", "stocks": {"285A": {"margin_date": "2026-11-05", "verified": True}}}
+        with tempfile.TemporaryDirectory() as d:
+            runtime = Path(d)
+            target = runtime / "public_feed"
+            (runtime / feed.JPX_CACHE_FILE).write_text(json.dumps(self.cache("2026-11-10", 1000, 100, 200, -50)), encoding="utf-8")
+
+            def fetch(url):
+                if url.endswith("/credit_supply.json"):
+                    return json.dumps(main).encode()
+                raise OSError("network")
+            meta = feed.sync(target, fetch=fetch, now=datetime(2026, 11, 12, 0, 0, tzinfo=timezone.utc), grok_root=runtime / "none")
+            got = json.loads((target / "credit_supply.json").read_text(encoding="utf-8"))
+            self.assertEqual(got["stocks"]["285A"]["margin_date"], "2026-11-10")
+            self.assertEqual(meta["files"]["credit_supply.json"]["source"], "JPX")
+            self.assertFalse(meta["files"]["credit_supply.json"]["stale"])
+            main["stocks"]["285A"]["margin_date"] = "2026-11-10"   # main caught up: main's copy is served
+            feed.sync(target, fetch=fetch, now=datetime(2026, 11, 12, 0, 0, tzinfo=timezone.utc), grok_root=runtime / "none")
+            got = json.loads((target / "credit_supply.json").read_text(encoding="utf-8"))
+            self.assertNotIn("change_basis", got["stocks"]["285A"])
+
+    def test_screen_labels_follow_the_basis(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('(supply.change_basis || "前週比") + " " + fmtSignedShares(supply.margin_buy_change_1w)', html)
+        self.assertIn('supply.change_basis === "前日比" ? "日次（JPX）" : "週次"', html)
 
 class Wiring(unittest.TestCase):
     def test_observer_pin_matches_and_runs_in_the_background(self):

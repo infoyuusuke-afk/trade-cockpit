@@ -2441,11 +2441,11 @@ Promise.all([
     const phase = document.getElementById("kio-supply-phase");
     phase.textContent = supply.supply_phase || "判定保留";
     phase.className = supply.supply_phase === "改善" ? "kio-supply-good" : supply.supply_phase === "悪化" ? "kio-supply-bad" : "";
-    document.getElementById("kio-supply-date").textContent = "基準 " + supply.margin_date + "／取得 " + (supply.retrieved_date || "—") + "／週次";
+    document.getElementById("kio-supply-date").textContent = "基準 " + supply.margin_date + "／取得 " + (supply.retrieved_date || "—") + "／" + (supply.change_basis === "前日比" ? "日次（JPX）" : "週次");
     document.getElementById("kio-margin-buy").textContent = fmtShares(supply.margin_buy_balance);
-    document.getElementById("kio-margin-buy-change").textContent = "前週比 " + fmtSignedShares(supply.margin_buy_change_1w) + "（" + signedPct(supply.margin_buy_change_1w_pct,1) + "）";
+    document.getElementById("kio-margin-buy-change").textContent = (supply.change_basis || "前週比") + " " + fmtSignedShares(supply.margin_buy_change_1w) + "（" + signedPct(supply.margin_buy_change_1w_pct,1) + "）";
     document.getElementById("kio-margin-sell").textContent = fmtShares(supply.margin_sell_balance);
-    document.getElementById("kio-margin-sell-change").textContent = "前週比 " + fmtSignedShares(supply.margin_sell_change_1w) + "（" + signedPct(supply.margin_sell_change_1w_pct,2) + "）";
+    document.getElementById("kio-margin-sell-change").textContent = (supply.change_basis || "前週比") + " " + fmtSignedShares(supply.margin_sell_change_1w) + "（" + signedPct(supply.margin_sell_change_1w_pct,2) + "）";
     document.getElementById("kio-credit-ratio").textContent = Number(supply.credit_ratio).toFixed(2) + "倍";
     document.getElementById("kio-short-flow").textContent = supply.institutional_short_change_pct == null ? "未取得" : signedPct(supply.institutional_short_change_pct,1);
     document.getElementById("kio-supply-bias").textContent = supply.trade_bias || "判定保留";

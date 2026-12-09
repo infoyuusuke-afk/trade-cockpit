@@ -32,7 +32,7 @@ FEED_FILES = (
 # time is older than this (hours), or has no readable update time, is marked stale in
 # the meta file; the screen shows 古い and nothing from it as verified. World market rows
 # of a stale copy are written with verified=false.
-STALE_HOURS = {"weekly_review.json": 24 * 8, "grok_bots.json": 36}
+STALE_HOURS = {"weekly_review.json": 24 * 8, "grok_bots.json": 36, "credit_supply.json": 36}
 DEFAULT_STALE_HOURS = 24
 TIME_KEYS = ("updated_at", "generated_at", "created_at", "fetched_at")
 _TIME = re.compile(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2}|JST)?")
@@ -81,6 +81,107 @@ SUMMARY_FILE = "market_summary.json"
 EVENT5_FILE = "event5_watch.json"
 EVENT5_FIELDS = ("code", "ticker", "name", "score", "phase", "action", "close", "ret1", "ret5", "ret20", "rvol",
                  "theme", "theme_status", "signal_date")
+
+
+# OWNER 2026-12-09 「AIコクピットの機能一覧が正しく動いているか全てチェック・改善点があれば改修せよ」: main's
+# credit_supply.json (KIOXIA margin balances read from StockScope) stopped on 11-07 (HTTP 403 to the update
+# workflow), so the KIOXIA tab showed 11-05 balances as current. The same balances are in the JPX all-issue
+# cache that the Brain observer writes on this PC (RuntimeDir/jpx_margin_all_v1.json, JPX 銘柄別信用取引残高,
+# every business day). When that cache is newer than main's copy, credit_supply.json is built from it here,
+# in main's shape, with the daily history kept in this folder. Display only.
+CREDIT_FILE = "credit_supply.json"
+JPX_CACHE_FILE = "jpx_margin_all_v1.json"
+JPX_CACHE_SCHEMA = "100b-v10-jpx-margin-all-cache-v1"
+CREDIT_CODE = "285A"
+CREDIT_HISTORY_DAYS = 30
+JST = timezone(timedelta(hours=9))
+
+
+def _credit_phase(buy_pct: float, sell_pct: float) -> tuple:
+    if buy_pct <= -5 and sell_pct >= 5:
+        return "改善", "戻り売り圧力が軽減", "買い残減少・売り残増加"
+    if buy_pct >= 5 and sell_pct <= 0:
+        return "悪化", "戻り売り優先・踏み上げ決め打ち禁止", "買い残増加・売り残減少"
+    return "中立", "価格確認を優先", "信用残の方向が混在"
+
+
+def credit_from_jpx(cache: dict, previous: dict | None) -> dict | None:
+    """main's credit_supply.json shape for KIOXIA (285A) from the JPX cache; None when unusable."""
+    if not isinstance(cache, dict) or cache.get("schema_version") != JPX_CACHE_SCHEMA:
+        return None
+    day = str(cache.get("as_of_date") or "")
+    row = (cache.get("issues") or {}).get(CREDIT_CODE)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not isinstance(row, dict):
+        return None
+    try:
+        buy, sell = int(row["purchases"]), int(row["sales"])
+        buy_d, sell_d = int(row["purchases_change"]), int(row["sales_change"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if buy <= 0 or sell <= 0 or buy - buy_d <= 0 or sell - sell_d <= 0:
+        return None
+    old = ((previous or {}).get("stocks") or {}).get(CREDIT_CODE) or {}
+    history = [h for h in (old.get("history") or []) if isinstance(h, dict) and str(h.get("source") or "") == "JPX"
+               and str(h.get("date") or "") < day]
+    buy_pct, sell_pct = buy_d / (buy - buy_d) * 100, sell_d / (sell - sell_d) * 100
+    history.append({"date": day, "buy_balance": buy, "sell_balance": sell, "ratio": round(buy / sell, 2),
+                    "buy_change": buy_d, "sell_change": sell_d, "phase": _credit_phase(buy_pct, sell_pct)[0],
+                    "source": "JPX"})
+    history = sorted(history, key=lambda h: h["date"])[-CREDIT_HISTORY_DAYS:]
+    base = history[-21]["buy_balance"] if len(history) >= 21 else None   # 20 business days back
+    supply_phase, trade_bias, reason = _credit_phase(buy_pct, sell_pct)
+    fetched = source_time({"updated_at": str(cache.get("fetched_at") or "")})
+    if fetched is None:
+        return None
+    return {
+        "updated_at": fetched.astimezone(JST).strftime("%Y-%m-%d %H:%M:%S JST"),
+        "source": "JPX 銘柄別信用取引残高（申込日ベース・毎営業日）",
+        "source_url": str(cache.get("source_url") or ""),
+        "stocks": {CREDIT_CODE: {
+            "name": "キオクシアホールディングス",
+            "margin_date": day,
+            "retrieved_date": fetched.astimezone(JST).date().isoformat(),
+            "previous_margin_date": history[-2]["date"] if len(history) >= 2 else None,
+            "change_basis": "前日比",
+            "margin_buy_balance": buy, "margin_buy_change_1w": buy_d, "margin_buy_change_1w_pct": round(buy_pct, 2),
+            "margin_sell_balance": sell, "margin_sell_change_1w": sell_d, "margin_sell_change_1w_pct": round(sell_pct, 2),
+            "credit_ratio": round(buy / sell, 2),
+            "margin_buy_change_4w_pct": round((buy / base - 1) * 100, 2) if base else None,
+            "institutional_short_change_pct": None, "institutional_buyback_firms": None,
+            "supply_phase": supply_phase, "trade_bias": trade_bias, "verified": True,
+            "source_url": str(cache.get("source_url") or ""), "history": history,
+            "note": reason + "。JPX公式の銘柄別信用取引残高（売残・買残の合計と一般・制度の内訳が合う物だけ）。増減は前日比。"
+                    "4週の変化は、この画面で20営業日分たまってから出す。機関空売りは別判定。",
+        }},
+        "real_submit_allowed": False, "trade_instruction": False,
+    }
+
+
+def refresh_credit(target: Path, main_doc) -> dict | None:
+    """Replace credit_supply.json with the JPX build when the cache is newer than main's copy."""
+    cache_path = Path(target).parent / JPX_CACHE_FILE
+    if not cache_path.is_file() or cache_path.is_symlink() or cache_path.stat().st_size > MAX_BYTES:
+        return None
+    cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    main_day = str((((main_doc or {}).get("stocks") or {}).get(CREDIT_CODE) or {}).get("margin_date") or "")
+    if str(cache.get("as_of_date") or "") <= main_day:
+        return None
+    previous = None
+    jpx_copy = Path(target) / ("jpx_" + CREDIT_FILE)   # our own last build (main's copy overwrites credit_supply.json)
+    if jpx_copy.is_file():
+        try:
+            previous = json.loads(jpx_copy.read_text(encoding="utf-8"))
+        except ValueError:
+            previous = None
+    doc = credit_from_jpx(cache, previous)
+    if doc is None:
+        return None
+    data = json.dumps(doc, ensure_ascii=False).encode("utf-8")
+    for name in ("jpx_" + CREDIT_FILE, CREDIT_FILE):
+        temp = Path(target) / (name + ".tmp")
+        temp.write_bytes(data)
+        os.replace(temp, Path(target) / name)
+    return doc
 
 
 def event5_view(signals: dict) -> dict:
@@ -682,6 +783,14 @@ def sync(target: Path, *, fetch=_download, now: datetime | None = None, grok_roo
             temp = target / (name + ".tmp")
             temp.write_bytes(data)
             os.replace(temp, target / name)
+            if name == CREDIT_FILE:   # 2026-12-09: main's copy stopped on 11-07; the JPX cache on this PC
+                try:
+                    built = refresh_credit(target, doc)
+                except Exception:
+                    built = None
+                if built is not None:
+                    doc, data = built, (target / name).read_bytes()
+                    fresh = dict(freshness(name, doc, now), source="JPX")
             files[name] = dict(fresh, ok=True, bytes=len(data))
         except Exception as exc:  # keep the previous copy
             files[name] = {"ok": False, "reason": type(exc).__name__ if not isinstance(exc, ValueError) else str(exc)[:40]}
