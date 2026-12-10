@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10 11:36:15 JST",
+  "updated_at": "2026-12-10 15:36:06 JST",
   "relationships": [
     {
       "anchor": "キオクシアHD（285A）",
@@ -31,10 +31,10 @@
       "state": "確認",
       "confidence": 77,
       "anchor_today": {
-        "ret": -4.6,
+        "ret": -3.2,
         "or15": "下抜け",
         "vwap": "下",
-        "ema": "下向き"
+        "ema": "上向き"
       },
       "peer_today": {
         "ret": null,
@@ -74,10 +74,10 @@
       "state": "確認",
       "confidence": 74,
       "anchor_today": {
-        "ret": -4.6,
+        "ret": -3.2,
         "or15": "下抜け",
         "vwap": "下",
-        "ema": "下向き"
+        "ema": "上向き"
       },
       "peer_today": {
         "ret": null,
@@ -107,7 +107,7 @@
         "corr_all": 0.66,
         "corr_first_half": 0.6,
         "corr_second_half": 0.68,
-        "corr_after_open": -0.11,
+        "corr_after_open": -0.1,
         "big_days": 195,
         "big_same_dir_pct": 88.2,
         "corr20": 0.73,
@@ -117,7 +117,7 @@
       "state": "確認",
       "confidence": 88,
       "anchor_today": {
-        "ret": -6.57,
+        "ret": -5.6,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -160,10 +160,10 @@
       "state": "確認",
       "confidence": 87,
       "anchor_today": {
-        "ret": -4.66,
+        "ret": -3.57,
         "or15": "下抜け",
         "vwap": "下",
-        "ema": "下向き"
+        "ema": "上向き"
       },
       "peer_today": {
         "ret": null,
@@ -203,7 +203,7 @@
       "state": "確認",
       "confidence": 87,
       "anchor_today": {
-        "ret": -4.72,
+        "ret": -3.84,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -246,10 +246,10 @@
       "state": "確認",
       "confidence": 86,
       "anchor_today": {
-        "ret": -4.16,
+        "ret": -2.99,
         "or15": "下抜け",
         "vwap": "下",
-        "ema": "下向き"
+        "ema": "上向き"
       },
       "peer_today": {
         "ret": null,
@@ -279,7 +279,7 @@
         "corr_all": 0.64,
         "corr_first_half": 0.63,
         "corr_second_half": 0.66,
-        "corr_after_open": -0.06,
+        "corr_after_open": -0.05,
         "big_days": 195,
         "big_same_dir_pct": 84.6,
         "corr20": 0.7,
@@ -289,10 +289,10 @@
       "state": "確認",
       "confidence": 85,
       "anchor_today": {
-        "ret": -3.42,
+        "ret": -2.03,
         "or15": "下抜け",
-        "vwap": "下",
-        "ema": "下向き"
+        "vwap": "上",
+        "ema": "上向き"
       },
       "peer_today": {
         "ret": null,
