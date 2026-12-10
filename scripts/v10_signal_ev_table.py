@@ -520,7 +520,9 @@ def build_rule_shadow(records: Path, *, now: datetime) -> dict:
         "brain": {"label": "ブレインの選択（上位3銘柄）"},
         "forward": {k: dict(stats(v), recent=[{x: t[x] for x in ("day", "ticker", "name", "signal_at", "exit",
                                                                "fill_price", "exit_price", "return_pct")}
-                                              for t in v[-10:]]) for k, v in trades.items()},
+                                              for t in v[-10:]],
+                               # OWNER 2026-12-10 「勝率順、最近20回の成績順など」: the same figures for the newest 20 trades (display only)
+                               last20=stats(v[-20:])) for k, v in trades.items()},
         "basis": "VIRTUAL_REPLAY_OF_RECORDED_SIGNALS_ON_RECORDED_MS2_TICKS",
         "real_submit_allowed": False, "trade_instruction": False,
     }

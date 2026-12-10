@@ -72,14 +72,22 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn("an.rows.filter(Boolean)", w)
 
     def test_method_ranking(self):
-        # OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」: all methods, ranked by the forward mean after cost
+        # OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」「勝率順、最近20回の成績順など　これも」
         w = block()
-        self.assertIn("OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」", w)
+        self.assertIn("OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」「勝率順、最近20回の成績順など　これも」", w)
         self.assertIn('const fwd=m=>m&&m.kind==="research"?(m.forward||null):(m&&m.figures||null);', w)
-        self.assertIn("cat.methods.filter(Boolean):[]).map(m=>({m,f:fwd(m)||{}})).sort(", w)
-        self.assertIn("return a===null?(b===null?0:1):b===null?-1:b-a;", w)
-        self.assertIn("30回未満", w)
+        self.assertIn('const RANKS={mean:["1回平均の高い順",30],win:["勝率の高い順",30],r20:["最近20回の1回平均の高い順",20]};', w)
+        self.assertIn('const key=rankBy==="win"?num(f.win_pct):rankBy==="r20"?num(r.mean_pct):num(f.mean_pct),n=rankBy==="r20"?num(r.n):num(f.n);', w)
+        self.assertIn("const byKey=(x,y)=>x.key===null?(y.key===null?0:1):y.key===null?-1:y.key-x.key;", w)
+        # audit bc50cce: few trades go below as 参考 with no rank number; the record's source and period; the cockpit and research records differ
+        self.assertIn("const main=rows.filter(x=>!x.few).sort(byKey),few=rows.filter(x=>x.few).sort(byKey);", w)
+        self.assertIn('main.map((x,i)=>line(x,"",i+1)).join("")+few.map(x=>line(x,"参考","")).join("")', w)
+        self.assertIn("コクピットの記録と研究の前向きの記録は、期間も決まりも違うので、そのまま比べられません", w)
+        self.assertIn("<th>記録</th><th>検証の結果（一覧の文のまま）</th>", w)
         self.assertIn("順位は並べただけで、合格の印でも売買の合図でもありません", w)
+        # the order is kept on the screen only; the rank shows even before the answers come
+        self.assertIn("if(t&&Object.prototype.hasOwnProperty.call(RANKS,t.dataset.rk)){rankBy=t.dataset.rk;paint();}", w)
+        self.assertEqual(w.count("+rankBox(day);return;}"), 2)
         self.assertIn("box.innerHTML=head+top+methods+rank+scen+raw+", w)
 
     def test_the_old_box_stays(self):
