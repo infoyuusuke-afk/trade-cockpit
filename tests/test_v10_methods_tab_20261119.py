@@ -34,7 +34,8 @@ class Gateway(unittest.TestCase):
 class Tab(unittest.TestCase):
     def test_tab_and_row(self):
         # OWNER 2026-11-20 「トレード中のタブの隣に手法タブうつして」: row 1, right after トレード中
-        self.assertIn('const ROW1=["scalp","methods","board",', HTML)
+        # OWNER 2026-12-10: 今日の作戦 (today-plan) comes right after 手法; 手法 stays right after トレード中
+        self.assertIn('const ROW1=["scalp","methods","today-plan","board",', HTML)
         self.assertNotIn('"analysts","methods","kioxia-calendar"', HTML)
         w = tab_block()
         self.assertIn('b.dataset.tab="methods"', w)
