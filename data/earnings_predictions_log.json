@@ -39390,7 +39390,10 @@
     "logged_at": "2026-12-08 07:08:31 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -0.58,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 1.58,
+    "actual_direction": "上昇",
+    "hit": false
   },
   {
     "code": "2751",
@@ -39399,7 +39402,10 @@
     "logged_at": "2026-12-08 07:08:31 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -0.55,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -0.56,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "4599",
@@ -39408,7 +39414,10 @@
     "logged_at": "2026-12-08 07:08:31 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 8.13,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 1.6,
+    "actual_direction": "上昇",
+    "hit": true
   },
   {
     "code": "5032",
@@ -39417,7 +39426,10 @@
     "logged_at": "2026-12-08 07:08:31 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -2.84,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 17.24,
+    "actual_direction": "上昇",
+    "hit": false
   },
   {
     "code": "5132",
@@ -39426,7 +39438,10 @@
     "logged_at": "2026-12-08 07:08:32 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -3.74,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -20.33,
+    "actual_direction": "下落",
+    "hit": true
   },
   {
     "code": "7064",
@@ -39435,7 +39450,10 @@
     "logged_at": "2026-12-08 07:08:32 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 2.94,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -8.59,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "7678",
@@ -39444,7 +39462,10 @@
     "logged_at": "2026-12-08 07:08:32 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 6.04,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 4.09,
+    "actual_direction": "上昇",
+    "hit": true
   },
   {
     "code": "7804",
@@ -39453,7 +39474,10 @@
     "logged_at": "2026-12-08 07:08:32 JST",
     "momentum_direction": "中立",
     "return_5d_pct": 0.28,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 2.43,
+    "actual_direction": "上昇",
+    "hit": false
   },
   {
     "code": "1433",
