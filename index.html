@@ -5983,7 +5983,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   // audit bcdca23: each part is read on its own; a part not found is "読み取れない" (not "書いていない")
   function useLine(lines){
     for(const t0 of Array.isArray(lines)?lines:[]){const t=String(t0||"");if(!/向いている手法|止める手法|外れる合図/.test(t))continue;
-      const g=/向いている手法\s*(.*?)(?:[、，]\s*止める手法|[。]|$)/.exec(t),st=/止める手法\s*(.*?)(?:[。]|外れる合図|$)/.exec(t),ms=/外れる合図：\s*(.*)$/.exec(t);
+      const g=/向いている手法\s*(.*?)(?:[、，]?\s*止める手法|[。]|外れる合図|$)/.exec(t),st=/止める手法\s*(.*?)(?:[。]|外れる合図|$)/.exec(t),ms=/外れる合図：\s*(.*)$/.exec(t);
       return {good:g?g[1].trim():null,stop:st?st[1].trim():null,miss:ms?ms[1].trim():null,hasGood:/向いている手法/.test(t),hasStop:/止める手法/.test(t)};}
     return null;
   }
@@ -5996,7 +5996,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       (f&&num(f.mean_pct)!==null?'<small class="'+cls(f.mean_pct)+'">'+pct(f.mean_pct)+'・'+esc(num(f.n)??"—")+'回</small>':'')+'</span>';
   }
   // audit bcdca23: a code's chip in a scenario is coloured by the words right after it (止める・外す → stop, 使う・向く → good, else neutral)
-  const kindAfter=(text,code)=>{const t=String(text||""),i=t.indexOf(code);const after=i<0?"":t.slice(i+code.length).replace(/^[・R0-9\s]*/,"").slice(0,6);
+  const kindAfter=(text,code)=>{const t=String(text||""),mm=new RegExp(code+"(?!\\d)").exec(t),i=mm?mm.index:-1;const after=i<0?"":t.slice(i+code.length).replace(/^[・R0-9\s]*/,"").slice(0,8);
+    if(/^(は|を|に)?\s*(止め|外)(な|さ)/.test(after))return "tp-ref";   // re-audit: 止めない・外さず are not 止める
     return /^(は|を|に)?\s*(止め|外)/.test(after)?"tp-stop":/^(は|を|に)?\s*(使|向)/.test(after)?"tp-good":"tp-ref";};
   const mlist=(text,kind)=>{const cs=codesIn(text);return cs.length?cs.map(c=>mchip(c,kind)).join(""):'<span class="tp-g">'+esc(text||"—")+'</span>';};
   function paint(){const box=document.getElementById("tp-body");if(!box)return;
@@ -6015,7 +6016,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     // 1. the verdict now, and how it changed through the day
     const vp=verdictParts(main.verdict);
     const chips=vp.length?vp.map(([k,v])=>'<span class="tp-v '+(k==="向き"?dirCls(v):k==="危なさ"?riskCls(v):"tp-n")+'"><small>'+esc(k)+'</small>'+esc(v)+'</span>').join(""):'<span class="tp-v tp-n">'+esc(main.verdict||"—")+'</span>';
-    const flow=[...(pre&&String(pre.target_day||day)===day?[["寄り前",dirOf(pre.verdict)]]:[]),...techs.filter(t=>String(t.target_day||day)===day).map(t=>[String(t.who||"").replace("テクニカル","").trim()||String(t.made_at).slice(11,16),dirOf(t.verdict)])]
+    // re-audit: in the order they were written; an answer written the day before is marked 前日
+    const flow=items.filter(t=>(t===pre||t.kind==="tech")&&String(t.target_day||day)===day).map(t=>[(String(t.made_day||day)<day?"前日 ":"")+(t.kind==="pre"?"寄り前":String(t.who||"").replace("テクニカル","").trim()||String(t.made_at).slice(11,16)),dirOf(t.verdict)])
       .filter(x=>x[1]).map(([w,d])=>'<span class="tp-step"><small>'+esc(w)+'</small><b class="'+dirCls(d)+'">'+esc(d)+'</b></span>').join('<span class="tp-arrow">→</span>');
     const wd=scn.owner_weak_day&&String(scn.owner_weak_day.day||"")===day?scn.owner_weak_day:null;
     const weak=wd&&!next?'<div class="tp-weak'+(wd.level==="苦手な日"?" bad":wd.level==="得意な日"?" good":"")+'"><b>今日は：'+esc(wd.level)+'</b>'+

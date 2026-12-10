@@ -47,7 +47,7 @@ class TodayPlanTab(unittest.TestCase):
         w = block()
         for word in ('s.indexOf("・起こりやすさ")', 's.indexOf("・合図：")', 's.indexOf("・違ってくる手法：")', "if(i<0||j<i||k<j||l<k)return {raw:s};",
                      # audit bcdca23: each part of 「向いている手法 …、止める手法 …。外れる合図：…」 is read on its own
-                     "/向いている手法\\s*(.*?)(?:[、，]\\s*止める手法|[。]|$)/", "/止める手法\\s*(.*?)(?:[。]|外れる合図|$)/", "/外れる合図：\\s*(.*)$/"):
+                     "/向いている手法\\s*(.*?)(?:[、，]?\\s*止める手法|[。]|外れる合図|$)/", "/止める手法\\s*(.*?)(?:[。]|外れる合図|$)/", "/外れる合図：\\s*(.*)$/"):
             self.assertIn(word, w)
 
     def test_audit_fixes(self):
@@ -57,11 +57,14 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn('codesIn(s.change).map(c=>mchip(c,kindAfter(s.change,c)))', w)
         self.assertIn('?"tp-stop":', w)
         self.assertIn('?"tp-good":"tp-ref"', w)
+        # re-audit 0be9d54: R1 is not found inside R10; 止めない・外さず are neutral
+        self.assertIn('new RegExp(code+"(?!\\\\d)")', w)
+        self.assertIn('(止め|外)(な|さ)/.test(after))return "tp-ref"', w)
         # the メル plan only when the catalog is today's; the next-day answer is labelled as the next day
         self.assertIn('const planToday=!!cat&&String(cat.date||"")===day', w)
         self.assertIn("今日の分はまだありません", w)
         self.assertIn("次の営業日（", w)
-        self.assertIn('techs.filter(t=>String(t.target_day||day)===day)', w)
+        self.assertIn('items.filter(t=>(t===pre||t.kind==="tech")&&String(t.target_day||day)===day)', w)   # re-audit: in time order, 前日 marked
         # a part not read says so, and a broken file does not leave the tab half drawn
         self.assertIn("読み取れません（下の元の文を見てください）", w)
         self.assertIn("try{draw(box);}catch(_){", w)
