@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-10 23:35:12 JST",
+  "updated_at": "2026-12-11 00:15:57 JST",
   "side": "SHORT",
   "status": "試運転・検証中",
-  "count": 0,
-  "candidates": []
+  "count": 1,
+  "candidates": [
+    {
+      "name": "ペプチドリーム（4587）",
+      "code": "4587",
+      "ticker": "4587.T",
+      "side": "SHORT",
+      "score": 68,
+      "trigger": 846.0,
+      "stop": 1104.0,
+      "target1": 459.0,
+      "target2": 201.0,
+      "rvol": 4.78,
+      "atr_pct": 8.64,
+      "supply_phase": null,
+      "margin_caution_flagged": false,
+      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-23.0%／出来高比4.78倍／信用需給不明",
+      "caution": "貸借銘柄・在庫・逆日歩・空売り規制を楽天MS2で必ず確認。",
+      "status": "試運転・検証中（LONG側と異なりまだ実績なし）"
+    }
+  ]
 }
