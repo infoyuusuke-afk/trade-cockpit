@@ -30,7 +30,7 @@ class TodayPlanTab(unittest.TestCase):
 
     def test_display_only(self):
         w = block()
-        for bad in ("speak(", "Speak(", "speechSynthesis", "/order", "submit(", "\"POST\"", "method:"):
+        for bad in ("speak(", "Speak(", "speechSynthesis", "/order", "submit(", "\"POST\"", "method:", "sendBeacon", "XMLHttpRequest", "new Audio", ".play("):
             self.assertNotIn(bad, w)
         stores = re.findall(r"localStorage\.setItem\(([^)]*)\)", w)
         self.assertEqual(stores, ['"cockpitTabV5","today-plan"'])
@@ -39,14 +39,34 @@ class TodayPlanTab(unittest.TestCase):
         w = block()
         for field in ("s.what", "s.sign", "s.change", "s.raw", "s.label", "u.miss", "main.who", "main.verdict", "o.verdict", "scn.note", "r.name", "r.stance"):
             self.assertRegex(w, r"esc\(%s(\)|\|\|)" % re.escape(field))
-        self.assertNotRegex(w, r"'\+(s|u|main|o|r)\.[a-z]+\+'")
+        # audit bcdca23: no field of any object goes in raw (wd. an. tp. h. m. and names with _ too)
+        self.assertNotRegex(w, r"'\+[a-z]+\.[a-z_]+\+'")
         self.assertIn("esc(l)", w)
 
     def test_sentence_is_split_only_on_fixed_words(self):
         w = block()
         for word in ('s.indexOf("・起こりやすさ")', 's.indexOf("・合図：")', 's.indexOf("・違ってくる手法：")', "if(i<0||j<i||k<j||l<k)return {raw:s};",
-                     "/向いている手法\\s*([^、。]*)、\\s*止める手法\\s*([^。]*)。\\s*外れる合図：(.*)$/"):
+                     # audit bcdca23: each part of 「向いている手法 …、止める手法 …。外れる合図：…」 is read on its own
+                     "/向いている手法\\s*(.*?)(?:[、，]\\s*止める手法|[。]|$)/", "/止める手法\\s*(.*?)(?:[。]|外れる合図|$)/", "/外れる合図：\\s*(.*)$/"):
             self.assertIn(word, w)
+
+    def test_audit_fixes(self):
+        w = block()
+        # a scenario's method chips are coloured by the words after the code, not all as 止める
+        self.assertNotIn('mchip(c,"tp-stop")', w)
+        self.assertIn('codesIn(s.change).map(c=>mchip(c,kindAfter(s.change,c)))', w)
+        self.assertIn('?"tp-stop":', w)
+        self.assertIn('?"tp-good":"tp-ref"', w)
+        # the メル plan only when the catalog is today's; the next-day answer is labelled as the next day
+        self.assertIn('const planToday=!!cat&&String(cat.date||"")===day', w)
+        self.assertIn("今日の分はまだありません", w)
+        self.assertIn("次の営業日（", w)
+        self.assertIn('techs.filter(t=>String(t.target_day||day)===day)', w)
+        # a part not read says so, and a broken file does not leave the tab half drawn
+        self.assertIn("読み取れません（下の元の文を見てください）", w)
+        self.assertIn("try{draw(box);}catch(_){", w)
+        self.assertIn("cat.methods.find(x=>x&&x.code===code)", w)
+        self.assertIn("an.rows.filter(Boolean)", w)
 
     def test_the_old_box_stays(self):
         self.assertIn('box.id="today-scenario"', HTML)

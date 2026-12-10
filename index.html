@@ -5968,7 +5968,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     paint();
   }
   // 「危なさ 平常・向き 中立・自信 低」 → [["危なさ","平常"],["向き","中立"],["自信","低"]]
-  const verdictParts=v=>String(v||"").split("・").map(x=>{const m=/^\s*(\S+)\s+(\S+)\s*$/.exec(x);return m?[m[1],m[2]]:null;}).filter(Boolean);
+  const verdictParts=v=>String(v||"").split("・").map(x=>{const m=/^\s*(\S+)\s+(.+?)\s*$/.exec(x);return m?[m[1],m[2]]:null;}).filter(Boolean);
   const dirOf=v=>{const p=verdictParts(v).find(x=>x[0]==="向き");return p?p[1]:"";};
   const dirCls=d=>d==="強気"?"tp-up":d==="弱気"?"tp-dn":"tp-n";
   const riskCls=r=>r==="平常"?"tp-n":"tp-warn";
@@ -5980,26 +5980,34 @@ document.addEventListener("DOMContentLoaded",()=>{
     return {label:s.slice(0,i),what:s.slice(i+1,j),prob:p?p[1]:"",sign:s.slice(k+4,l),change:s.slice(l+9)};
   }
   // 「向いている手法 なし、止める手法 R1・R4。外れる合図：…」
+  // audit bcdca23: each part is read on its own; a part not found is "読み取れない" (not "書いていない")
   function useLine(lines){
-    for(const t of Array.isArray(lines)?lines:[]){const m=/向いている手法\s*([^、。]*)、\s*止める手法\s*([^。]*)。\s*外れる合図：(.*)$/.exec(String(t||""));
-      if(m)return {good:m[1].trim(),stop:m[2].trim(),miss:m[3].trim()};}
+    for(const t0 of Array.isArray(lines)?lines:[]){const t=String(t0||"");if(!/向いている手法|止める手法|外れる合図/.test(t))continue;
+      const g=/向いている手法\s*(.*?)(?:[、，]\s*止める手法|[。]|$)/.exec(t),st=/止める手法\s*(.*?)(?:[。]|外れる合図|$)/.exec(t),ms=/外れる合図：\s*(.*)$/.exec(t);
+      return {good:g?g[1].trim():null,stop:st?st[1].trim():null,miss:ms?ms[1].trim():null,hasGood:/向いている手法/.test(t),hasStop:/止める手法/.test(t)};}
     return null;
   }
   const codesIn=t=>[...new Set((String(t||"").match(/R\d{1,2}/g)||[]))];
   const timesIn=t=>[...new Set((String(t||"").match(/\b\d{1,2}:\d{2}\b/g)||[]))];
   function mchip(code,kind){
-    const m=cat?cat.methods.find(x=>x.code===code):null,f=m&&m.figures?m.figures:null;
+    const m=cat?cat.methods.find(x=>x&&x.code===code):null,f=m&&m.figures?m.figures:null;
     return '<span class="tp-m '+kind+'"><b>'+esc(code)+'</b>'+esc(m?m.name:"（一覧に無い）")+
       (m&&m.side?'<i class="'+(m.side==="買い"?"tp-up":m.side==="空売り"?"tp-dn":"tp-n")+'">'+esc(m.side)+'</i>':'')+
       (f&&num(f.mean_pct)!==null?'<small class="'+cls(f.mean_pct)+'">'+pct(f.mean_pct)+'・'+esc(num(f.n)??"—")+'回</small>':'')+'</span>';
   }
+  // audit bcdca23: a code's chip in a scenario is coloured by the words right after it (止める・外す → stop, 使う・向く → good, else neutral)
+  const kindAfter=(text,code)=>{const t=String(text||""),i=t.indexOf(code);const after=i<0?"":t.slice(i+code.length).replace(/^[・R0-9\s]*/,"").slice(0,6);
+    return /^(は|を|に)?\s*(止め|外)/.test(after)?"tp-stop":/^(は|を|に)?\s*(使|向)/.test(after)?"tp-good":"tp-ref";};
   const mlist=(text,kind)=>{const cs=codesIn(text);return cs.length?cs.map(c=>mchip(c,kind)).join(""):'<span class="tp-g">'+esc(text||"—")+'</span>';};
-  function paint(){
-    const box=document.getElementById("tp-body");if(!box)return;
+  function paint(){const box=document.getElementById("tp-body");if(!box)return;
+    try{draw(box);}catch(_){box.innerHTML='<p class="tp-g">今日の作戦を表示できません（答えの形が違います）。トレード中のタブの「今日の予測シナリオ」を見てください。</p>';}
+  }
+  function draw(box){
     const day=today();
-    const items=scn?scn.items.filter(x=>x&&String(x.made_day||"")===day):[];
-    const techs=items.filter(x=>x.kind==="tech").sort((a,b)=>String(a.made_at).localeCompare(String(b.made_at)));
-    const main=techs[techs.length-1]||null,pre=items.find(x=>x.kind==="pre")||null;
+    // audit bcdca23: today's answers, and the one written the evening before for today; newest last; the same fallback as the old box
+    const items=scn?scn.items.filter(x=>x&&(String(x.made_day||"")===day||String(x.target_day||"")===day)).sort((a,b)=>String(a.made_at||"").localeCompare(String(b.made_at||""))):[];
+    const techs=items.filter(x=>x.kind==="tech"),pres=items.filter(x=>x.kind==="pre");
+    const main=techs[techs.length-1]||items[items.length-1]||null,pre=pres[pres.length-1]||null;
     const head='<div class="tp-title"><h2>今日の作戦</h2><small>'+esc(day)+'・アナリストの答えを並べ直したもの・研究のみ・売買の合図ではありません</small></div>';
     if(!scn){box.innerHTML=head+'<p class="tp-g">予測シナリオをまだ読めません（PCの today_scenario_v1.json）。</p>';return;}
     if(!main){box.innerHTML=head+'<p class="tp-g">今日の答えはまだありません（朝8:15ごろに出ます）。</p>';return;}
@@ -6007,23 +6015,24 @@ document.addEventListener("DOMContentLoaded",()=>{
     // 1. the verdict now, and how it changed through the day
     const vp=verdictParts(main.verdict);
     const chips=vp.length?vp.map(([k,v])=>'<span class="tp-v '+(k==="向き"?dirCls(v):k==="危なさ"?riskCls(v):"tp-n")+'"><small>'+esc(k)+'</small>'+esc(v)+'</span>').join(""):'<span class="tp-v tp-n">'+esc(main.verdict||"—")+'</span>';
-    const flow=[...(pre?[["寄り前",dirOf(pre.verdict)]]:[]),...techs.map(t=>[String(t.who||"").replace("テクニカル","").trim()||String(t.made_at).slice(11,16),dirOf(t.verdict)])]
+    const flow=[...(pre&&String(pre.target_day||day)===day?[["寄り前",dirOf(pre.verdict)]]:[]),...techs.filter(t=>String(t.target_day||day)===day).map(t=>[String(t.who||"").replace("テクニカル","").trim()||String(t.made_at).slice(11,16),dirOf(t.verdict)])]
       .filter(x=>x[1]).map(([w,d])=>'<span class="tp-step"><small>'+esc(w)+'</small><b class="'+dirCls(d)+'">'+esc(d)+'</b></span>').join('<span class="tp-arrow">→</span>');
     const wd=scn.owner_weak_day&&String(scn.owner_weak_day.day||"")===day?scn.owner_weak_day:null;
     const weak=wd&&!next?'<div class="tp-weak'+(wd.level==="苦手な日"?" bad":wd.level==="得意な日"?" good":"")+'"><b>今日は：'+esc(wd.level)+'</b>'+
       (Array.isArray(wd.hits)&&wd.hits.length?wd.hits.slice(0,6).map(h=>esc(h&&h.side)+'：'+esc(h&&h.what)).join("・"):'当てはまる項目なし')+'</div>':'';
     const top='<section class="tp-box"><div class="tp-now"><div class="tp-label">'+(next?'次の営業日（'+esc(String(main.target_day).slice(5).replace("-","/"))+'）の見立て':'今の見立て')+
       '<small>'+esc(main.who||"")+'・'+esc(String(main.made_at||"").slice(11,16))+'</small></div><div class="tp-chips">'+chips+'</div>'+
-      (flow?'<div class="tp-flow"><small>向きの変わり方</small>'+flow+'</div>':'')+'</div>'+weak+'</section>';
+      (flow?'<div class="tp-flow"><small>'+(next?'今日の向きの変わり方':'向きの変わり方')+'</small>'+flow+(next?'<span class="tp-arrow">→</span><span class="tp-step"><small>次の日</small><b class="'+dirCls(dirOf(main.verdict))+'">'+esc(dirOf(main.verdict)||"—")+'</b></span>':'')+'</div>':'')+'</div>'+weak+'</section>';
     // 2. methods: the メル plan, and what the analyst says to use / stop
-    const u=useLine(main.lines),tp=cat&&cat.today_plan||{},used=Array.isArray(tp.methods)?tp.methods:[];
+    // audit bcdca23: the メル plan only when the catalog is today's
+    const planToday=!!cat&&String(cat.date||"")===day,u=useLine(main.lines),tp=planToday&&cat.today_plan||{},used=Array.isArray(tp.methods)?tp.methods:[];
     const an=cat&&cat.analyst&&typeof cat.analyst==="object"?cat.analyst:null;
     const methods='<section class="tp-box"><h3>手法</h3><div class="tp-grid3">'+
-      '<div class="tp-col"><div class="tp-colh">メルが今日使う<small>'+(tp.locked_at?esc(tp.locked_at)+'に決定':'まだ')+'</small></div>'+(used.length?used.map(c=>mchip(c,"tp-use")).join(""):'<span class="tp-g">'+esc(tp.state||"なし")+'</span>')+'</div>'+
-      '<div class="tp-col"><div class="tp-colh">向いている<small>アナリスト</small></div>'+(u?mlist(u.good,"tp-good"):'<span class="tp-g">答えに書いていない</span>')+'</div>'+
-      '<div class="tp-col"><div class="tp-colh">止める<small>アナリスト</small></div>'+(u?mlist(u.stop,"tp-stop"):'<span class="tp-g">答えに書いていない</span>')+'</div></div>'+
+      '<div class="tp-col"><div class="tp-colh">メルが今日使う<small>'+(next?'今日の分・':'')+(tp.locked_at?esc(tp.locked_at)+'に決定':'まだ')+'</small></div>'+(used.length?used.map(c=>mchip(c,"tp-use")).join(""):'<span class="tp-g">'+(planToday?esc(tp.state||"なし"):'今日の分はまだありません')+'</span>')+'</div>'+
+      '<div class="tp-col"><div class="tp-colh">向いている<small>アナリスト'+(next?'・次の日':'')+'</small></div>'+(u&&u.good!==null?mlist(u.good,"tp-good"):'<span class="tp-g">'+(u&&u.hasGood?'読み取れません（下の元の文を見てください）':'答えに書いていない')+'</span>')+'</div>'+
+      '<div class="tp-col"><div class="tp-colh">止める<small>アナリスト'+(next?'・次の日':'')+'</small></div>'+(u&&u.stop!==null?mlist(u.stop,"tp-stop"):'<span class="tp-g">'+(u&&u.hasStop?'読み取れません（下の元の文を見てください）':'答えに書いていない')+'</span>')+'</div></div>'+
       (an&&Array.isArray(an.rows)&&an.rows.length?'<div class="tp-an"><small>アナリストの向き（'+esc(an.made_at||"")+'）</small><b class="'+dirCls(an.direction)+'">'+esc(an.direction||"—")+'</b>'+
-        '<span>強気 '+esc(an.bulls??0)+'・弱気 '+esc(an.bears??0)+'・中立 '+esc(an.neutral??0)+'</span>'+an.rows.map(r=>'<span class="tp-anr">'+esc(r.name)+' <b class="'+dirCls(r.stance)+'">'+esc(r.stance)+'</b></span>').join("")+'</div>':'')+
+        '<span>強気 '+esc(an.bulls??0)+'・弱気 '+esc(an.bears??0)+'・中立 '+esc(an.neutral??0)+'</span>'+an.rows.filter(Boolean).map(r=>'<span class="tp-anr">'+esc(r.name)+' <b class="'+dirCls(r.stance)+'">'+esc(r.stance)+'</b></span>').join("")+'</div>':'')+
       '<p class="tp-note">数字は手法タブと同じ記録（費用込み・1回平均と回数）。表示だけで、注文はしません。</p></section>';
     // 3. scenarios side by side, and the times to look at
     const ss=(Array.isArray(main.scenarios)?main.scenarios:[]).slice(0,3).map(scenario);
@@ -6032,15 +6041,15 @@ document.addEventListener("DOMContentLoaded",()=>{
       '<div class="tp-scn'+(s.label==="本線"?" tp-main":"")+'"><div class="tp-scn-h"><b>'+esc(s.label)+'</b><span class="tp-prob '+probCls(s.prob)+'">起こりやすさ '+esc(s.prob||"—")+'</span></div>'+
       '<div class="tp-scn-what">'+esc(s.what)+'</div>'+
       '<div class="tp-k">合図'+timesIn(s.sign).map(t=>'<span class="tp-time">'+esc(t)+'</span>').join("")+'</div><div class="tp-scn-t">'+esc(s.sign)+'</div>'+
-      '<div class="tp-k">その時の手法</div><div class="tp-scn-t">'+(codesIn(s.change).length?codesIn(s.change).map(c=>mchip(c,"tp-stop")).join("")+'<br>':'')+esc(s.change)+'</div></div>').join("");
+      '<div class="tp-k">その時の手法</div><div class="tp-scn-t">'+(codesIn(s.change).length?codesIn(s.change).map(c=>mchip(c,kindAfter(s.change,c))).join("")+'<br>':'')+esc(s.change)+'</div></div>').join("");
     const watch=[];ss.forEach(s=>{if(s.raw===undefined)timesIn(s.sign).forEach(t=>watch.push([t,s.label]));});
     watch.sort((a,b)=>(a[0].padStart(5,"0")).localeCompare(b[0].padStart(5,"0")));
     const timeline=watch.length?'<div class="tp-line"><small>見る時刻</small>'+watch.map(([t,l])=>'<span class="tp-tl"><b>'+esc(t)+'</b>'+esc(l)+'の合図</span>').join("")+'</div>':'';
-    const scen='<section class="tp-box"><h3>シナリオ<small>本線と別線・どれになったかは合図で見る</small></h3>'+timeline+
+    const scen='<section class="tp-box"><h3>シナリオ<small>'+(next?'次の営業日（'+esc(String(main.target_day).slice(5).replace("-","/"))+'）の分・':'')+'本線と別線・どれになったかは合図で見る</small></h3>'+timeline+
       (cards?'<div class="tp-scns">'+cards+'</div>':'<p class="tp-g">シナリオは書かれていません。</p>')+
       (u&&u.miss?'<div class="tp-miss"><b>外れる合図</b>'+esc(u.miss)+'</div>':'')+'</section>';
     // 4. the analysts' own words, folded
-    const raw='<details class="tp-raw"><summary>元の文（'+items.length+'つの答え）</summary>'+items.map(o=>'<div class="tp-rawi"><b>'+esc(o.who||"")+'・'+esc(String(o.made_at||"").slice(11,16))+'</b>　'+esc(o.verdict||"")+
+    const raw='<details class="tp-raw"><summary>元の文（'+esc(items.length)+'つの答え）</summary>'+items.map(o=>'<div class="tp-rawi"><b>'+esc(o.who||"")+'・'+esc(String(o.made_at||"").slice(11,16))+'</b>　'+esc(o.verdict||"")+
       '<ol>'+(Array.isArray(o.lines)?o.lines:[]).map(l=>'<li>'+esc(l)+'</li>').join("")+'</ol></div>').join("")+'</details>';
     box.innerHTML=head+top+methods+scen+raw+'<p class="tp-note">'+esc(scn.note||"")+'</p>';
   }
@@ -6056,7 +6065,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     '.tp-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:760px){.tp-grid3{grid-template-columns:1fr}}'+
     '.tp-col{border:1px solid #303033;border-radius:10px;padding:8px 10px;background:#0E1013;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.tp-colh{font-size:14px;font-weight:700}.tp-colh small{margin-left:8px;font-size:12px;font-weight:400;color:#9aa0a6}'+
     '.tp-m{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding:5px 12px;border-radius:10px;border:1px solid #33373D;background:#141518;font-weight:700;font-size:13px}.tp-m i{font-style:normal;font-size:12px}.tp-m small{font-size:12px;font-weight:400}'+
-    '.tp-m.tp-stop{border-color:#5a2f33}.tp-m.tp-good,.tp-m.tp-use{border-color:#2f5a4a}'+
+    '.tp-m.tp-stop{border-color:#5a2f33}.tp-m.tp-ref{border-color:#33373D}.tp-m.tp-good,.tp-m.tp-use{border-color:#2f5a4a}'+
     '.tp-an{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:10px;font-size:12px;color:#b5b5ba}.tp-an>b{font-size:15px}.tp-anr b{font-weight:700}'+
     '.tp-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}.tp-line>small{color:#9aa0a6;font-size:12px}.tp-tl{padding:3px 12px;border-radius:999px;border:1px solid #33373D;background:#141518;font-size:12px}.tp-tl b{font-size:14px;margin-right:6px}'+
     '.tp-scns{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}'+
