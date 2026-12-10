@@ -71,6 +71,17 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn("cat.methods.find(x=>x&&x.code===code)", w)
         self.assertIn("an.rows.filter(Boolean)", w)
 
+    def test_method_ranking(self):
+        # OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」: all methods, ranked by the forward mean after cost
+        w = block()
+        self.assertIn("OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」", w)
+        self.assertIn('const fwd=m=>m&&m.kind==="research"?(m.forward||null):(m&&m.figures||null);', w)
+        self.assertIn("cat.methods.filter(Boolean):[]).map(m=>({m,f:fwd(m)||{}})).sort(", w)
+        self.assertIn("return a===null?(b===null?0:1):b===null?-1:b-a;", w)
+        self.assertIn("30回未満", w)
+        self.assertIn("順位は並べただけで、合格の印でも売買の合図でもありません", w)
+        self.assertIn("box.innerHTML=head+top+methods+rank+scen+raw+", w)
+
     def test_the_old_box_stays(self):
         self.assertIn('box.id="today-scenario"', HTML)
         self.assertIn("OWNER 2026-11-18 「上部に今日の予測シナリオかいて」", HTML)
