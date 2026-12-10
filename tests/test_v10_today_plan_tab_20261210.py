@@ -104,6 +104,11 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn("(num(r.calls)<20?'・検証中':'')", w)
         self.assertIn("esc(an.record_note)", w)
 
+    def test_body_spans_the_whole_width(self):
+        # OWNER 2026-12-11 「カードサイズが画面にあってない」: on the live screen the active tab is a 2-column grid,
+        # so the body must span both columns (like #mt-body of the methods tab)
+        self.assertIn("'#tp-body{grid-column:1/-1;width:100%;display:flex;", block())
+
     def test_the_old_box_stays(self):
         self.assertIn('box.id="today-scenario"', HTML)
         self.assertIn("OWNER 2026-11-18 「上部に今日の予測シナリオかいて」", HTML)
