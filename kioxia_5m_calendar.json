@@ -1,7 +1,7 @@
 {
   "name": "キオクシアHD（285A）",
   "ticker": "285A.T",
-  "updated_at": "2026-12-10 20:07:31 JST",
+  "updated_at": "2026-12-10 23:34:03 JST",
   "source": "Yahoo Finance 285A.T 5分足（取得可能な直近60日）",
   "calendar": [
     {
@@ -6659,7 +6659,7 @@
       "max_down_after": -0.16,
       "score_components": {
         "five_minute": 69.4,
-        "us_market": 81.8,
+        "us_market": 81.9,
         "credit_supply": 100.0
       },
       "us_context": {
@@ -7148,7 +7148,7 @@
       "max_down_after": -0.01,
       "score_components": {
         "five_minute": 76.0,
-        "us_market": 55.0,
+        "us_market": 55.1,
         "credit_supply": 100.0
       },
       "us_context": {
@@ -7345,7 +7345,7 @@
     "date": "2026-12-09",
     "values": {
       "sndk": 4.263,
-      "mu": 11.131,
+      "mu": 11.115,
       "sox": 3.294,
       "nasdaq": 0.155
     },
@@ -7464,7 +7464,7 @@
       "source": "検証済み日足OHLC",
       "close_up_rate": 33.3,
       "gap_fill_rate": 44.4,
-      "median_day_ret": -3.13,
+      "median_day_ret": -3.56,
       "median_max_up": 3.3,
       "median_max_down": -5.18
     }
