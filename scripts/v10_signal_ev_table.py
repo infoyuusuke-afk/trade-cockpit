@@ -204,6 +204,16 @@ def _result(side, fill, exit_price, how, fill_t, exit_t, code=None):
             "return_pct": gross - strict_cost_pct(side, fill, exit_price, code), "light_return_pct": gross - cost_pct(side)}
 
 
+def ex_top3_days(trades: list[dict]) -> dict:
+    """OWNER 2026-12-10 「上位3日抜きの平均」: the mean after cost once every trade of the 3 days with the largest total is left out."""
+    by_day: dict = {}
+    for t in trades:
+        by_day[t.get("day")] = by_day.get(t.get("day"), 0.0) + t["return_pct"]
+    top = set(sorted(by_day, key=lambda d: by_day[d], reverse=True)[:3])
+    rest = [t["return_pct"] for t in trades if t.get("day") not in top]
+    return {"n": len(rest), "ev_pct": round(sum(rest) / len(rest), 3) if rest else None, "days_left_out": len(top)}
+
+
 def stats(trades: list[dict]) -> dict:
     """Net of the strict cost (ev_pct, win_rate_pct, pf), the former light cost (light_ev_pct) and gross (before cost)."""
     returns = [t["return_pct"] for t in trades]
@@ -522,7 +532,7 @@ def build_rule_shadow(records: Path, *, now: datetime) -> dict:
                                                                "fill_price", "exit_price", "return_pct")}
                                               for t in v[-10:]],
                                # OWNER 2026-12-10 「勝率順、最近20回の成績順など」: the same figures for the newest 20 trades (display only)
-                               last20=stats(v[-20:])) for k, v in trades.items()},
+                               last20=dict(stats(v[-20:]), days=len({t.get("day") for t in v[-20:]})), ex_top3=ex_top3_days(v)) for k, v in trades.items()},
         "basis": "VIRTUAL_REPLAY_OF_RECORDED_SIGNALS_ON_RECORDED_MS2_TICKS",
         "real_submit_allowed": False, "trade_instruction": False,
     }

@@ -162,8 +162,12 @@ class RuleShadow(unittest.TestCase):
         # short: target 1000 - 3*10 = 970 not reached in 60 min; exits at the last tick by 10:31
         self.assertEqual((r2["recent"][0]["exit"], r2["recent"][0]["exit_price"]), ("TIME_EXIT", 985))
         # OWNER 2026-12-10 「勝率順、最近20回の成績順など」: the newest 20 trades have the same figures (here the one trade)
-        self.assertEqual((r1["last20"]["n"], r1["last20"]["ev_pct"], r1["last20"]["win_rate_pct"]), (1, r1["ev_pct"], r1["win_rate_pct"]))
+        self.assertEqual((r1["last20"]["n"], r1["last20"]["ev_pct"], r1["last20"]["win_rate_pct"], r1["last20"]["days"]), (1, r1["ev_pct"], r1["win_rate_pct"], 1))
         self.assertEqual(ev.stats([{"return_pct": x, "gross_pct": x, "exit": "TARGET"} for x in range(30)][-20:])["n"], 20)
+        # 上位3日抜き: the 3 best days are left out whole; with one day nothing is left
+        self.assertEqual(r1["ex_top3"], {"n": 0, "ev_pct": None, "days_left_out": 1})
+        rows = [{"day": d, "return_pct": x} for d, x in (("d1", 5.0), ("d1", 1.0), ("d2", 3.0), ("d3", 2.0), ("d4", -1.0), ("d4", 0.5), ("d5", 0.1))]
+        self.assertEqual(ev.ex_top3_days(rows), {"n": 3, "ev_pct": round((-1.0 + 0.5 + 0.1) / 3, 3), "days_left_out": 3})
         self.assertIs(view["real_submit_allowed"], False)
 
     def test_gap_rules_follow_and_fade_from_the_open_to_ten(self):

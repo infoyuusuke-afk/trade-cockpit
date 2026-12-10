@@ -72,23 +72,37 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn("an.rows.filter(Boolean)", w)
 
     def test_method_ranking(self):
-        # OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」「勝率順、最近20回の成績順など　これも」
+        # OWNER 2026-12-10 「今日の作戦タブに手法の一覧を足して。合格していない手法も全部、前向きの記録から。各手法に回数・勝率・費用込み1回平均・
+        # 上位3日抜きの平均・最近20回の平均・検証中の札。並べ替えボタンは1回平均順（最初）・勝率順・最近20回順。30回未満は回数不足として下にまとめる」
         w = block()
-        self.assertIn("OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」「勝率順、最近20回の成績順など　これも」", w)
+        self.assertIn("「今日の作戦タブに手法の一覧を足して。合格していない手法も全部、前向きの記録から。", w)
         self.assertIn('const fwd=m=>m&&m.kind==="research"?(m.forward||null):(m&&m.figures||null);', w)
-        self.assertIn('const RANKS={mean:["1回平均の高い順",30],win:["勝率の高い順",30],r20:["最近20回の1回平均の高い順",20]};', w)
-        self.assertIn('const key=rankBy==="win"?num(f.win_pct):rankBy==="r20"?num(r.mean_pct):num(f.mean_pct),n=rankBy==="r20"?num(r.n):num(f.n);', w)
+        self.assertIn('let rankBy="mean";', w)
+        self.assertIn('const RANKS={mean:"1回平均順",win:"勝率順",r20:"最近20回順"};', w)
+        self.assertIn("const MIN_N=30;", w)
+        self.assertIn('const key=rankBy==="win"?num(f.win_pct):rankBy==="r20"?num(r.mean_pct):num(f.mean_pct);', w)
+        self.assertIn("few:n===null||n<MIN_N", w)
         self.assertIn("const byKey=(x,y)=>x.key===null?(y.key===null?0:1):y.key===null?-1:y.key-x.key;", w)
-        # audit bc50cce: few trades go below as 参考 with no rank number; the record's source and period; the cockpit and research records differ
         self.assertIn("const main=rows.filter(x=>!x.few).sort(byKey),few=rows.filter(x=>x.few).sort(byKey);", w)
-        self.assertIn('main.map((x,i)=>line(x,"",i+1)).join("")+few.map(x=>line(x,"参考","")).join("")', w)
+        self.assertIn("<th>回数</th><th>勝率</th><th>1回平均</th><th>上位3日抜き</th><th>最近20回</th><th>記録</th><th>札・検証の結果（一覧の文のまま）</th>", w)
+        self.assertIn('<span class="tp-tag tp-wip">検証中</span>', w)
+        self.assertIn("回数不足（'+esc(MIN_N)+'回未満）・参考", w)
+        self.assertIn("m.ex_top3||{}", w)
+        # audit 88754e8: the days of the last 20 are shown; the cockpit and research records differ; not a pass mark
+        self.assertIn("'・'+esc(num(r.days))+'日'", w)
         self.assertIn("コクピットの記録と研究の前向きの記録は、期間も決まりも違うので、そのまま比べられません", w)
-        self.assertIn("<th>記録</th><th>検証の結果（一覧の文のまま）</th>", w)
-        self.assertIn("順位は並べただけで、合格の印でも売買の合図でもありません", w)
-        # the order is kept on the screen only; the rank shows even before the answers come
+        self.assertIn("並べただけで、合格の印でも売買の合図でもありません", w)
+        # the order is kept on the screen only; the list shows even before the answers come
         self.assertIn("if(t&&Object.prototype.hasOwnProperty.call(RANKS,t.dataset.rk)){rankBy=t.dataset.rk;paint();}", w)
         self.assertEqual(w.count("+rankBox(day);return;}"), 2)
         self.assertIn("box.innerHTML=head+top+methods+rank+scen+raw+", w)
+
+    def test_analyst_totals(self):
+        # OWNER 2026-12-10 「アナリストの向きには通算の当たりも並べる」
+        w = block()
+        self.assertIn("'<small class=\"tp-hit\">通算 '+esc(num(r.hits)??0)+'/'+esc(num(r.calls))+'当たり（'", w)
+        self.assertIn("(num(r.calls)<20?'・検証中':'')", w)
+        self.assertIn("esc(an.record_note)", w)
 
     def test_the_old_box_stays(self):
         self.assertIn('box.id="today-scenario"', HTML)

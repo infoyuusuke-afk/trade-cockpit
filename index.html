@@ -6002,36 +6002,41 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(/^(は|を|に)?\s*(止め|外)(な|さ)/.test(after))return "tp-ref";   // re-audit: 止めない・外さず are not 止める
     return /^(は|を|に)?\s*(止め|外)/.test(after)?"tp-stop":/^(は|を|に)?\s*(使|向)/.test(after)?"tp-good":"tp-ref";};
   const mlist=(text,kind)=>{const cs=codesIn(text);return cs.length?cs.map(c=>mchip(c,kind)).join(""):'<span class="tp-g">'+esc(text||"—")+'</span>';};
-  // OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」「勝率順、最近20回の成績順など　これも」: every method of the
-  // catalog, passed or not, in one of three orders: the mean after cost per trade, the win rate, or the last 20 trades' mean after
-  // cost. Cockpit methods: their figures (fixed in the morning) and the last 20 of the replay; research methods: their forward record.
-  // audit bc50cce: the record's source and period are shown, and a method with few trades (under 30, or under 20 for the last-20
-  // order) is listed below as 参考 with no rank number, so it never sits on top.
+  // OWNER 2026-12-10 「後、合格してなくてもよいから手法上位順に並べて」「勝率順、最近20回の成績順など　これも」, then the full order
+  // 「今日の作戦タブに手法の一覧を足して。合格していない手法も全部、前向きの記録から。各手法に回数・勝率・費用込み1回平均・上位3日抜きの
+  // 平均・最近20回の平均・検証中の札。並べ替えボタンは1回平均順（最初）・勝率順・最近20回順。30回未満は回数不足として下にまとめる」.
+  // Cockpit methods: their forward figures (fixed in the morning), the replay's newest 20 and its top-3-days-out; research methods:
+  // their forward record. Every method carries 検証中 (none is judged on the forward record yet). The order is kept on this screen only.
   let rankBy="mean";
-  const RANKS={mean:["1回平均の高い順",30],win:["勝率の高い順",30],r20:["最近20回の1回平均の高い順",20]};
+  const RANKS={mean:"1回平均順",win:"勝率順",r20:"最近20回順"};
+  const MIN_N=30;
   const fwd=m=>m&&m.kind==="research"?(m.forward||null):(m&&m.figures||null);
   function rankBox(day){
     const planToday=!!cat&&String(cat.date||"")===day;
-    const rows=(cat&&Array.isArray(cat.methods)?cat.methods.filter(Boolean):[]).map(m=>{const f=fwd(m)||{},r=m.recent20||{};
-      const key=rankBy==="win"?num(f.win_pct):rankBy==="r20"?num(r.mean_pct):num(f.mean_pct),n=rankBy==="r20"?num(r.n):num(f.n);
-      return {m,f,r,key,few:n===null||n<RANKS[rankBy][1]};});
+    const rows=(cat&&Array.isArray(cat.methods)?cat.methods.filter(Boolean):[]).map(m=>{const f=fwd(m)||{},r=m.recent20||{},x=m.ex_top3||{},n=num(f.n);
+      const key=rankBy==="win"?num(f.win_pct):rankBy==="r20"?num(r.mean_pct):num(f.mean_pct);
+      return {m,f,r,x,n,key,few:n===null||n<MIN_N};});
     const byKey=(x,y)=>x.key===null?(y.key===null?0:1):y.key===null?-1:y.key-x.key;
     const main=rows.filter(x=>!x.few).sort(byKey),few=rows.filter(x=>x.few).sort(byKey);
     const src=m=>m.kind==="research"?'研究 '+esc(String(m.forward_from||"").slice(5).replace("-","/"))+'〜・'+esc(num((m.forward||{}).days)??"—")+'日':'コクピット '+esc(String(m.since||"").slice(5).replace("-","/"))+'〜';
-    const line=(x,label,no)=>{const m=x.m,f=x.f,r=x.r,n=num(f.n),rn=num(r.n);
-      return '<tr'+(label?' class="tp-few"':'')+'><td>'+esc(label||no)+'</td><td><b>'+esc(m.code||"")+'</b> '+esc(m.name||"")+(m.today&&planToday?' <span class="tp-tag tp-use">メルが今日使う</span>':'')+'</td>'+
-        '<td class="'+(m.side==="買い"?"tp-up":m.side==="空売り"?"tp-dn":"tp-n")+'">'+esc(m.side||"")+'</td><td class="'+cls(f.mean_pct)+(rankBy==="mean"?' tp-key':'')+'">'+pct(f.mean_pct)+'</td>'+
-        '<td>'+esc(n??"—")+(n!==null&&n<30?' <span class="tp-tag">30回未満</span>':'')+'</td><td'+(rankBy==="win"?' class="tp-key"':'')+'>'+(num(f.win_pct)===null?"—":esc(num(f.win_pct).toFixed(1))+'%')+'</td><td>'+(num(f.pf)===null?"—":esc(num(f.pf).toFixed(2)))+'</td>'+
-        '<td class="'+cls(r.mean_pct)+(rankBy==="r20"?' tp-key':'')+'">'+pct(r.mean_pct)+(!rn?(r.note?'<small>'+esc(r.note)+'</small>':''):'<small>'+esc(rn)+'回・勝率'+(num(r.win_pct)===null?"—":esc(num(r.win_pct).toFixed(0))+'%')+'</small>')+'</td>'+
-        '<td class="tp-rk-s">'+src(m)+'</td><td class="tp-rk-v">'+esc(m.verdict||m.where||"")+'</td></tr>';};
-    const btns=Object.keys(RANKS).map(k=>'<button type="button" class="tp-rk-b'+(k===rankBy?' tp-on':'')+'" data-rk="'+k+'">'+esc(RANKS[k][0])+'</button>').join("");
-    return '<section class="tp-box"><h3>手法の順位<small>合格していない手法も全部・表示だけ</small></h3><div class="tp-rk-btns">'+btns+'</div>'+
-      '<p class="tp-g">順位は並べただけで、合格の印でも売買の合図でもありません。コクピットの記録と研究の前向きの記録は、期間も決まりも違うので、そのまま比べられません。'+
-      '回数が'+esc(RANKS[rankBy][1])+'回に足りない手法は下に「参考」として分けています。</p>'+
-      (rows.length?'<table class="tp-rank"><tr><th>順位</th><th>手法</th><th>向き</th><th>1回平均</th><th>回数</th><th>勝率</th><th>勝ち÷負け</th><th>最近20回</th><th>記録</th><th>検証の結果（一覧の文のまま）</th></tr>'+
-        main.map((x,i)=>line(x,"",i+1)).join("")+few.map(x=>line(x,"参考","")).join("")+'</table>'
+    const sub=(o,more)=>!num(o.n)?(o.note?'<small>'+esc(o.note)+'</small>':''):'<small>'+esc(num(o.n))+'回'+more+'</small>';
+    const line=(x,no)=>{const m=x.m,f=x.f,r=x.r,t=x.x;
+      return '<tr'+(no?'':' class="tp-few"')+'><td>'+esc(no||"")+'</td><td><b>'+esc(m.code||"")+'</b> '+esc(m.name||"")+(m.today&&planToday?' <span class="tp-tag tp-use">メルが今日使う</span>':'')+'</td>'+
+        '<td class="'+(m.side==="買い"?"tp-up":m.side==="空売り"?"tp-dn":"tp-n")+'">'+esc(m.side||"")+'</td>'+
+        '<td>'+esc(x.n??"—")+(x.few?' <span class="tp-tag">回数不足</span>':'')+'</td>'+
+        '<td'+(rankBy==="win"?' class="tp-key"':'')+'>'+(num(f.win_pct)===null?"—":esc(num(f.win_pct).toFixed(1))+'%')+'</td>'+
+        '<td class="'+cls(f.mean_pct)+(rankBy==="mean"?' tp-key':'')+'">'+pct(f.mean_pct)+'</td>'+
+        '<td class="'+cls(t.mean_pct)+'">'+pct(t.mean_pct)+sub(t,'')+'</td>'+
+        '<td class="'+cls(r.mean_pct)+(rankBy==="r20"?' tp-key':'')+'">'+pct(r.mean_pct)+sub(r,(num(r.days)===null?'':'・'+esc(num(r.days))+'日')+(num(r.win_pct)===null?'':'・勝率'+esc(num(r.win_pct).toFixed(0))+'%'))+'</td>'+
+        '<td class="tp-rk-s">'+src(m)+'</td><td class="tp-rk-v"><span class="tp-tag tp-wip">検証中</span><small>'+esc(m.verdict||m.where||"")+'</small></td></tr>';};
+    const btns=Object.keys(RANKS).map(k=>'<button type="button" class="tp-rk-b'+(k===rankBy?' tp-on':'')+'" data-rk="'+k+'">'+esc(RANKS[k])+'</button>').join("");
+    const head='<tr><th>順位</th><th>手法</th><th>向き</th><th>回数</th><th>勝率</th><th>1回平均</th><th>上位3日抜き</th><th>最近20回</th><th>記録</th><th>札・検証の結果（一覧の文のまま）</th></tr>';
+    return '<section class="tp-box"><h3>手法の一覧<small>合格していない手法も全部・前向きの記録から・表示だけ</small></h3><div class="tp-rk-btns">'+btns+'</div>'+
+      '<p class="tp-g">並べただけで、合格の印でも売買の合図でもありません。全部の手法が「検証中」です。コクピットの記録と研究の前向きの記録は、期間も決まりも違うので、そのまま比べられません。</p>'+
+      (rows.length?'<table class="tp-rank">'+head+main.map((x,i)=>line(x,i+1)).join("")+
+        (few.length?'<tr class="tp-few-h"><td colspan="10">回数不足（'+esc(MIN_N)+'回未満）・参考</td></tr>'+few.map(x=>line(x,"")).join(""):'')+'</table>'
       :'<p class="tp-g">手法の一覧が読めません。</p>')+
-      '<p class="tp-g">数字は費用込み。1回平均・回数・勝率はコクピットの手法が朝に固めた記録、研究の手法が前向きの記録。最近20回は新しい方から20回（コクピットは今日の分まで）。</p></section>';
+      '<p class="tp-g">数字は費用込み。上位3日抜き＝一番もうかった3日の売買を全部外した1回平均。最近20回＝一覧を作った時点までの新しい方から20回と、その日数（日数が少ないと1日の値動きで決まります）。1回平均は朝に固めた数字なので、時点が違います。</p></section>';
   }
   function paint(){const box=document.getElementById("tp-body");if(!box)return;
     try{draw(box);}catch(_){box.innerHTML='<p class="tp-g">今日の作戦を表示できません（答えの形が違います）。トレード中のタブの「今日の予測シナリオ」を見てください。</p>';}
@@ -6067,7 +6072,10 @@ document.addEventListener("DOMContentLoaded",()=>{
       '<div class="tp-col"><div class="tp-colh">向いている<small>アナリスト'+(next?'・次の日':'')+'</small></div>'+(u&&u.good!==null?mlist(u.good,"tp-good"):'<span class="tp-g">'+(u&&u.hasGood?'読み取れません（下の元の文を見てください）':'答えに書いていない')+'</span>')+'</div>'+
       '<div class="tp-col"><div class="tp-colh">止める<small>アナリスト'+(next?'・次の日':'')+'</small></div>'+(u&&u.stop!==null?mlist(u.stop,"tp-stop"):'<span class="tp-g">'+(u&&u.hasStop?'読み取れません（下の元の文を見てください）':'答えに書いていない')+'</span>')+'</div></div>'+
       (an&&Array.isArray(an.rows)&&an.rows.length?'<div class="tp-an"><small>アナリストの向き（'+esc(an.made_at||"")+'）</small><b class="'+dirCls(an.direction)+'">'+esc(an.direction||"—")+'</b>'+
-        '<span>強気 '+esc(an.bulls??0)+'・弱気 '+esc(an.bears??0)+'・中立 '+esc(an.neutral??0)+'</span>'+an.rows.filter(Boolean).map(r=>'<span class="tp-anr">'+esc(r.name)+' <b class="'+dirCls(r.stance)+'">'+esc(r.stance)+'</b></span>').join("")+'</div>':'')+
+        '<span>強気 '+esc(an.bulls??0)+'・弱気 '+esc(an.bears??0)+'・中立 '+esc(an.neutral??0)+'</span>'+an.rows.filter(Boolean).map(r=>'<span class="tp-anr">'+esc(r.name)+' <b class="'+dirCls(r.stance)+'">'+esc(r.stance)+'</b>'+
+          // OWNER 2026-12-10 「アナリストの向きには通算の当たりも並べる」: hits / calls (the weekly table's count); under 20 is 検証中
+          (num(r.calls)?'<small class="tp-hit">通算 '+esc(num(r.hits)??0)+'/'+esc(num(r.calls))+'当たり（'+esc(Math.round((num(r.hits)||0)/num(r.calls)*100))+'%）'+(num(r.calls)<20?'・検証中':'')+'</small>':'')+'</span>').join("")+
+        (an.record_note?'<small class="tp-g tp-an-note">'+esc(an.record_note)+'</small>':'')+'</div>':'')+
       '<p class="tp-note">数字は手法タブと同じ記録（費用込み・1回平均と回数）。表示だけで、注文はしません。</p></section>';
     // 3. scenarios side by side, and the times to look at
     const ss=(Array.isArray(main.scenarios)?main.scenarios:[]).slice(0,3).map(scenario);
@@ -6111,7 +6119,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     '.tp-scn-what{font-size:14px;font-weight:700;margin:4px 0 6px;color:#E8EAED}.tp-k{display:flex;align-items:center;gap:6px;font-size:12px;color:#9aa0a6;margin-top:6px}'+
     '.tp-time{padding:0 8px;border-radius:6px;background:#2a2d33;color:#E8EAED;font-weight:700}.tp-scn-t{font-size:13px;color:#d6d8dc}.tp-scn-t .tp-m{margin:2px 4px 2px 0}'+
     '.tp-miss{margin-top:10px;padding:6px 10px;border-radius:8px;background:#1c1c1e;color:#d6d8dc}.tp-miss b{margin-right:10px;color:#ffb74d}'+
-    '.tp-rank{width:100%;border-collapse:collapse;font-size:12px}.tp-rank th{text-align:left;color:#9aa0a6;font-weight:400;padding:3px 6px;border-bottom:1px solid #303033}.tp-rank td{padding:4px 6px;border-bottom:1px solid #222225;vertical-align:top}.tp-rank td.tp-rk-v{color:#b8bcc2;text-align:left}.tp-rank td small{display:block;color:#80868b;font-size:11px}.tp-rank td.tp-key{font-weight:700;background:#17191c}.tp-rank td.tp-rk-s{color:#9aa0a6;white-space:nowrap}.tp-rank tr.tp-few td{opacity:.75}.tp-rank tr.tp-few td:first-child{color:#9aa0a6;font-size:11px}.tp-rk-btns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.tp-rk-b{padding:3px 12px;border-radius:14px;border:1px solid #33373D;background:#141518;color:#d6d8dc;font-size:12px;cursor:pointer}.tp-rk-b.tp-on{border-color:#4285f4;background:#1a2a44;color:#fff}.tp-rank td.tp-rk-v small{display:block;color:#80868b}.tp-tag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;border:1px solid #33373D;font-size:11px;color:#9aa0a6}.tp-tag.tp-use{color:#81c995;border-color:#2f5a3a}'+
+    '.tp-rank{width:100%;border-collapse:collapse;font-size:12px}.tp-rank th{text-align:left;color:#9aa0a6;font-weight:400;padding:3px 6px;border-bottom:1px solid #303033}.tp-rank td{padding:4px 6px;border-bottom:1px solid #222225;vertical-align:top}.tp-rank td.tp-rk-v{color:#b8bcc2;text-align:left}.tp-rank td small{display:block;color:#80868b;font-size:11px}.tp-rank td.tp-key{font-weight:700;background:#17191c}.tp-rank td.tp-rk-s{color:#9aa0a6;white-space:nowrap}.tp-rank tr.tp-few td{opacity:.75}.tp-rank tr.tp-few td:first-child{color:#9aa0a6;font-size:11px}.tp-rk-btns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.tp-rk-b{padding:3px 12px;border-radius:14px;border:1px solid #33373D;background:#141518;color:#d6d8dc;font-size:12px;cursor:pointer}.tp-rk-b.tp-on{border-color:#4285f4;background:#1a2a44;color:#fff}.tp-tag.tp-wip{margin:0 0 2px;color:#ffb74d;border-color:#5a4a2f}.tp-rank tr.tp-few-h td{padding-top:10px;color:#9aa0a6;font-size:11px;border-bottom:1px solid #303033}.tp-hit{margin-left:4px;color:#9aa0a6;font-size:11px}.tp-an-note{display:block;width:100%;font-size:11px}.tp-rank td.tp-rk-v small{display:block;color:#80868b}.tp-tag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;border:1px solid #33373D;font-size:11px;color:#9aa0a6}.tp-tag.tp-use{color:#81c995;border-color:#2f5a3a}'+
     '.tp-raw>summary{cursor:pointer;color:#9aa0a6;font-size:12px}.tp-rawi{margin:6px 0;font-size:12px;color:#b5b5ba}.tp-rawi ol{margin:2px 0 0;padding-left:20px}';
   document.head.appendChild(css);
   mount();load();
