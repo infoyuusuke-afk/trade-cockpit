@@ -126,19 +126,29 @@ class GptCards(unittest.TestCase):
         self.assertIn('<div class="gpt-cond stop"><b>無効</b>', HTML)
         # OWNER 2026-10-26 「コードと名前を大きく、PRE-NEXTか需給かの札、何があったか1行、注目する条件を緑・無効になる条件を灰色…
         # 需給は買残・売残・倍率を数字で並べて」
-        # OWNER 2026-12-11 「銘柄カード統一して」: the code and name now sit in the same head as the other stock cards
-        # (名前（コード） and TSE:コード), the PRE-NEXT / 需給 tag is the card's badge, the numbers in the same boxes
-        for part in ('<span class="cc-company">\'+esc(name?name+"（"+x.code+"）":x.code)+\'</span><span class="cc-symbol">TSE:\'+esc(x.code)+\'</span>',
-                     '<span class="cc-badge gpt-role-badge ', '<div class="gpt-what">',
-                     '<div class="cc-metrics-grid gpt-supply"><span>買残<b', '<span>売残<b', '<span>倍率<b'):
+        # OWNER 2026-12-11 「2つのタブの銘柄カードは、下ヒゲタブのBNF候補カードと同じ形にそろえる（銘柄名とコード・値段と時刻・向きの札・
+        # ENTRY/STOP/TARGET・成績の欄・出典）。値が無い欄は「—」」: the GPT card goes through window.stockCard (the BNF card's renderer)
+        for part in ('return window.stockCard({symbol:String(x.code||"—"),company:name?name+"（"+x.code+"）":String(x.code||"—"),',
+                     'directionLabel:gdir==="long"?"▲ 買い（LONG）":gdir==="short"?"▼ 空売り（SHORT）":"― 向き なし",',
+                     '{label:"成績（過去）",value:null}', '{label:"買残",value:supply&&supply.buy}', '{label:"売残",value:supply&&supply.sell}',
+                     '{label:"倍率",value:supply&&supply.ratio}', 'sources:links.length?links:[{label:"GPTタスクの答え（出典の記載なし）"}]'):
             self.assertIn(part, HTML)
         self.assertNotIn('<span class="gpt-code">', HTML)
         # a missing name comes from the watch list or a 「…株式会社」 in the answer; the code is always shown
         self.assertIn('||agentNames[x.code]||', HTML)
-        self.assertIn("'<article class=\"cc-card cc-card--'+(gdir||\"wait\")+' gpt-card dir-edge-'", HTML)
+        # the shared card: every part present, missing values as 「—」, 出典 last, links only http(s)
+        for part in ('window.stockCard=m=>{', 'const dash=v=>v==null||v===""||(typeof v==="number"&&!Number.isFinite(v))?"—":v;',
+                     '<span class="cc-entry">ENTRY<b>—</b></span><span class="cc-stop">STOP<b>—</b></span><span class="cc-target">TARGET<b>—</b></span>',
+                     "/^https?:\\/\\//.test(String(x.url||\"\"))", '<div class="cc-foot cc-source">出典 \'+(src||"—")+\'</div>'):
+            self.assertIn(part, HTML)
+        # ブレインの選択 and 下ヒゲ吸収反転 in the same card; the BNF card gets its 出典
+        self.assertIn('return window.stockCard({symbol:code(p.ticker),', HTML)
+        self.assertIn('return window.stockCard({symbol: c || "—",', HTML)
+        self.assertIn('sources:[{label:"bnf_candidates.json（このPCの16:00の選別）"}]', HTML)
+        self.assertIn("#lower-wick-reversal.wk-cards-on > table,#lower-wick-reversal.wk-cards-on > .cc-table-grid{display:none!important}", HTML)
         self.assertIn(".gpt-card .gpt-cond.stop{background:#1b1c20;border:1px solid #3a3b40", HTML)
         self.assertIn('rel="noopener noreferrer"', HTML)
-        self.assertIn("'<h3>GPTタスクの答え（自動・ChatGPTアプリ）</h3><div class=\"scalp-strip gpt-cards\">'", HTML)
+        self.assertIn("'<h3>GPTタスクの答え（自動・ChatGPTアプリ）</h3><div class=\"scalp-strip\">'", HTML)
 
 
 class OrderCard(unittest.TestCase):

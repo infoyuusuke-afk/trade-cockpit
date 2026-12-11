@@ -76,6 +76,22 @@ document.addEventListener("DOMContentLoaded",()=>{
  brainPanel.innerHTML='<h2>AI BRAIN</h2><div id="brain-lamp" class="brain-lamp gray"><span class="brain-lamp-dot"></span><div><b>確認中</b><small>接続待ち</small></div></div><details class="brain-detail"><summary>詳しい状態（調べる時だけ）</summary><div class="rotation-grid" id="brain-runtime-grid"></div></details><style>.brain-lamp{display:flex;align-items:center;gap:16px;padding:16px 18px;border:1px solid #303033;border-radius:14px;background:#111113}.brain-lamp-dot{width:22px;height:22px;border-radius:50%;flex:0 0 22px;background:#5f646b}.brain-lamp b{display:block;font-size:20px;color:#e7e9eb}.brain-lamp small{display:block;margin-top:4px;color:#9ba3af;font-size:13px}.brain-lamp.green .brain-lamp-dot{background:#35e2ae;box-shadow:0 0 12px #35e2ae99}.brain-lamp.yellow .brain-lamp-dot{background:#f7a600;box-shadow:0 0 12px #f7a60099}.brain-lamp.red .brain-lamp-dot{background:#f23645;box-shadow:0 0 12px #f2364599}.brain-lamp.mini{padding:10px 14px;margin:8px 0;gap:12px}.brain-lamp.mini .brain-lamp-dot{width:14px;height:14px;flex:0 0 14px}.brain-lamp.mini b{font-size:15px}.brain-lamp.mini small{font-size:12px}.brain-detail{margin-top:10px;color:#8b9299}.brain-detail summary{cursor:pointer;font-size:12px}</style>';
  panes.brain.appendChild(brainPanel);
 
+ // OWNER 2026-12-11 「2つのタブの銘柄カードは、下ヒゲタブのBNF候補カードと同じ形にそろえる（銘柄名とコード・値段と時刻・向きの札・
+ // ENTRY/STOP/TARGET・成績の欄・出典）。値が無い欄は「—」…表示だけで、売買・注文・判定の中身は変えない」:
+ // window.stockCard = the shared renderCockpitCard (card_system.js, the BNF card) with every part always present:
+ // a missing price / ENTRY / STOP / TARGET / figure shows "—", and 出典 is the last line. Display only.
+ window.cockpitCardsReady=new Promise(res=>{const t=()=>typeof window.renderCockpitCard==="function"?res():setTimeout(t,100);t();});
+ window.stockCard=m=>{
+   const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+   const dash=v=>v==null||v===""||(typeof v==="number"&&!Number.isFinite(v))?"—":v;
+   let h=window.renderCockpitCard(Object.assign({},m,{freshness:m.freshness||"fresh",foot:null,
+     metrics:(m.metrics||[]).map(x=>({label:x.label,value:dash(x.value)}))}));
+   if(m.extraClass)h=h.replace('class="cc-card ','class="cc-card '+e(m.extraClass)+' ');
+   if(!/cc-order-grid/.test(h))h=h.replace(/(<div class="cc-freshness[^"]*">[\s\S]*?<\/div>)/,'$1<div class="cc-order-grid"><span class="cc-entry">ENTRY<b>—</b></span><span class="cc-stop">STOP<b>—</b></span><span class="cc-target">TARGET<b>—</b></span></div>');
+   const src=(m.sources||[]).map(x=>/^https?:\/\//.test(String(x.url||""))?'<a href="'+e(x.url)+'" target="_blank" rel="noopener noreferrer">'+e(x.label)+'</a>':e(x.label)).join(" ");
+   const tail=(m.extraHtml||"")+(m.foot?'<div class="cc-foot">'+e(m.foot)+'</div>':'')+'<div class="cc-foot cc-source">出典 '+(src||"—")+'</div>';
+   const i=h.lastIndexOf("</article>");return h.slice(0,i)+tail+h.slice(i);
+ };
  // Specialist AI analysts (GPT API research). Research lane only: never a
  // price source and never a trade signal. A report is shown as usable only
  // while unexpired, sourced and WATCH/NO_SIGNAL; Revenue Hunter is project
@@ -119,7 +135,7 @@ document.addEventListener("DOMContentLoaded",()=>{
    // Brain signature or freshness of the view; that body is still shown as the reason.
    let manual={},arrivedToday={};
    fetch("/brain_pick.json?t="+Date.now()).then(r=>r.json()).then(b=>{manual=(b&&b.real_submit_allowed===false&&b.manual_analysts)||{};arrivedToday=manual._arrived_today||{};manual=Object.fromEntries(Object.entries(manual).filter(([k])=>!k.startsWith("_")));(b?.specialist_watch||[]).forEach(w=>{if(w?.code&&w?.name&&w.name!==w.code)agentNames[w.code]=String(w.name).replace(/（[0-9A-Z]{4}）$/,"");});}).catch(()=>{}).then(()=>
-   fetch("/agent_research.json?t="+Date.now()).then(r=>r.json()).catch(()=>null)).then(v=>{
+   fetch("/agent_research.json?t="+Date.now()).then(r=>r.json()).catch(()=>null)).then(v=>window.cockpitCardsReady.then(()=>v)).then(v=>{
      const box=document.getElementById("agent-research-body");
      // OWNER 2026-10-23: backup answers pasted by hand when an automatic run failed, marked 『手動』;
      // shown above the automatic reports, and also when those are unavailable.
@@ -144,15 +160,17 @@ document.addEventListener("DOMContentLoaded",()=>{
        const cls=v=>v==null?"":/^[\-−]/.test(v)?"down":"up";
        // OWNER 2026-11-12 「ロング　ショート　分からない」: the view (強気 = LONG, 弱気 = SHORT) as a large chip and the card edge in its colour
        const vw=String(x.view||""),gdir=/強気/.test(vw)?"long":/弱気/.test(vw)?"short":"";
-       const gchip='<span class="dir-chip '+(gdir||"none")+'">'+(gdir==="long"?"▲ LONG（買い）":gdir==="short"?"▼ SHORT（空売り）":"― 向き なし")+'</span>';
-       return '<article class="cc-card cc-card--'+(gdir||"wait")+' gpt-card dir-edge-'+(gdir||"none")+'" data-symbol="'+esc(x.code)+'"><div class="cc-head"><div class="cc-identity"><span class="cc-company">'+esc(name?name+"（"+x.code+"）":x.code)+'</span><span class="cc-symbol">TSE:'+esc(x.code)+'</span></div>'+
-        '<span class="cc-badge gpt-role-badge '+esc(role)+'">'+esc(role==="supply_sq"?"需給":role==="pre_next"?"PRE-NEXT":(AGENT_ROLE_LABEL[role]||role))+'</span></div>'+gchip+
-        '<div class="gpt-what">'+esc(what)+'</div>'+
-        (supply?'<div class="cc-metrics-grid gpt-supply"><span>買残<b class="'+cls(supply.buy)+'">'+esc(sign(supply.buy))+'</b></span><span>売残<b class="'+cls(supply.sell)+'">'+esc(sign(supply.sell))+'</b></span><span>倍率<b>'+esc(sign(supply.ratio))+'</b></span></div>'+(supply.asof?'<small class="gpt-asof">信用残 '+esc(supply.asof)+'時点（前週比）</small>':''):'')+
-        (go.length?'<div class="gpt-cond go"><b>注目</b>'+esc(go.join("、"))+'</div>':'')+(stop.length?'<div class="gpt-cond stop"><b>無効</b>'+esc(stop.join("、"))+'</div>':'')+
-        (other.length>1?'<small class="gpt-more">'+esc(other.slice(1).join("／"))+'</small>':'')+
-        '<div class="cc-foot">'+esc(x.view||"")+'・'+esc(String(x.posted_at||"").slice(11,16))+'　出典 '+(Array.isArray(x.sources)?x.sources:[]).map((u,i)=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(i+1)+'</a>').join(" ")+'</div></article>';};
-     const manualHtml=Object.keys(manual).length?'<h3>GPTタスクの答え（自動・ChatGPTアプリ）</h3><div class="scalp-strip gpt-cards">'+Object.entries(manual).map(([role,rows])=>(Array.isArray(rows)?rows:[]).map(x=>gptCard(role,x)).join("")).join("")+'</div>':'';
+       const kind=role==="supply_sq"?"需給":role==="pre_next"?"PRE-NEXT":(AGENT_ROLE_LABEL[role]||role);
+       const links=(Array.isArray(x.sources)?x.sources:[]).map((u,i)=>({label:String(i+1),url:u}));
+       return window.stockCard({symbol:String(x.code||"—"),company:name?name+"（"+x.code+"）":String(x.code||"—"),extraClass:"gpt-card dir-edge-"+(gdir||"none"),
+         direction:gdir||"wait",directionLabel:gdir==="long"?"▲ 買い（LONG）":gdir==="short"?"▼ 空売り（SHORT）":"― 向き なし",
+         freshnessLabel:kind+"・"+String(x.posted_at||"").slice(11,16)+"の答え（AI推論・値段はMS2で確認）",price:null,
+         metrics:[{label:"成績（過去）",value:null},{label:"見方",value:x.view},{label:"買残",value:supply&&supply.buy},{label:"売残",value:supply&&supply.sell},{label:"倍率",value:supply&&supply.ratio},{label:"信用残の時点",value:supply&&supply.asof}],
+         catalyst:what,
+         extraHtml:(go.length?'<div class="gpt-cond go"><b>注目</b>'+esc(go.join("、"))+'</div>':'')+(stop.length?'<div class="gpt-cond stop"><b>無効</b>'+esc(stop.join("、"))+'</div>':'')+
+           (other.length>1?'<small class="gpt-more">'+esc(other.slice(1).join("／"))+'</small>':''),
+         sources:links.length?links:[{label:"GPTタスクの答え（出典の記載なし）"}]});};
+     const manualHtml=Object.keys(manual).length?'<h3>GPTタスクの答え（自動・ChatGPTアプリ）</h3><div class="scalp-strip">'+Object.entries(manual).map(([role,rows])=>(Array.isArray(rows)?rows:[]).map(x=>gptCard(role,x)).join("")).join("")+'</div>':'';
      const expiredAt=Object.values(arrivedToday).map(parseJstMs).filter(Number.isFinite);
      box.innerHTML=manualHtml||(expiredAt.length?'<div class="focus-empty">期限切れ：今日 '+esc(jstParts(Math.max(...expiredAt)).hm)+' に届いたGPTタスクの答え（届いてから8時間を過ぎたので一覧から外しました）</div>':'<div class="focus-empty">GPTタスクの答えは、まだ届いていません（PRE-NEXT・需給は毎日7:30。届いた日のうち8時間だけ表示）</div>');
      const posted=Object.values(manual).flatMap(rows=>Array.isArray(rows)?rows:[]).map(x=>parseJstMs(x.posted_at)).filter(Number.isFinite);
@@ -508,16 +526,19 @@ document.addEventListener("DOMContentLoaded",()=>{
    const watchLine=(brainPick.specialist_watch||[]).length?'<p class="sub">専門AIの先回り監視：'+brainPick.specialist_watch.map(w=>esc(w.name)+(w.signal_now?"（"+esc(w.signal_now)+"点灯中）":"")).join("／")+'（監視のみ・判断はブレイン）</p>':'';
    const picks=(brainPick.state==="PICK"?brainPick.picks:[]).filter(p=>{const x=rows.find(y=>y&&y.ticker===p.ticker);return x&&window.cockpitMs2RowReady?.(x)===true&&x.signal===p.signal&&x.strategy===p.strategy;});
    if(!picks.length){box.innerHTML=watchLine+'<div class="focus-empty">ブレインの選択：今は見送り（基準を超える順位スコアで、今も鮮度が確認できるサインなし・'+esc(brainPick.considered)+'件を確認）</div>';return;}
-   box.innerHTML=watchLine+'<p class="sub">ブレインの選択（検証中・期待値は仮の数字・Shadow・発注しません）</p><div class="rotation-grid">'+picks.map(p=>
-     '<div class="rotation-box"><b>'+esc(p.rank)+'. '+esc(p.name)+'｜'+esc(p.signal)+'・'+esc(p.strategy)+'</b>'+
-     // OWNER 2026-10-22 ③: the expected value is ev_pct; score_pct (ev shrunk by the
-     // amount of evidence) only orders the picks and is labelled as a ranking score.
-     '<strong>期待値 '+evPct(p.ev_pct)+'（根拠 '+esc(p.n_eff)+'回分）</strong>'+
-     '<small>順位スコア '+evPct(p.score_pct)+'（根拠の少なさで割り引いた並べ替え用の数字）</small>'+
-     '<small>'+(Number(p.forward_n)>0?"検証中：Shadow実績 "+esc(p.forward_n)+"回を含む":"未検証：過去記録だけの数字（Shadow実績まだ0回）")+'</small>'+
-     '<small>'+(p.rule_label?esc(p.rule_label):p.source==="TICKER"?"この銘柄の同じサインの記録":"同じ戦略の全銘柄の記録")+'</small>'+
-     '<small>発動 '+esc(p.entry)+'／損切 '+esc(p.stop)+'／目標 '+esc(p.target)+'</small>'+
-     (p.flags&&p.flags.length?'<small>'+p.flags.map(esc).join("／")+'</small>':'')+'</div>').join("")+'</div>';
+   if(typeof window.stockCard!=="function"||typeof window.renderCockpitCard!=="function"){window.cockpitCardsReady.then(()=>renderBrainPicks(d));return;}
+   const code=t=>String(t||"").replace(/\.T$/,"");
+   box.innerHTML=watchLine+'<p class="sub">ブレインの選択（検証中・期待値は仮の数字・Shadow・発注しません）</p><div class="scalp-strip">'+picks.map(p=>{
+     const x=rows.find(y=>y&&y.ticker===p.ticker)||{},buy=p.signal==="買いサイン",sell=p.signal==="空売りサイン";
+     // OWNER 2026-10-22 ③: the expected value is ev_pct; score_pct only orders the picks (labelled as a ranking score)
+     return window.stockCard({symbol:code(p.ticker),company:String(p.name||"").replace(/（[0-9A-Z]{4}）$/,"")+"（"+code(p.ticker)+"）",
+       direction:buy?"long":sell?"short":"wait",directionLabel:String(p.rank??"")+"位・"+(buy?"▲ 買い":sell?"▼ 空売り":"― 向き なし"),
+       freshnessLabel:"LIVE（MS2）・"+String(p.signal||"")+"・"+String(p.strategy||""),price:Number.isFinite(Number(x.price))?Number(x.price):null,
+       entry:Number(p.entry),stop:Number(p.stop),target:Number(p.target),
+       metrics:[{label:"期待値（過去）",value:evPct(p.ev_pct).replace(/<[^>]*>/g,"")+"（根拠 "+p.n_eff+"回分）"},{label:"順位スコア",value:evPct(p.score_pct).replace(/<[^>]*>/g,"")},
+         {label:"Shadow実績",value:Number(p.forward_n)>0?"検証中：Shadow実績 "+p.forward_n+"回を含む":"未検証：過去記録だけの数字（Shadow実績まだ0回）"},{label:"記録の範囲",value:p.rule_label||(p.source==="TICKER"?"この銘柄の同じサイン":"同じ戦略の全銘柄")}],
+       catalyst:p.flags&&p.flags.length?p.flags.join("／"):null,
+       sources:[{label:"MS2のLIVE・ブレインの選択（brain_pick.json）"}]});}).join("")+'</div>';
  };
  // OWNER 2026-10-23 「画面の一番上に『注目』欄を常に出し…その日の分は消さずに残す」: the top box on
  // every tab lists today's new ranking entries and rule ①②④⑤ signals (time, name, rule),
@@ -790,6 +811,8 @@ document.addEventListener("DOMContentLoaded",()=>{
 .cockpit-tabs > .secondary-tabs[open]{flex-wrap:wrap;white-space:normal;max-width:100%}
 .tab-pane > details.ref-fold{margin:14px 0 6px;border:1px solid #2a2e35;border-radius:10px;background:#121418;padding:6px 10px}
 .tab-pane > details.ref-fold > summary{cursor:pointer;color:#9aa0a6;font-size:12px;padding:4px 2px}
+#lower-wick-reversal.wk-cards-on > table,#lower-wick-reversal.wk-cards-on > .cc-table-grid{display:none!important}
+.cc-card .cc-source{white-space:normal}.cc-card .cc-source a{color:#8ab4ff;margin-right:4px}
 .scalp-strip.gpt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;background:transparent;padding:0;overflow:visible}
 .scalp-strip.gpt-cards .gpt-card{border-color:#2a2e35!important;box-shadow:none!important;background:#16181c}
 </style>
@@ -844,9 +867,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   // OWNER 2026-11-09 later 「FOCUSは場中に使うので1段目の板の右に移して」
   // OWNER 2026-11-10 「タブは毎日使う5つ（トレード中・板・FOCUS・OVERNIGHT 5・AIトレード日記）を1段目、ほかは2段目に小さく、今見るタブに緑の点」
   // OWNER 2026-11-20 「トレード中のタブの隣に手法タブうつして、ここでAIの戦略を確認したあと、おれもトレードするから」
-  const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal"];
-  // OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: 下ヒゲ right after BRAIN
-  const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","brain","wick","control"];
+  // OWNER 2026-12-11 「BRAINタブと下ヒゲタブを「参考」から外して、上の段（トレード中・手法・今日の作戦…の並び）に出して」
+  const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal","brain","wick"];
+    const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","control"];
   // the tab to look at now (Tokyo): weekdays トレード中 until 14:00, OVERNIGHT 5 14:00-15:30, AIトレード日記 after; weekends AIトレード日記
   function nowTab(){const d=new Date(Date.now()+9*3600e3),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();
     if(w===0||w===6)return "ai-journal";return m<840?"scalp":m<930?"overnight":"ai-journal";}
@@ -2173,11 +2196,28 @@ window.renderWickRows = (rows, at, fed) => {
     "</td><td>" + e(x.reason || "") + "<br><small>判定日 " + e(x.signal_date || String(at || "").slice(0, 10)) + (fed ? "" : "（古い可能性）") + "</small></td></tr>").join("");
   const el = document.getElementById("daily-reversal-signals");
   if (el) el.innerHTML = html || "<tr><td colspan='12'>" + e(String(at || "").slice(0, 10)) + " のセリクラ反転合格銘柄なし。</td></tr>";
+  // OWNER 2026-12-11 「2つのタブの銘柄カードは、下ヒゲタブのBNF候補カードと同じ形にそろえる」: the same rows as BNF-shaped cards
+  const sec = document.getElementById("lower-wick-reversal");
+  if (!sec || typeof window.stockCard !== "function" || typeof window.renderCockpitCard !== "function") return;
+  let st = document.getElementById("wick-reversal-cards");
+  if (!st) { st = document.createElement("div"); st.id = "wick-reversal-cards"; sec.querySelector("h2").after(st); }
+  sec.classList.add("wk-cards-on");
+  const n = v => v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+  const list = (rows || []).slice(0, 20);
+  st.innerHTML = list.length ? "<div class='scalp-strip'>" + list.map(x => { const c = String(x.code || x.ticker || "").replace(/\.T$/, "");
+    return window.stockCard({symbol: c || "—", company: String(x.name || "").replace(/（[0-9A-Z]{4}）$/, "") + "（" + c + "）", direction: "long", directionLabel: "下ヒゲ反転（買い）",
+      freshnessLabel: (x.signal_date || String(at || "").slice(0, 10)) + "の終値" + (fed ? "" : "（古い可能性）"), price: n(x.close),
+      entry: n(x.trigger), stop: n(x.stop), target: n(x.target1),
+      metrics: [{label: "成績（過去）", value: null}, {label: "点数", value: x.score == null ? null : x.score + "/100（未検証）"}, {label: "段階", value: x.phase},
+        {label: "反転形", value: x.setup}, {label: "10日下落", value: n(x.fall_from_10d) == null ? null : "−" + n(x.fall_from_10d).toFixed(1) + "%"},
+        {label: "出来高急増", value: n(x.volume_ratio) == null ? null : n(x.volume_ratio).toFixed(2) + "倍"}, {label: "利確2", value: n(x.target2) == null ? null : n(x.target2).toLocaleString("ja-JP")}],
+      catalyst: x.reason || null, sources: [{label: fed ? "wick_watch.json（終値の分析）" : "このPCの写し（古い可能性）"}]}); }).join("") + "</div>"
+    : "<div class='sw8-none'>" + e(String(at || "").slice(0, 10)) + " のセリクラ反転合格銘柄なし</div>";
 };
 fetch("wick_watch.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(w => {
   if (!w || !Array.isArray(w.daily_capitulation_reversals)) return;
   window.wickFed = true;
-  const go = () => window.renderWickRows(w.daily_capitulation_reversals, w.updated_at, true);
+  const go = () => window.cockpitCardsReady.then(() => window.renderWickRows(w.daily_capitulation_reversals, w.updated_at, true));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 }).catch(() => {});
 fetch("event5_watch.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(e5 => {
@@ -4082,15 +4122,15 @@ document.addEventListener("DOMContentLoaded",()=>{
   const num=v=>v==null||!Number.isFinite(Number(v))?null:Number(v).toLocaleString("ja-JP",{maximumFractionDigits:1});
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function card(x,at){
-    return window.renderCockpitCard({symbol:String(x.code||""),company:String(x.name||"")+"（"+String(x.code||"")+"）",direction:"long",directionLabel:"BNF候補",
+    return window.stockCard({symbol:String(x.code||""),company:String(x.name||"")+"（"+String(x.code||"")+"）",direction:"long",directionLabel:"BNF候補",
       freshness:"fresh",freshnessLabel:at,price:x.close,target:x.exit_line==null?null:Math.round(x.exit_line),
       metrics:[{label:"期待値（過去）",value:x.ev_pct==null?"条件の成績なし":x.ev_minus?"マイナス "+num(x.ev_raw_pct)+"%（"+x.ev_n+"回）":(x.ev_pct>0?"+":"")+num(x.ev_pct)+"%（"+x.ev_n+"回"+(x.ev_n<30?"・実績不足":"")+"）"},{label:"25日線から",value:x.dev_pct==null?null:num(x.dev_pct)+"%"},{label:"売買代金",value:x.turnover5_oku==null?null:num(x.turnover5_oku)+"億円"},{label:"市場",value:x.market||null}],
-      foot:"手じまいの目安：終値が25日線の−5%以内（TARGET）に戻ったら、または10日目の引け"});
+      foot:"手じまいの目安：終値が25日線の−5%以内（TARGET）に戻ったら、または10日目の引け",sources:[{label:"bnf_candidates.json（このPCの16:00の選別）"}]});
   }
   async function load(sec){
     const box=sec.querySelector(".sw8-body");let d=null;
     try{const r=await fetch("/bnf_candidates.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){}
-    if(!d||d.schema_version!=="100b-v10-bnf-candidates-v1"||d.real_submit_allowed!==false||typeof window.renderCockpitCard!=="function"){box.innerHTML='<div class="sw8-none">BNF候補を読めません</div>';return;}
+    if(!d||d.schema_version!=="100b-v10-bnf-candidates-v1"||d.real_submit_allowed!==false||typeof window.renderCockpitCard!=="function"||typeof window.stockCard!=="function"){box.innerHTML='<div class="sw8-none">BNF候補を読めません</div>';return;}
     const hits=Array.isArray(d.hits)?d.hits:[],at=String(d.close_day||"").slice(5).replace("-","/")+"の終値";
     const old=Date.now()-Date.parse(String(d.close_day||"")+"T15:30:00+09:00")>4*864e5;
     box.innerHTML=(old?'<p class="warning">古いデータ：'+esc(d.close_day)+'の終値です。判断に使わないでください。</p>':'')+
