@@ -64,7 +64,7 @@ class EarningsCards(unittest.TestCase):
     def test_display_only_no_colour_voice_or_order(self):
         b = _block()
         code = "\n".join(x for x in b.split("\n") if not x.lstrip().startswith("//")).replace("real_submit_allowed", "")
-        self.assertEqual(code.count('direction:"wait"'), 2)
+        self.assertEqual(code.count('direction:"wait"'), 3)   # 2026-12-12: + the 期待値TOP1 card (also wait)
         for bad in ('direction:"long"', 'direction:"short"', "speechSynthesis", "voice", "/order", "submit", "playSound"):
             self.assertNotIn(bad, code)
         self.assertIn("売買の合図ではありません", b)

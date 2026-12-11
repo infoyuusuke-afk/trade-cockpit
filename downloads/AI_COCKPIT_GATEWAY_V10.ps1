@@ -1312,6 +1312,31 @@ function Get-EarningsGapView([string]$RuntimeDir) {
     }
 }
 
+# OWNER 2026-12-12 "5 [rote tab]": RuntimeDir\rotation_v1.json, written on this PC after the close by the research script
+# rotation_daily.py (never in the repo): the market, the 33 sectors / 17 sector ETFs and the strong stocks, all from the daily closes.
+# Served as-is when its flags are safe. Display only: no signal, no voice, no order card.
+function Get-RotationView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'rotation_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'ROTATION_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 524288) {
+            return (& $fail 'ROTATION_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-rotation-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'ROTATION_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'ROTATION_UNREADABLE')
+    }
+}
+
 # OWNER 2026-11-12 "hikego mo gateway ga kyou no saigo no nedan (MS2 no kiroku) wo watasu": after the close the live port carries no
 # rows (fail-closed, unchanged), so a restart after the close lost the day's last prices. This route hands out today's last MS2
 # price of each row from live_ms2.json, only after 15:30 JST, only when the file is from today and the Collector closed today's
@@ -3674,6 +3699,11 @@ try {
             if ($path -eq '/earnings_gap.json') {
                 $gapView = Get-EarningsGapView $RuntimeDir
                 Send-Response $stream $gapView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$gapView.body))
+                continue
+            }
+            if ($path -eq '/rotation.json') {
+                $rotView = Get-RotationView $RuntimeDir
+                Send-Response $stream $rotView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$rotView.body))
                 continue
             }
             if ($path -eq '/last_prices.json') {

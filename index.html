@@ -5579,6 +5579,8 @@ main .card hr{display:none}
 #eg-cards .egc-stats{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 #eg-cards .egc-stats th,#eg-cards .egc-stats td{padding:5px 8px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}#eg-cards .egc-stats th{color:#9AA0AA;font-weight:400}
 #eg-cards .egc-scroll{overflow-x:auto}
+.evtop-strip{display:grid;grid-template-columns:minmax(260px,480px);gap:10px;background:#050506;padding:10px;margin:0 0 6px}
+.evtop-head{font-weight:700;margin:8px 0 2px}
 </style>
 <script>
 // OWNER 2026-12-11 「決算日程タブと決算ギャップタブを強くして（表示だけ。合図・声・注文カードは付けない）。①決算日程：1銘柄1枚の銘柄カード
@@ -5619,6 +5621,35 @@ main .card hr{display:none}
       sources:[{label:"JPXの決算発表予定日（コクピットの決算日程）"},{label:"過去の日付：株探の開示一覧・TDnet"},{label:"値動き：Yahooの日足"}]});
   }
   function filterOf(){try{return localStorage.getItem("ecCardsFilterV1")||"week";}catch(_){return "week";}}
+  // OWNER 2026-12-12 「1【期待値TOP1】決算日程タブ＝過去4回の寄り→引け平均が最良の1枚、決算ギャップタブ＝前向きの記録で期待値が最良の側の1枚を、
+  // それぞれ一番上に出す。回数と「目安・未検証」を書き、ギャップは上位3日抜きの数字も書く」. Display only; nothing here is a signal.
+  function avgOc(info){const v=(info&&Array.isArray(info.hist)?info.hist:[]).slice(0,4).map(r=>r.oc_pct).filter(x=>x!==null&&x!==undefined&&Number.isFinite(Number(x))).map(Number);
+    return v.length>=2?{mean:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null;}
+  function earnTop(all){
+    let best=null;
+    all.forEach(x=>{const a=avgOc((gap.hist||{})[x.code]);if(a&&(!best||a.mean>best.a.mean))best={x,a};});
+    if(!best)return '<p class="evtop-head">期待値TOP1</p><p class="ecc-sub">過去の決算が2回以上ある銘柄がありません。</p>';
+    const x=best.x,info=(gap.hist||{})[x.code],h=info&&Array.isArray(info.hist)?info.hist:[];
+    return '<p class="evtop-head">期待値TOP1（過去の決算の翌日の寄り→引けの平均が一番よい1枚・目安・未検証）</p><div class="evtop-strip">'+
+      window.stockCard({symbol:String(x.code),company:String(x.name||"")+"（"+String(x.code)+"）",direction:"wait",
+        directionLabel:"期待値TOP1・目安",freshness:"unknown",freshnessLabel:"決算 "+md(x.date)+"（"+wd(x.date)+"）",price:null,
+        metrics:[{label:"過去の寄り→引けの平均",value:pct(best.a.mean)+"（"+best.a.n+"回）"},{label:"あと何日",value:left(x.date)===0?"今日":left(x.date)+"日"},
+          {label:"場中か引け後か",value:info&&info.timing?info.timing+"（前回"+info.last_time+"・目安）":null},{label:"寄りから引け",value:updown(h,"oc_pct")},
+          {label:"見方",value:"目安・未検証（"+best.a.n+"回だけの平均）"}],
+        extraHtml:histTable(h),sources:[{label:"このPCの16:00の記録（株探の開示一覧・TDnet・Yahooの日足）"}]})+'</div>'+
+      (best.a.mean<=0?'<p class="ecc-sub">一番よい銘柄でも平均はプラスではありません。</p>':'');
+  }
+  function gapTop(st,rows){
+    const u=st&&st.up&&st.up.n?st.up:null,d=st&&st.down&&st.down.n?st.down:null;
+    if(!u&&!d)return '<p class="evtop-head">期待値TOP1</p><p class="ecc-sub">5日目まで終わった記録がまだありません。</p>';
+    const side=!d||(u&&Number(u.mean_net_pct)>=Number(d.mean_net_pct))?"上":"下",s=side==="上"?u:d;
+    const cand=rows.filter(r=>r.side===side).sort((a,b)=>(Number(a.day_n)||99)-(Number(b.day_n)||99));
+    const head='<p class="evtop-head">期待値TOP1（前向きの記録で期待値が一番よい側＝'+(side==="上"?"上に飛んで寄りで買う":"下に飛んで寄りで空売り")+'・目安・未検証）</p>'+
+      '<p class="ecc-sub">その側の記録：'+esc(s.n)+'回・平均 '+esc(pct(s.mean_net_pct)??"—")+'・上位3日抜き '+esc(pct(s.wo_top3_mean_net_pct)??"—")+
+      (s.wo_top3_n?'（'+esc(s.wo_top3_n)+'回）':'')+'・勝率 '+(s.win_pct==null?"—":esc(s.win_pct)+"%")+'。合格線を通っていても、上位3日抜きがマイナスなら大勝ちの数日に寄っています。</p>';
+    if(!cand.length)return head+'<p class="ecc-sub">今、その側に並んでいる銘柄はありません。</p>';
+    return head+'<div class="evtop-strip">'+gapCard(cand[0])+'</div>';
+  }
   function renderEarn(){
     const panel=document.getElementById("earnings-calendar-panel");
     if(!panel||typeof window.stockCard!=="function")return;
@@ -5636,6 +5667,7 @@ main .card hr{display:none}
       '<div class="ecc-filter">'+btn("week","今週",all.filter(x=>x.date<=wk).length)+btn("watch","監視100",all.filter(x=>x.w).length)+btn("n225","日経225",all.filter(x=>x.n).length)+'</div>'+
       '<p class="ecc-sub">今週＝今日から7日。監視100・日経225は14日先まで。過去4回は決算の翌日（寄り前の発表はその日）の寄りの飛び幅と、寄りから引けの動き。場中か引け後かは前回の時刻からの目安です。表示だけで、売買の合図ではありません。'+
       (gap.day?'16:00の記録 '+esc(md(gap.day))+(gap.day<d0?'（今日の記録ではありません）':'')+'。':'')+(gap.cards.made_at?'過去の記録 '+esc(String(gap.cards.made_at).slice(5,16).replace("-","/"))+'。':'過去の記録はまだありません。')+(gap.cards.trimmed?'（大きすぎるので遠い日を省きました）':'')+'</p>'+
+      earnTop(all)+
       (list.length?'<div class="scalp-strip">'+list.slice(0,60).map(x=>earnCard(x,(gap.hist||{})[x.code],(gap.notes||{})[x.code+"|"+x.date])).join("")+'</div>'+(list.length>60?'<p class="ecc-sub">ほか'+(list.length-60)+'銘柄は省きました。</p>':''):'<p class="ecc-sub">該当する決算はありません。</p>');
   }
   function statLine(lbl,s){
@@ -5660,7 +5692,7 @@ main .card hr{display:none}
     const st=gap.stats||{},rows=Array.isArray(gap.rows)?gap.rows:[];
     sec.innerHTML='<h3>上と下の記録の成績（5日目まで終わった分・費用0.1%引き）</h3>'+
       '<div class="egc-scroll"><table class="egc-stats" data-keep-table><thead><tr><th></th><th>回数</th><th>平均</th><th>勝率</th><th>上位3日抜き</th><th>期間（反応日）</th></tr></thead><tbody>'+
-      statLine("上（寄りで買った場合）",st.up)+statLine("下（寄りで空売りした場合）",st.down)+'</tbody></table></div>'+
+      statLine("上（寄りで買った場合）",st.up)+statLine("下（寄りで空売りした場合）",st.down)+'</tbody></table></div>'+gapTop(st,rows)+
       '<p class="ecc-sub">'+(gap.day?'16:00の記録 '+esc(md(gap.day))+(gap.day<today()?'（今日の記録ではありません）':'')+'。':'')+'9:15時点＝反応日の9:15より前の最後のMS2の値とVWAP（監視100だけ。記録の無い日・銘柄は「記録なし」）。上位3日抜き＝成績の合計が一番良かった反応日3日を外した平均。記録は2026/10/14の反応日からで、このタブを作った11/16より前の分は、あとからさかのぼって記録した分です。研究の記録で、売買の合図ではありません。</p>'+
       '<h3>今並んでいる銘柄（'+rows.length+'件）</h3>'+
       (rows.length?'<div class="scalp-strip">'+rows.map(gapCard).join("")+'</div>':'<p class="ecc-sub">今日の記録で並ぶ銘柄はありません。</p>');
@@ -5674,47 +5706,168 @@ main .card hr{display:none}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(start,0));else setTimeout(start,0);
 })();
 </script>
+<style>/* OWNER 2026-12-12 ローテタブ */
+#rotation-pane .rot-wrap{padding:10px 12px;grid-column:1/-1;min-width:0}#rotation-pane h2{margin:4px 0 6px}#rotation-pane h3{margin:12px 0 4px;font-size:15px}
+#rotation-pane .rot-sub{font-size:12px;color:#9AA0AA;margin:2px 0 6px;line-height:1.5}
+#rotation-pane .rot-old{color:#ffb86b;font-size:13px;margin:4px 0}
+#rotation-pane .rot-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+#rotation-pane .rot-kpi{background:#0d0f12;border:1px solid #22252A;border-radius:8px;padding:8px 10px}
+#rotation-pane .rot-kpi .l{font-size:12px;color:#9AA0AA}#rotation-pane .rot-kpi .v{font-size:20px;font-variant-numeric:tabular-nums}#rotation-pane .rot-kpi .s{font-size:12px;color:#9AA0AA}
+#rotation-pane .rot-scroll{overflow-x:auto}
+#rotation-pane table.rot-t{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%}
+#rotation-pane table.rot-t th,#rotation-pane table.rot-t td{padding:4px 8px;border-bottom:1px solid #22252A;text-align:right;white-space:nowrap}
+#rotation-pane table.rot-t th:first-child,#rotation-pane table.rot-t td:first-child{text-align:left}
+#rotation-pane table.rot-t th{color:#9AA0AA;font-weight:400;position:sticky;top:0;background:#0b0c0e}
+#rotation-pane .up{color:#7fd17f}#rotation-pane .dn{color:#ff8a8a}#rotation-pane .top5{background:#11161b}
+#rotation-pane .rot-two{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:1500px){#rotation-pane .rot-two{grid-template-columns:1fr 1fr}}
+#rotation-pane .rot-sec{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
+#rotation-pane .rot-box{background:#0d0f12;border:1px solid #22252A;border-radius:8px;padding:8px 10px;overflow-x:auto;min-width:0}
+</style>
+<script>
+// OWNER 2026-12-12 「5【ローテタブと監視100の見直し】…そのうえで「ローテ」タブを作る：①地合＝日経225とTOPIXの25日線乖離、25日線より上の銘柄の割合、
+// グロース250−TOPIX、半導体−それ以外。②業種＝33業種と17業種ETFの順位を1日・5日・20日・60日のTOPIX比で出し、順位の上がり下がりの矢印と上位5に
+// 入って何日目か。③個別＝上位5業種の中で業種平均より強い銘柄と25日線乖離。場中に読めない分は前日終値で「前日」と書く。」
+// /rotation.json is the PC's after-close file (all from daily closes), so everything here is labelled 前日. Display only: no signal, no voice,
+// no order card, nothing in the trading code reads it.
+(()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pc=v=>v==null||!Number.isFinite(Number(v))?"—":(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%";
+  const pt=v=>v==null||!Number.isFinite(Number(v))?"—":(Number(v)>0?"+":"")+Number(v).toFixed(2)+"pt";
+  const md=d=>String(d||"").slice(5,10).replace("-","/");
+  const cls=v=>v==null?"":Number(v)>0?"up":Number(v)<0?"dn":"";
+  let pane=null;
+  function arrow(c){
+    if(!c||c.move==null)return "";
+    const m=Number(c.move);
+    return m>0?'<span class="up">↑'+m+'</span>':m<0?'<span class="dn">↓'+(-m)+'</span>':'<span>→</span>';
+  }
+  function cell(c){return c?'<td class="'+cls(c.rel)+'">'+esc(c.rank)+'位 '+arrow(c)+'<br><small>'+esc(pt(c.rel))+'</small></td>':'<td>—</td>';}
+  function rankTable(rows,label){
+    if(!Array.isArray(rows)||!rows.length)return '<p class="rot-sub">'+label+'の記録がありません。</p>';
+    return '<div class="rot-scroll"><table class="rot-t" data-keep-table><thead><tr><th>'+label+'（20日の順）</th><th>1日</th><th>5日</th><th>20日</th><th>60日</th><th>上位5の日数</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr class="'+((r.d20&&r.d20.rank<=5)?"top5":"")+'"><td>'+esc(r.name)+'</td>'+cell(r.d1)+cell(r.d5)+cell(r.d20)+cell(r.d60)+
+        '<td>'+(r.d20&&r.d20.rank<=5?esc(r.top5_days)+'日目':'—')+'</td></tr>').join("")+'</tbody></table></div>';
+  }
+  function kpi(l,v,s,c){return '<div class="rot-kpi"><div class="l">'+l+'</div><div class="v '+(c||"")+'">'+v+'</div><div class="s">'+s+'</div></div>';}
+  async function load(){
+    if(!pane)return;
+    const box=pane.querySelector(".rot-body");let d=null;
+    try{const r=await fetch("/rotation.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){d=null;}
+    if(!d||d.schema_version!=="100b-v10-rotation-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false||!d.market||!(Number(d.stocks_checked)>0)){
+      box.innerHTML='<p class="rot-sub">ローテの記録を読めません（引け後に作ります）。</p>';return;}
+    const m=d.market,old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);
+    const g=m.growth_minus_topix||{},s=m.semi_minus_other||{};
+    const strong=Array.isArray(d.strong)?d.strong:[];
+    box.innerHTML=(old?'<p class="rot-old">古いデータ：'+esc(d.close_day||"日付なし")+'の終値です。</p>':'')+
+      '<p class="rot-sub">前日：'+esc(md(d.close_day))+'の終値から（場中の値ではありません）・'+esc(d.stocks_checked)+'／'+esc(d.listed)+'銘柄・作成 '+esc(String(d.made_at||"").slice(5).replace("-","/"))+'。'+esc(d.note)+'</p>'+
+      '<h3>① 地合（前日）</h3><div class="rot-kpis">'+
+        kpi("日経225の25日線から",pc(m.n225&&m.n225.dev25),"前日比 "+pc(m.n225&&m.n225.d1),cls(m.n225&&m.n225.dev25))+
+        kpi("TOPIXの25日線から",pc(m.topix&&m.topix.dev25),"前日比 "+pc(m.topix&&m.topix.d1)+"（"+esc(m.topix&&m.topix.src||"")+"）",cls(m.topix&&m.topix.dev25))+
+        kpi("25日線より上の銘柄",m.above25&&m.above25.pct!=null?esc(m.above25.pct)+"%":"—",esc(m.above25&&m.above25.n||0)+"銘柄のうち")+
+        kpi("グロース250−TOPIX",pt(g.d1),"5日 "+pt(g.d5)+"・20日 "+pt(g.d20)+"（2516で代用）",cls(g.d1))+
+        kpi("半導体−それ以外",pt(s.d1),"5日 "+pt(s.d5)+"・20日 "+pt(s.d20)+"（監視100の半導体"+esc(m.semi_n)+"・ほか"+esc(m.other_n)+"）",cls(s.d1))+
+      '</div>'+
+      '<h3>② 業種（前日・TOPIX比の順位）</h3><p class="rot-sub">数字はTOPIX（1306）との差、矢印は前の日からの順位の上がり下がり。上位5の日数＝20日の順位で上位5に続けて入っている日数。33業種は全銘柄の単純平均で、東証の業種指数そのものではありません。</p>'+
+      '<div class="rot-two"><div>'+rankTable(d.sectors33,"33業種")+'</div><div>'+rankTable(d.etf17,"17業種ETF（1617〜1633）")+'</div></div>'+
+      '<h3>③ 個別（前日・20日で上位5業種の中で業種平均より強い銘柄）</h3><p class="rot-sub">20日の騰落率が業種平均より高く、20日平均の売買代金1億円以上。業種平均との差の大きい順に6銘柄まで。表示だけで、売買の合図ではありません。</p>'+
+      '<div class="rot-sec">'+(strong.length?strong.map(x=>'<div class="rot-box"><b>'+esc(x.sector)+'</b> <span class="rot-sub">業種20日 '+esc(pc(x.sector_r20))+'</span>'+
+        (Array.isArray(x.stocks)&&x.stocks.length?'<table class="rot-t" data-keep-table><thead><tr><th>銘柄</th><th>20日</th><th>業種との差</th><th>25日線から</th><th>代金</th></tr></thead><tbody>'+
+          x.stocks.map(r=>'<tr><td>'+esc(r.name)+'（'+esc(r.code)+'）</td><td class="'+cls(r.r20)+'">'+esc(pc(r.r20))+'</td><td>'+esc(pt(r.vs_sector))+'</td><td class="'+cls(r.dev25)+'">'+esc(pc(r.dev25))+'</td><td>'+esc(r.turnover_oku)+'億</td></tr>').join("")+
+          '</tbody></table>'+(x.more?'<p class="rot-sub">ほか'+esc(x.more)+'銘柄</p>':''):'<p class="rot-sub">当てはまる銘柄なし</p>')+'</div>').join(""):'<p class="rot-sub">記録なし</p>')+'</div>';
+  }
+  function mount(){
+    const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;
+    if(!nav||!main||document.querySelector('.cockpit-tab[data-tab="rotation"]'))return;
+    pane=document.createElement("div");pane.className="tab-pane";pane.id="rotation-pane";pane.dataset.pane="rotation";pane.style.gridColumn="1/-1";
+    pane.innerHTML='<div class="rot-wrap"><h2>ローテ（地合・業種・個別）</h2><div class="rot-body"><p class="rot-sub">読込中...</p></div></div>';
+    main.append(pane);
+    const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="rotation";b.type="button";b.textContent="ローテ";
+    const after=nav.querySelector('.cockpit-tab[data-tab="bnf"]')||nav.querySelector('.cockpit-tab[data-tab="earnings-gap"]');
+    if(after)nav.insertBefore(b,after.nextSibling);else nav.insertBefore(b,nav.querySelector(".secondary-tabs"));
+    b.onclick=()=>{document.querySelectorAll(".cockpit-tabs .cockpit-tab[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab-pane").forEach(x=>x.classList.toggle("active",x===pane));try{localStorage.setItem("cockpitTabV5","rotation");}catch(_){}};
+    try{if(localStorage.getItem("cockpitTabV5")==="rotation")b.click();}catch(_){}
+    load();setInterval(load,600000);
+  }
+  // after the BNF tab mounts (it is the anchor for the button's place)
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,50));else setTimeout(mount,50);
+})();
+</script>
 <style>/* OWNER 2026-12-12 BNFタブ */
-#bnf-pane .bnf-wrap{padding:10px 12px}#bnf-pane h2{margin:4px 0 6px}#bnf-pane .bnf-sub{font-size:12px;color:#9AA0AA;margin:2px 0 6px;line-height:1.5}
+#bnf-pane .bnf-wrap{padding:10px 12px;grid-column:1/-1;min-width:0}#bnf-pane h2{margin:4px 0 6px}#bnf-pane h3{margin:10px 0 4px;font-size:15px}
+#bnf-pane .bnf-sub{font-size:12px;color:#9AA0AA;margin:2px 0 6px;line-height:1.5}
 #bnf-pane .bnf-old{color:#ffb86b;font-size:13px;margin:4px 0}
+#bnf-pane .bnf-nk{font-size:15px;margin:2px 0 8px}#bnf-pane .bnf-nk b{font-size:18px}
+#bnf-pane .bnf-top{display:grid;grid-template-columns:minmax(260px,480px);gap:10px;background:#050506;padding:10px}
+#bnf-pane .bnf-fw{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#bnf-pane .bnf-fw th,#bnf-pane .bnf-fw td{padding:4px 10px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}#bnf-pane .bnf-fw th{color:#9AA0AA;font-weight:400}
 </style>
 <script>
 // OWNER 2026-12-12 「BNF手法（下げ相場で効きそう）も専用タブつくって表示（期待値TOPいれる…）」「BNFタブの銘柄カードに5・25・75・200日線からの
-// 乖離率を並べて表示（表示だけ）」: a tab of its own for the daily BNF list (/bnf_candidates.json, the PC's 16:00 screen), in the order of the
-// condition's past result (the first one marked 期待値1位 when that figure is above 0), each card with the deviation from the 5 / 25 / 75 / 200-day
-// lines. Display only: no colour for buy, no voice, no order card. The BNF cards in the 下ヒゲ tab stay as they are.
+// 乖離率を並べて表示（表示だけ）」「2【BNFタブ】専用タブを作る。今のBNF候補（25日線−20%以下・5日売買代金5億以上）を期待値の高い順に並べ、1位を
+// 一番上に大きく出す。カードに5・25・75・200日線からの乖離率を並べる。BNF前向き記録（−25%・暴落日なし）の回数・平均・勝率・上位3日抜きを出す。
+// 「決算・カタリストが良いのに売られすぎ」の印は、直近決算の翌日の寄り→引けがプラス、または直近に上方修正・増配の開示がある候補に付けて上に寄せ、
+// 記録がなければ「記録なし」。上に日経225の25日線からの離れを出す。下ヒゲタブのBNFカードは残す」: a tab of its own for the daily BNF list
+// (/bnf_candidates.json, the PC's 16:00 screen). Display only: no colour for buy, no voice, no order card.
 (()=>{
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const num=v=>v==null||!Number.isFinite(Number(v))?null:Number(v).toLocaleString("ja-JP",{maximumFractionDigits:1});
-  const dv=v=>v==null||!Number.isFinite(Number(v))?"データ不足":(Number(v)>0?"+":"")+Number(v).toFixed(1)+"%";
+  const dv=v=>v==null||v===""||!Number.isFinite(Number(v))?"データ不足":(Number(v)>0?"+":"")+Number(v).toFixed(1)+"%";
+  const pc=v=>v==null||!Number.isFinite(Number(v))?"—":(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%";
+  const md=d=>String(d||"").slice(5,10).replace("-","/");
   let pane=null;
-  function card(x,at,first){
+  const evPlus=x=>x.ev_pct!=null&&!x.ev_minus&&Number(x.ev_pct)>0;
+  function cat(x){
+    const c=x.catalyst;
+    if(!c)return {mark:null,text:"記録なし（調べていない）"};
+    if(c.mark===true)return {mark:true,text:"良いのに売られすぎ："+[c.earn_oc_pct!=null&&Number(c.earn_oc_pct)>0?"決算の翌日 寄り→引け "+pc(c.earn_oc_pct)+"（"+md(c.earn_day)+"）":"",c.disclosure?md(c.disclosure_day)+" "+c.disclosure:""].filter(Boolean).join("・")};
+    if(c.mark===false)return {mark:false,text:"当てはまらない"+(c.earn_oc_pct!=null?"（決算の翌日 寄り→引け "+pc(c.earn_oc_pct)+"・"+md(c.earn_day)+"）":"")};
+    return {mark:null,text:c.error?"記録なし（読めなかった）":"記録なし（100日以内の決算・30日以内の上方修正/増配の開示なし）"};
+  }
+  function card(x,at,top){
     const ev=x.ev_pct==null?"条件の成績なし":x.ev_minus?"マイナス "+num(x.ev_raw_pct)+"%（"+x.ev_n+"回）":(x.ev_pct>0?"+":"")+num(x.ev_pct)+"%（"+x.ev_n+"回"+(x.ev_n<30?"・実績不足":"")+"）";
-    const top=first&&x.ev_pct!=null&&!x.ev_minus&&Number(x.ev_pct)>0;
+    const c=cat(x);
     return window.stockCard({symbol:String(x.code||""),company:String(x.name||"")+"（"+String(x.code||"")+"）",direction:"wait",
-      directionLabel:top?"期待値1位":"BNF候補",freshness:"fresh",freshnessLabel:at,price:x.close,target:x.exit_line==null?null:Math.round(x.exit_line),
+      directionLabel:top?"期待値1位":c.mark===true?"BNF候補・決算/材料よし":"BNF候補",freshness:"fresh",freshnessLabel:at,price:x.close,target:x.exit_line==null?null:Math.round(x.exit_line),
       metrics:[{label:"期待値（過去）",value:ev},{label:"5日線から",value:dv(x.dev5_pct)},{label:"25日線から",value:dv(x.dev_pct)},
         {label:"75日線から",value:dv(x.dev75_pct)},{label:"200日線から",value:dv(x.dev200_pct)},
-        {label:"売買代金（5日平均）",value:x.turnover5_oku==null?null:num(x.turnover5_oku)+"億円"},{label:"市場",value:x.market||null}],
-      foot:"手じまいの目安：終値が25日線の−5%以内（TARGET）に戻ったら、または10日目の引け",sources:[{label:"bnf_candidates.json（このPCの16:00の選別）"}]});
+        {label:"売買代金（5日平均）",value:x.turnover5_oku==null?null:num(x.turnover5_oku)+"億円"},{label:"市場",value:x.market||null},
+        {label:"決算・材料",value:c.text}],
+      foot:"手じまいの目安：終値が25日線の−5%以内（TARGET）に戻ったら、または10日目の引け",sources:[{label:"bnf_candidates.json（このPCの16:00の選別・株探の開示一覧・Yahooの日足）"}]});
+  }
+  function fwTable(f){
+    if(!f)return '<p class="bnf-sub">前向きの記録を読めません。</p>';
+    const done=Number(f.closed)||0;
+    return '<table class="bnf-fw" data-keep-table><thead><tr><th>形</th><th>手じまい</th><th>平均</th><th>勝率</th><th>上位3日抜き</th><th>持っている</th></tr></thead><tbody><tr><td>'+
+      esc(f.form)+'</td><td>'+done+'回</td><td>'+(done?esc(pc(f.mean_pct)):"—")+'</td><td>'+(done&&f.win_pct!=null?esc(f.win_pct)+"%":"—")+'</td><td>'+(done?esc(pc(f.wo_top3_mean_pct)):"—")+'</td><td>'+esc(f.open||0)+'</td></tr></tbody></table>'+
+      '<p class="bnf-sub">'+esc(md(f.since))+'の引けから・仮想・100株・費用込み。'+esc(f.judge_at||30)+'回の手じまいまで「検証中」（合格線は変えない）。'+(done?'':'まだ手じまいはありません。')+'</p>';
   }
   async function load(){
     if(!pane)return;
     const box=pane.querySelector(".bnf-body");let d=null;
     try{const r=await fetch("/bnf_candidates.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){d=null;}
     if(window.cockpitCardsReady)await window.cockpitCardsReady;
-    if(!d||d.schema_version!=="100b-v10-bnf-candidates-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false||typeof window.stockCard!=="function"){
+    // audit 496c43c: a list that checked no stock (every Yahoo read refused) is not "no candidates"
+    if(!d||d.schema_version!=="100b-v10-bnf-candidates-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false||typeof window.stockCard!=="function"||!(Number(d.checked)>0)){
       box.innerHTML='<p class="bnf-sub">BNF候補を読めません（0件とは扱いません）。</p>';return;}
-    const hits=Array.isArray(d.hits)?d.hits:[],at=String(d.close_day||"").slice(5).replace("-","/")+"の終値";
-    const old=Date.now()-Date.parse(String(d.close_day||"")+"T15:30:00+09:00")>4*864e5;
-    const noDev=hits.length&&hits.every(x=>x.dev5_pct===undefined);
-    box.innerHTML=(old?'<p class="bnf-old">古いデータ：'+esc(d.close_day)+'の終値です。判断に使わないでください。</p>':'')+
-      '<p class="bnf-sub">'+esc(d.rule)+'／'+esc(at)+'・'+hits.length+'銘柄（'+esc(num(d.checked))+'銘柄を確認）</p>'+
-      '<p class="bnf-sub">並びは期待値の順（下げの深さ・売買代金・市場ごとの過去3年の成績。同じ期間の成績で、将来の成績ではありません）。'+
-      '5・25・75・200日線からの乖離は終値から。上場から日が浅い銘柄は「データ不足」。表示だけで、売買の合図ではありません。</p>'+
-      (noDev?'<p class="bnf-sub">5・75・200日線の乖離は、次の16:00の選別から出ます。</p>':'')+
+    const hits=Array.isArray(d.hits)?d.hits.slice(0,40):[],at=String(d.close_day||"").slice(5).replace("-","/")+"の終値";
+    const old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);
+    // audit 496c43c: 期待値1位 = the first one (in the list's order) whose past figure is really above 0, not only the first card
+    const topI=hits.findIndex(evPlus),top=topI>=0?hits[topI]:null;
+    const rest=hits.filter((x,i)=>i!==topI),good=rest.filter(x=>cat(x).mark===true),others=rest.filter(x=>cat(x).mark!==true);
+    const nk=d.nikkei;
+    box.innerHTML=(old?'<p class="bnf-old">古いデータ：'+esc(d.close_day||"日付なし")+'の終値です。判断に使わないでください。</p>':'')+
+      '<p class="bnf-nk">日経225の25日線からの離れ：'+(nk&&nk.dev25_pct!=null?'<b>'+esc(pc(nk.dev25_pct))+'</b>（'+esc(md(nk.day))+'の終値 '+esc(num(nk.close))+'）'+(Number(nk.dev25_pct)<=-3?'　下げ相場の目安（−3%以下）':''):'読めません')+'</p>'+
+      '<p class="bnf-sub">'+esc(d.rule)+'／'+esc(at)+'・'+(Array.isArray(d.hits)?d.hits.length:0)+'銘柄（'+esc(num(d.checked))+'銘柄を確認）</p>'+
+      '<p class="bnf-sub">期待値＝下げの深さ・売買代金・市場ごとの過去3年の成績（同じ期間の成績で、将来の成績ではありません）。5・25・75・200日線からの乖離は終値から。上場から日が浅い銘柄は「データ不足」。表示だけで、売買の合図ではありません。</p>'+
       '<p class="bnf-old">'+esc(d.note)+'</p>'+
-      (hits.length?'<div class="scalp-strip">'+hits.slice(0,40).map((x,i)=>card(x,at,i===0)).join("")+'</div>':'<p class="bnf-sub">該当なし</p>');
+      '<h3>BNFの前向きの記録（−25%・急落の多い日は入らない）</h3>'+fwTable(d.forward)+
+      '<h3>期待値1位</h3>'+(top?'<div class="bnf-top">'+card(top,at,true)+'</div>':'<p class="bnf-sub">期待値がプラスの候補はありません。</p>')+
+      '<h3>決算・材料が良いのに売られすぎ（'+good.length+'）</h3>'+
+      '<p class="bnf-sub">直近の決算（100日以内）の翌日の寄り→引けがプラス、または30日以内に「上方修正」「増配」と題名にある開示がある候補。題名だけで見ているので、「業績予想の修正」だけの開示は数えません。</p>'+
+      (good.length?'<div class="scalp-strip">'+good.map(x=>card(x,at,false)).join("")+'</div>':'<p class="bnf-sub">該当なし</p>')+
+      '<h3>ほかの候補（期待値の順・'+others.length+'）</h3>'+
+      (others.length?'<div class="scalp-strip">'+others.map(x=>card(x,at,false)).join("")+'</div>':'<p class="bnf-sub">該当なし</p>');
   }
   function mount(){
     const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;

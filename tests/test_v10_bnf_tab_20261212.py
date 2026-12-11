@@ -41,10 +41,13 @@ class BnfTab(unittest.TestCase):
         self.assertIn('"データ不足"', b)
 
     def test_expected_value_first_is_marked_only_when_above_zero(self):
+        # rewritten 2026-12-12 (audit of 496c43c): the label goes to the first card whose past figure is above 0, not only card 0
         b = _block()
-        self.assertIn('const top=first&&x.ev_pct!=null&&!x.ev_minus&&Number(x.ev_pct)>0;', b)
-        self.assertIn('directionLabel:top?"期待値1位":"BNF候補"', b)
-        self.assertIn("card(x,at,i===0)", b)
+        self.assertIn('const evPlus=x=>x.ev_pct!=null&&!x.ev_minus&&Number(x.ev_pct)>0;', b)
+        self.assertIn('const topI=hits.findIndex(evPlus),top=topI>=0?hits[topI]:null;', b)
+        self.assertIn('directionLabel:top?"期待値1位":', b)
+        self.assertIn("card(top,at,true)", b)
+        self.assertIn("期待値がプラスの候補はありません。", b)
 
     def test_display_only(self):
         code = _code(_block()).replace("real_submit_allowed", "")
