@@ -5643,10 +5643,11 @@ main .card hr{display:none}
     const u=st&&st.up&&st.up.n?st.up:null,d=st&&st.down&&st.down.n?st.down:null;
     if(!u&&!d)return '<p class="evtop-head">期待値TOP1</p><p class="ecc-sub">5日目まで終わった記録がまだありません。</p>';
     const side=!d||(u&&Number(u.mean_net_pct)>=Number(d.mean_net_pct))?"上":"下",s=side==="上"?u:d;
-    const cand=rows.filter(r=>r.side===side).sort((a,b)=>(Number(a.day_n)||99)-(Number(b.day_n)||99));
+    const cand=rows.filter(r=>r&&r.side===side).sort((a,b)=>(Number(a.day_n)||99)-(Number(b.day_n)||99));
     const head='<p class="evtop-head">期待値TOP1（前向きの記録で期待値が一番よい側＝'+(side==="上"?"上に飛んで寄りで買う":"下に飛んで寄りで空売り")+'・目安・未検証）</p>'+
       '<p class="ecc-sub">その側の記録：'+esc(s.n)+'回・平均 '+esc(pct(s.mean_net_pct)??"—")+'・上位3日抜き '+esc(pct(s.wo_top3_mean_net_pct)??"—")+
-      (s.wo_top3_n?'（'+esc(s.wo_top3_n)+'回）':'')+'・勝率 '+(s.win_pct==null?"—":esc(s.win_pct)+"%")+'。合格線を通っていても、上位3日抜きがマイナスなら大勝ちの数日に寄っています。</p>';
+      (s.wo_top3_n?'（'+esc(s.wo_top3_n)+'回）':'')+'・勝率 '+(s.win_pct==null?"—":esc(s.win_pct)+"%")+'。合格線を通っていても、上位3日抜きがマイナスなら大勝ちの数日に寄っています。'+
+      (!(Number(s.mean_net_pct)>0)?'よい側でも平均はプラスではありません。':'')+'</p>';
     if(!cand.length)return head+'<p class="ecc-sub">今、その側に並んでいる銘柄はありません。</p>';
     return head+'<div class="evtop-strip">'+gapCard(cand[0])+'</div>';
   }
@@ -5744,7 +5745,8 @@ main .card hr{display:none}
   }
   function cell(c){return c?'<td class="'+cls(c.rel)+'">'+esc(c.rank)+'位 '+arrow(c)+'<br><small>'+esc(pt(c.rel))+'</small></td>':'<td>—</td>';}
   function rankTable(rows,label){
-    if(!Array.isArray(rows)||!rows.length)return '<p class="rot-sub">'+label+'の記録がありません。</p>';
+    rows=Array.isArray(rows)?rows.filter(r=>r&&typeof r==="object"):[];
+    if(!rows.length)return '<p class="rot-sub">'+label+'の記録がありません。</p>';
     return '<div class="rot-scroll"><table class="rot-t" data-keep-table><thead><tr><th>'+label+'（20日の順）</th><th>1日</th><th>5日</th><th>20日</th><th>60日</th><th>上位5の日数</th></tr></thead><tbody>'+
       rows.map(r=>'<tr class="'+((r.d20&&r.d20.rank<=5)?"top5":"")+'"><td>'+esc(r.name)+'</td>'+cell(r.d1)+cell(r.d5)+cell(r.d20)+cell(r.d60)+
         '<td>'+(r.d20&&r.d20.rank<=5?esc(r.top5_days)+'日目':'—')+'</td></tr>').join("")+'</tbody></table></div>';
@@ -5758,7 +5760,7 @@ main .card hr{display:none}
       box.innerHTML='<p class="rot-sub">ローテの記録を読めません（引け後に作ります）。</p>';return;}
     const m=d.market,old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);
     const g=m.growth_minus_topix||{},s=m.semi_minus_other||{};
-    const strong=Array.isArray(d.strong)?d.strong:[];
+    const strong=(Array.isArray(d.strong)?d.strong:[]).filter(x=>x&&typeof x==="object").map(x=>Object.assign({},x,{stocks:Array.isArray(x.stocks)?x.stocks.filter(r=>r&&typeof r==="object"):[]}));
     box.innerHTML=(old?'<p class="rot-old">古いデータ：'+esc(d.close_day||"日付なし")+'の終値です。</p>':'')+
       '<p class="rot-sub">前日：'+esc(md(d.close_day))+'の終値から（場中の値ではありません）・'+esc(d.stocks_checked)+'／'+esc(d.listed)+'銘柄・作成 '+esc(String(d.made_at||"").slice(5).replace("-","/"))+'。'+esc(d.note)+'</p>'+
       '<h3>① 地合（前日）</h3><div class="rot-kpis">'+
@@ -5820,15 +5822,17 @@ main .card hr{display:none}
   function cat(x){
     const c=x.catalyst;
     if(!c)return {mark:null,text:"記録なし（調べていない）"};
-    if(c.mark===true)return {mark:true,text:"良いのに売られすぎ："+[c.earn_oc_pct!=null&&Number(c.earn_oc_pct)>0?"決算の翌日 寄り→引け "+pc(c.earn_oc_pct)+"（"+md(c.earn_day)+"）":"",c.disclosure?md(c.disclosure_day)+" "+c.disclosure:""].filter(Boolean).join("・")};
+    if(c.mark===true){const why=[c.earn_oc_pct!=null&&Number(c.earn_oc_pct)>0?"決算の翌日 寄り→引け "+pc(c.earn_oc_pct)+"（"+md(c.earn_day)+"）":"",c.disclosure?md(c.disclosure_day)+" "+c.disclosure:""].filter(Boolean).join("・");
+      return why?{mark:true,text:"良いのに売られすぎ："+why}:{mark:null,text:"記録なし（中身が欠けている）"};}
     if(c.mark===false)return {mark:false,text:"当てはまらない"+(c.earn_oc_pct!=null?"（決算の翌日 寄り→引け "+pc(c.earn_oc_pct)+"・"+md(c.earn_day)+"）":"")};
     return {mark:null,text:c.error?"記録なし（読めなかった）":"記録なし（100日以内の決算・30日以内の上方修正/増配の開示なし）"};
   }
+  let stale=false;
   function card(x,at,top){
-    const ev=x.ev_pct==null?"条件の成績なし":x.ev_minus?"マイナス "+num(x.ev_raw_pct)+"%（"+x.ev_n+"回）":(x.ev_pct>0?"+":"")+num(x.ev_pct)+"%（"+x.ev_n+"回"+(x.ev_n<30?"・実績不足":"")+"）";
+    const ev=x.ev_pct==null?"条件の成績なし":x.ev_minus?"マイナス"+(x.ev_raw_pct==null?"":" "+num(x.ev_raw_pct)+"%")+(x.ev_n==null?"":"（"+x.ev_n+"回）"):(x.ev_pct>0?"+":"")+num(x.ev_pct)+"%（"+x.ev_n+"回"+(x.ev_n<30?"・実績不足":"")+"）";
     const c=cat(x);
     return window.stockCard({symbol:String(x.code||""),company:String(x.name||"")+"（"+String(x.code||"")+"）",direction:"wait",
-      directionLabel:top?"期待値1位":c.mark===true?"BNF候補・決算/材料よし":"BNF候補",freshness:"fresh",freshnessLabel:at,price:x.close,target:x.exit_line==null?null:Math.round(x.exit_line),
+      directionLabel:top?"期待値1位":c.mark===true?"BNF候補・決算/材料よし":"BNF候補",freshness:stale?"unknown":"fresh",freshnessLabel:at+(stale?"（古い）":""),price:x.close,target:stale||x.exit_line==null?null:Math.round(x.exit_line),
       metrics:[{label:"期待値（過去）",value:ev},{label:"5日線から",value:dv(x.dev5_pct)},{label:"25日線から",value:dv(x.dev_pct)},
         {label:"75日線から",value:dv(x.dev75_pct)},{label:"200日線から",value:dv(x.dev200_pct)},
         {label:"売買代金（5日平均）",value:x.turnover5_oku==null?null:num(x.turnover5_oku)+"億円"},{label:"市場",value:x.market||null},
@@ -5850,8 +5854,8 @@ main .card hr{display:none}
     // audit 496c43c: a list that checked no stock (every Yahoo read refused) is not "no candidates"
     if(!d||d.schema_version!=="100b-v10-bnf-candidates-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false||typeof window.stockCard!=="function"||!(Number(d.checked)>0)){
       box.innerHTML='<p class="bnf-sub">BNF候補を読めません（0件とは扱いません）。</p>';return;}
-    const hits=Array.isArray(d.hits)?d.hits.slice(0,40):[],at=String(d.close_day||"").slice(5).replace("-","/")+"の終値";
-    const old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);
+    const hits=Array.isArray(d.hits)?d.hits.filter(x=>x&&typeof x==="object").slice(0,40):[],at=String(d.close_day||"").slice(5).replace("-","/")+"の終値";
+    const old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);stale=old;
     // audit 496c43c: 期待値1位 = the first one (in the list's order) whose past figure is really above 0, not only the first card
     const topI=hits.findIndex(evPlus),top=topI>=0?hits[topI]:null;
     const rest=hits.filter((x,i)=>i!==topI),good=rest.filter(x=>cat(x).mark===true),others=rest.filter(x=>cat(x).mark!==true);

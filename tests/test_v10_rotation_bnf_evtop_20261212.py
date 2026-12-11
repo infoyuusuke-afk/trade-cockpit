@@ -131,5 +131,28 @@ class RotationTab(unittest.TestCase):
         self.assertIn("data-keep-table", code)
 
 
+class AuditMinors873a1ba(unittest.TestCase):
+    def test_stale_bnf_cards_are_grey_without_target(self):
+        b = _block(BNF)
+        self.assertIn('freshness:stale?"unknown":"fresh"', b)
+        self.assertIn("target:stale||x.exit_line==null?null:", b)
+        self.assertIn("stale=old;", b)
+
+    def test_gap_top_says_when_the_best_side_is_not_plus(self):
+        self.assertIn("よい側でも平均はプラスではありません。", _block(EARN))
+
+    def test_no_empty_or_null_text(self):
+        b = _block(BNF)
+        self.assertIn('記録なし（中身が欠けている）', b)
+        self.assertIn('(x.ev_raw_pct==null?"":', b)
+
+    def test_null_rows_are_dropped_not_thrown(self):
+        self.assertIn('d.hits.filter(x=>x&&typeof x==="object")', _block(BNF))
+        r = _block(ROT)
+        self.assertIn('rows=Array.isArray(rows)?rows.filter(r=>r&&typeof r==="object"):[];', r)
+        self.assertIn('stocks:Array.isArray(x.stocks)?x.stocks.filter(', r)
+        self.assertIn("rows.filter(r=>r&&r.side===side)", _block(EARN))
+
+
 if __name__ == "__main__":
     unittest.main()
