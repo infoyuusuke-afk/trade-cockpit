@@ -172,7 +172,12 @@ class Sizing(unittest.TestCase):
         # OWNER 2026-12-10 「これを別のタブで作成して当日の手法・シナリオをもっとわかりやすくまとめて」: 今日の作戦 right after 手法
         self.assertIn('const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal"];', HTML)
         # OWNER 2026-11-19 「手法タブをつくって」: the 手法 tab sits in row 2 right after アナリスト (nothing else moved)
-        self.assertIn('const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","brain","control"];', HTML)
+        # OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: 下ヒゲ right after BRAIN
+        self.assertIn('const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","brain","wick","control"];', HTML)
+        nav = HTML[HTML.index('<nav class="cockpit-tabs"'):HTML.index("</nav>")]
+        fold = nav[nav.index('<details class="secondary-tabs">'):]
+        self.assertIn('data-tab="wick"', nav)
+        self.assertNotIn('data-tab="wick"', fold)
         self.assertIn('b.classList.toggle("tab-small",i1<0);b.classList.toggle("tab-now",k===nowTab());', HTML)
         self.assertIn('return m<840?"scalp":m<930?"overnight":"ai-journal";', HTML)
         self.assertIn("setInterval(arrange,60000);", HTML)

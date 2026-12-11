@@ -35,8 +35,9 @@ class V10UiEvidenceRegression(unittest.TestCase):
         self.assertEqual(actual, [
             "control", "brain", "ai-journal", "scalp", "event-hot", "ms2-live", "pre-next",
             "overnight", "pts", "swing", "value", "focus-owner", "kioxia-calendar", "events",   # OWNER 2026-11-09 PTS tab next to OVERNIGHT 5
+            "wick",   # OWNER 2026-12-11 「下髭タブ参考から除外して上部にだして」: out of the 参考 fold
             "strong-yen", "us-smr", "investor-regime", "market",
-            "correlation", "wick", "expansion", "accumulation",
+            "correlation", "expansion", "accumulation",
             "policy",
         ])
 

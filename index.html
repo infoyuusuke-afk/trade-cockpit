@@ -50,10 +50,11 @@
  <button class="cockpit-tab" data-tab="focus-owner">FOCUS</button>
  <button class="cockpit-tab" data-tab="kioxia-calendar">SOX</button>
  <button class="cockpit-tab" data-tab="events">注意</button>
+ <button class="cockpit-tab" data-tab="wick">下ヒゲ</button>
  <details class="secondary-tabs"><summary>参考</summary>
   <button class="cockpit-tab" data-tab="strong-yen">円高恩恵TOP5</button><button class="cockpit-tab" data-tab="us-smr">対米投資・SMR</button>
   <button class="cockpit-tab" data-tab="investor-regime">主体レジーム</button><button class="cockpit-tab" data-tab="market">検証・除外</button>
-  <button class="cockpit-tab" data-tab="correlation">相関</button><button class="cockpit-tab" data-tab="wick">下ヒゲ</button>
+  <button class="cockpit-tab" data-tab="correlation">相関</button>
   <button class="cockpit-tab" data-tab="expansion">拡大</button><button class="cockpit-tab" data-tab="accumulation">大口</button>
   <button class="cockpit-tab" data-tab="policy">国策</button>
  </details>
@@ -130,7 +131,9 @@ document.addEventListener("DOMContentLoaded",()=>{
        const reason=String(x.reason||"");
        const parts=reason.split(/[。：]/).map(s=>s.trim()).filter(Boolean);
        const named=parts.length&&/株式会社|ホールディングス|グループ/.test(parts[0]);
-       const name=String(x.name||"").replace(/（[^）]*）$/,"")||(named?parts[0].replace(/株式会社/g,"").trim():"");
+       // OWNER 2026-12-11 「銘柄カード統一して」: the name also from the watch list or a 「…株式会社」 inside the answer, so the card reads 名前（コード）
+       const inReason=/(?:^|[／。：、\s])(?:株式会社)?([^\s／。：、]{2,20}?)(?:株式会社|ホールディングス)/.exec(reason);
+       const name=String(x.name||"").replace(/（[^）]*）$/,"")||agentNames[x.code]||(named?parts[0].replace(/株式会社/g,"").trim():"")||(inReason?inReason[1]:"");
        const rest=(named?parts.slice(1):parts).flatMap(s=>/注目/.test(s)&&/無効/.test(s)?s.split("、").map(v=>v.trim()).filter(Boolean):[s]);
        const go=rest.filter(s=>/注目/.test(s)),stop=rest.filter(s=>/無効/.test(s)&&!/注目/.test(s));
        const num=re=>{const m=re.exec(reason);return m?m[1]:null;};
@@ -142,10 +145,10 @@ document.addEventListener("DOMContentLoaded",()=>{
        // OWNER 2026-11-12 「ロング　ショート　分からない」: the view (強気 = LONG, 弱気 = SHORT) as a large chip and the card edge in its colour
        const vw=String(x.view||""),gdir=/強気/.test(vw)?"long":/弱気/.test(vw)?"short":"";
        const gchip='<span class="dir-chip '+(gdir||"none")+'">'+(gdir==="long"?"▲ LONG（買い）":gdir==="short"?"▼ SHORT（空売り）":"― 向き なし")+'</span>';
-       return '<article class="cc-card cc-card--wait gpt-card dir-edge-'+(gdir||"none")+'"><div class="cc-head"><div class="cc-identity"><span class="gpt-code">'+esc(x.code)+'</span><span class="gpt-name">'+esc(name||"—")+'</span></div>'+
-        '<span class="gpt-role-badge '+esc(role)+'">'+esc(role==="supply_sq"?"需給":role==="pre_next"?"PRE-NEXT":(AGENT_ROLE_LABEL[role]||role))+'</span></div>'+gchip+
+       return '<article class="cc-card cc-card--'+(gdir||"wait")+' gpt-card dir-edge-'+(gdir||"none")+'" data-symbol="'+esc(x.code)+'"><div class="cc-head"><div class="cc-identity"><span class="cc-company">'+esc(name?name+"（"+x.code+"）":x.code)+'</span><span class="cc-symbol">TSE:'+esc(x.code)+'</span></div>'+
+        '<span class="cc-badge gpt-role-badge '+esc(role)+'">'+esc(role==="supply_sq"?"需給":role==="pre_next"?"PRE-NEXT":(AGENT_ROLE_LABEL[role]||role))+'</span></div>'+gchip+
         '<div class="gpt-what">'+esc(what)+'</div>'+
-        (supply?'<div class="gpt-supply"><span>買残<b class="'+cls(supply.buy)+'">'+esc(sign(supply.buy))+'</b></span><span>売残<b class="'+cls(supply.sell)+'">'+esc(sign(supply.sell))+'</b></span><span>倍率<b>'+esc(sign(supply.ratio))+'</b></span></div>'+(supply.asof?'<small class="gpt-asof">信用残 '+esc(supply.asof)+'時点（前週比）</small>':''):'')+
+        (supply?'<div class="cc-metrics-grid gpt-supply"><span>買残<b class="'+cls(supply.buy)+'">'+esc(sign(supply.buy))+'</b></span><span>売残<b class="'+cls(supply.sell)+'">'+esc(sign(supply.sell))+'</b></span><span>倍率<b>'+esc(sign(supply.ratio))+'</b></span></div>'+(supply.asof?'<small class="gpt-asof">信用残 '+esc(supply.asof)+'時点（前週比）</small>':''):'')+
         (go.length?'<div class="gpt-cond go"><b>注目</b>'+esc(go.join("、"))+'</div>':'')+(stop.length?'<div class="gpt-cond stop"><b>無効</b>'+esc(stop.join("、"))+'</div>':'')+
         (other.length>1?'<small class="gpt-more">'+esc(other.slice(1).join("／"))+'</small>':'')+
         '<div class="cc-foot">'+esc(x.view||"")+'・'+esc(String(x.posted_at||"").slice(11,16))+'　出典 '+(Array.isArray(x.sources)?x.sources:[]).map((u,i)=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(i+1)+'</a>').join(" ")+'</div></article>';};
@@ -799,7 +802,8 @@ document.addEventListener("DOMContentLoaded",()=>{
 // 画面の並びと声だけの変更。データ・記録・注文の仕組みは変えない。戻すときは下の一覧から外すだけ。
 (()=>{
   const R={version:"2026-11-27-v1",muteShortRebound:true,muteHoldVoice:true,noCloseTabSwitch:true,
-    refTabs:["pre-next","analysts","kioxia-calendar","swing","value","brain","closing-auction"],
+    // OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: brain is no longer moved into 参考
+    refTabs:["pre-next","analysts","kioxia-calendar","swing","value","closing-auction"],
     // audit 7d810e5: ec-plan / ec-past are looked up inside their panel on every refresh, so they are not folded (the panel would make them again)
     foldIds:["owner-brain-rules","trial-methods","virtual-trades"],
     hideIds:["trade-fx-link","owner-history-review"],
@@ -841,7 +845,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   // OWNER 2026-11-10 「タブは毎日使う5つ（トレード中・板・FOCUS・OVERNIGHT 5・AIトレード日記）を1段目、ほかは2段目に小さく、今見るタブに緑の点」
   // OWNER 2026-11-20 「トレード中のタブの隣に手法タブうつして、ここでAIの戦略を確認したあと、おれもトレードするから」
   const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal"];
-  const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","brain","control"];
+  // OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: 下ヒゲ right after BRAIN
+  const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","brain","wick","control"];
   // the tab to look at now (Tokyo): weekdays トレード中 until 14:00, OVERNIGHT 5 14:00-15:30, AIトレード日記 after; weekends AIトレード日記
   function nowTab(){const d=new Date(Date.now()+9*3600e3),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();
     if(w===0||w===6)return "ai-journal";return m<840?"scalp":m<930?"overnight":"ai-journal";}

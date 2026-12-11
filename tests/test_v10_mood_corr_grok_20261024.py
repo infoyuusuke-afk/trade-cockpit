@@ -126,9 +126,16 @@ class GptCards(unittest.TestCase):
         self.assertIn('<div class="gpt-cond stop"><b>無効</b>', HTML)
         # OWNER 2026-10-26 「コードと名前を大きく、PRE-NEXTか需給かの札、何があったか1行、注目する条件を緑・無効になる条件を灰色…
         # 需給は買残・売残・倍率を数字で並べて」
-        for part in ('<span class="gpt-code">', '<span class="gpt-name">', 'gpt-role-badge', '<div class="gpt-what">',
-                     '<div class="gpt-supply"><span>買残<b', '<span>売残<b', '<span>倍率<b'):
+        # OWNER 2026-12-11 「銘柄カード統一して」: the code and name now sit in the same head as the other stock cards
+        # (名前（コード） and TSE:コード), the PRE-NEXT / 需給 tag is the card's badge, the numbers in the same boxes
+        for part in ('<span class="cc-company">\'+esc(name?name+"（"+x.code+"）":x.code)+\'</span><span class="cc-symbol">TSE:\'+esc(x.code)+\'</span>',
+                     '<span class="cc-badge gpt-role-badge ', '<div class="gpt-what">',
+                     '<div class="cc-metrics-grid gpt-supply"><span>買残<b', '<span>売残<b', '<span>倍率<b'):
             self.assertIn(part, HTML)
+        self.assertNotIn('<span class="gpt-code">', HTML)
+        # a missing name comes from the watch list or a 「…株式会社」 in the answer; the code is always shown
+        self.assertIn('||agentNames[x.code]||', HTML)
+        self.assertIn("'<article class=\"cc-card cc-card--'+(gdir||\"wait\")+' gpt-card dir-edge-'", HTML)
         self.assertIn(".gpt-card .gpt-cond.stop{background:#1b1c20;border:1px solid #3a3b40", HTML)
         self.assertIn('rel="noopener noreferrer"', HTML)
         self.assertIn("'<h3>GPTタスクの答え（自動・ChatGPTアプリ）</h3><div class=\"scalp-strip gpt-cards\">'", HTML)

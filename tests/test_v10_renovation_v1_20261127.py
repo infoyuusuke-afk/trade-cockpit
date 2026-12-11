@@ -19,7 +19,9 @@ class RenovationV1(unittest.TestCase):
     def test_switch_and_lists(self):
         b = self.block()
         self.assertIn('muteShortRebound:true,muteHoldVoice:true,noCloseTabSwitch:true', b)
-        self.assertIn('refTabs:["pre-next","analysts","kioxia-calendar","swing","value","brain","closing-auction"]', b)
+        # OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: brain is no longer in the list
+        self.assertIn('refTabs:["pre-next","analysts","kioxia-calendar","swing","value","closing-auction"]', b)
+        self.assertNotIn('"brain"', b)
         self.assertIn('foldIds:["owner-brain-rules","trial-methods","virtual-trades"]', b)
         self.assertIn('hideIds:["trade-fx-link","owner-history-review"]', b)
         self.assertIn('wholeBox:["owner-brain-rules","owner-history-review"]', b)
