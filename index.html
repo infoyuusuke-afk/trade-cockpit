@@ -60,6 +60,26 @@
  </details>
 </nav>
 <script>
+// audit 4a6834d: made at page level (not inside DOMContentLoaded) so a page-level fetch can wait on it at any time;
+// it resolves once card_system.js (module) has put renderCockpitCard on window and stockCard below exists
+ // OWNER 2026-12-11 「2つのタブの銘柄カードは、下ヒゲタブのBNF候補カードと同じ形にそろえる（銘柄名とコード・値段と時刻・向きの札・
+ // ENTRY/STOP/TARGET・成績の欄・出典）。値が無い欄は「—」…表示だけで、売買・注文・判定の中身は変えない」:
+ // window.stockCard = the shared renderCockpitCard (card_system.js, the BNF card) with every part always present:
+ // a missing price / ENTRY / STOP / TARGET / figure shows "—", and 出典 is the last line. Display only.
+ window.stockCard=m=>{
+   const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+   const dash=v=>v==null||v===""||(typeof v==="number"&&!Number.isFinite(v))?"—":v;
+   let h=window.renderCockpitCard(Object.assign({},m,{freshness:m.freshness==="unknown"?undefined:(m.freshness||"fresh"),foot:null,
+     metrics:(m.metrics||[]).map(x=>({label:x.label,value:dash(x.value)}))}));
+   if(m.extraClass)h=h.replace('class="cc-card ','class="cc-card '+e(m.extraClass)+' ');
+   if(!/cc-order-grid/.test(h))h=h.replace(/(<div class="cc-freshness[^"]*">[\s\S]*?<\/div>)/,'$1<div class="cc-order-grid"><span class="cc-entry">ENTRY<b>—</b></span><span class="cc-stop">STOP<b>—</b></span><span class="cc-target">TARGET<b>—</b></span></div>');
+   const src=(m.sources||[]).map(x=>/^https?:\/\//.test(String(x.url||""))?'<a href="'+e(x.url)+'" target="_blank" rel="noopener noreferrer">'+e(x.label)+'</a>':e(x.label)).join(" ");
+   const tail=(m.extraHtml||"")+(m.foot?'<div class="cc-foot">'+e(m.foot)+'</div>':'')+'<div class="cc-foot cc-source">出典 '+(src||"—")+'</div>';
+   const i=h.lastIndexOf("</article>");return h.slice(0,i)+tail+h.slice(i);
+ };
+ window.cockpitCardsReady=new Promise(res=>{const t=()=>typeof window.renderCockpitCard==="function"&&typeof window.stockCard==="function"?res():setTimeout(t,100);t();});
+</script>
+<script>
 document.addEventListener("DOMContentLoaded",()=>{
  const main=document.querySelector("main"); if(!main)return;
  const policyTabs=["physical-ai","autonomous-driving","ai-drug-discovery","ai-semiconductor","defense-space","gx-power","quantum-computing"];
@@ -76,22 +96,6 @@ document.addEventListener("DOMContentLoaded",()=>{
  brainPanel.innerHTML='<h2>AI BRAIN</h2><div id="brain-lamp" class="brain-lamp gray"><span class="brain-lamp-dot"></span><div><b>確認中</b><small>接続待ち</small></div></div><details class="brain-detail"><summary>詳しい状態（調べる時だけ）</summary><div class="rotation-grid" id="brain-runtime-grid"></div></details><style>.brain-lamp{display:flex;align-items:center;gap:16px;padding:16px 18px;border:1px solid #303033;border-radius:14px;background:#111113}.brain-lamp-dot{width:22px;height:22px;border-radius:50%;flex:0 0 22px;background:#5f646b}.brain-lamp b{display:block;font-size:20px;color:#e7e9eb}.brain-lamp small{display:block;margin-top:4px;color:#9ba3af;font-size:13px}.brain-lamp.green .brain-lamp-dot{background:#35e2ae;box-shadow:0 0 12px #35e2ae99}.brain-lamp.yellow .brain-lamp-dot{background:#f7a600;box-shadow:0 0 12px #f7a60099}.brain-lamp.red .brain-lamp-dot{background:#f23645;box-shadow:0 0 12px #f2364599}.brain-lamp.mini{padding:10px 14px;margin:8px 0;gap:12px}.brain-lamp.mini .brain-lamp-dot{width:14px;height:14px;flex:0 0 14px}.brain-lamp.mini b{font-size:15px}.brain-lamp.mini small{font-size:12px}.brain-detail{margin-top:10px;color:#8b9299}.brain-detail summary{cursor:pointer;font-size:12px}</style>';
  panes.brain.appendChild(brainPanel);
 
- // OWNER 2026-12-11 「2つのタブの銘柄カードは、下ヒゲタブのBNF候補カードと同じ形にそろえる（銘柄名とコード・値段と時刻・向きの札・
- // ENTRY/STOP/TARGET・成績の欄・出典）。値が無い欄は「—」…表示だけで、売買・注文・判定の中身は変えない」:
- // window.stockCard = the shared renderCockpitCard (card_system.js, the BNF card) with every part always present:
- // a missing price / ENTRY / STOP / TARGET / figure shows "—", and 出典 is the last line. Display only.
- window.cockpitCardsReady=new Promise(res=>{const t=()=>typeof window.renderCockpitCard==="function"?res():setTimeout(t,100);t();});
- window.stockCard=m=>{
-   const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-   const dash=v=>v==null||v===""||(typeof v==="number"&&!Number.isFinite(v))?"—":v;
-   let h=window.renderCockpitCard(Object.assign({},m,{freshness:m.freshness||"fresh",foot:null,
-     metrics:(m.metrics||[]).map(x=>({label:x.label,value:dash(x.value)}))}));
-   if(m.extraClass)h=h.replace('class="cc-card ','class="cc-card '+e(m.extraClass)+' ');
-   if(!/cc-order-grid/.test(h))h=h.replace(/(<div class="cc-freshness[^"]*">[\s\S]*?<\/div>)/,'$1<div class="cc-order-grid"><span class="cc-entry">ENTRY<b>—</b></span><span class="cc-stop">STOP<b>—</b></span><span class="cc-target">TARGET<b>—</b></span></div>');
-   const src=(m.sources||[]).map(x=>/^https?:\/\//.test(String(x.url||""))?'<a href="'+e(x.url)+'" target="_blank" rel="noopener noreferrer">'+e(x.label)+'</a>':e(x.label)).join(" ");
-   const tail=(m.extraHtml||"")+(m.foot?'<div class="cc-foot">'+e(m.foot)+'</div>':'')+'<div class="cc-foot cc-source">出典 '+(src||"—")+'</div>';
-   const i=h.lastIndexOf("</article>");return h.slice(0,i)+tail+h.slice(i);
- };
  // Specialist AI analysts (GPT API research). Research lane only: never a
  // price source and never a trade signal. A report is shown as usable only
  // while unexpired, sourced and WATCH/NO_SIGNAL; Revenue Hunter is project
@@ -162,9 +166,10 @@ document.addEventListener("DOMContentLoaded",()=>{
        const vw=String(x.view||""),gdir=/強気/.test(vw)?"long":/弱気/.test(vw)?"short":"";
        const kind=role==="supply_sq"?"需給":role==="pre_next"?"PRE-NEXT":(AGENT_ROLE_LABEL[role]||role);
        const links=(Array.isArray(x.sources)?x.sources:[]).map((u,i)=>({label:String(i+1),url:u}));
-       return window.stockCard({symbol:String(x.code||"—"),company:name?name+"（"+x.code+"）":String(x.code||"—"),extraClass:"gpt-card dir-edge-"+(gdir||"none"),
-         direction:gdir||"wait",directionLabel:gdir==="long"?"▲ 買い（LONG）":gdir==="short"?"▼ 空売り（SHORT）":"― 向き なし",
-         freshnessLabel:kind+"・"+String(x.posted_at||"").slice(11,16)+"の答え（AI推論・値段はMS2で確認）",price:null,
+       return window.stockCard({symbol:String(x.code||"—"),company:name?name+"（"+String(x.code||"—")+"）":String(x.code||"—"),extraClass:"gpt-card dir-edge-"+(gdir||"none"),
+         direction:gdir||"wait",directionLabel:gdir==="long"?"▲ LONG（買い）":gdir==="short"?"▼ SHORT（空売り）":"― 向き なし",
+         // audit 4a6834d: an AI answer without a price is not live data, so no green dot (neutral grey; the figures stay shown)
+         freshness:"unknown",freshnessLabel:kind+"・"+String(x.posted_at||"").slice(11,16)+"の答え（AI推論・値段はMS2で確認）",price:null,
          metrics:[{label:"成績（過去）",value:null},{label:"見方",value:x.view},{label:"買残",value:supply&&supply.buy},{label:"売残",value:supply&&supply.sell},{label:"倍率",value:supply&&supply.ratio},{label:"信用残の時点",value:supply&&supply.asof}],
          catalyst:what,
          extraHtml:(go.length?'<div class="gpt-cond go"><b>注目</b>'+esc(go.join("、"))+'</div>':'')+(stop.length?'<div class="gpt-cond stop"><b>無効</b>'+esc(stop.join("、"))+'</div>':'')+
@@ -2206,7 +2211,8 @@ window.renderWickRows = (rows, at, fed) => {
   const list = (rows || []).slice(0, 20);
   st.innerHTML = list.length ? "<div class='scalp-strip'>" + list.map(x => { const c = String(x.code || x.ticker || "").replace(/\.T$/, "");
     return window.stockCard({symbol: c || "—", company: String(x.name || "").replace(/（[0-9A-Z]{4}）$/, "") + "（" + c + "）", direction: "long", directionLabel: "下ヒゲ反転（買い）",
-      freshnessLabel: (x.signal_date || String(at || "").slice(0, 10)) + "の終値" + (fed ? "" : "（古い可能性）"), price: n(x.close),
+      // audit 4a6834d: the PC copy may be old: neutral grey dot instead of green (the values stay shown, labelled 古い可能性)
+      freshness: fed ? "fresh" : "unknown", freshnessLabel: (x.signal_date || String(at || "").slice(0, 10)) + "の終値" + (fed ? "" : "（古い可能性）"), price: n(x.close),
       entry: n(x.trigger), stop: n(x.stop), target: n(x.target1),
       metrics: [{label: "成績（過去）", value: null}, {label: "点数", value: x.score == null ? null : x.score + "/100（未検証）"}, {label: "段階", value: x.phase},
         {label: "反転形", value: x.setup}, {label: "10日下落", value: n(x.fall_from_10d) == null ? null : "−" + n(x.fall_from_10d).toFixed(1) + "%"},

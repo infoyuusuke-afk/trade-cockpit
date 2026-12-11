@@ -19,6 +19,8 @@ class EveningFixes(unittest.TestCase):
     def test_gpt_cards_show_long_short(self):
         self.assertIn('const vw=String(x.view||""),gdir=/強気/.test(vw)?"long":/弱気/.test(vw)?"short":"";', HTML)
         self.assertIn('"▲ LONG（買い）":gdir==="short"?"▼ SHORT（空売り）":"― 向き なし"', HTML)
+        # OWNER 2026-12-11: the chip is now the stock card's direction badge; 強気→long, 弱気→short, otherwise 向き なし (wait)
+        self.assertIn('direction:gdir||"wait",directionLabel:gdir==="long"?"▲ LONG（買い）":gdir==="short"?"▼ SHORT（空売り）":"― 向き なし",', HTML)
 
     def test_grok_cards_show_long_short_or_wait(self):
         self.assertIn('"long\'>▲ LONG（買い）" : k === "short" ? "short\'>▼ SHORT（空売り）" : "none\'>― 様子見"', HTML)

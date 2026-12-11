@@ -128,8 +128,8 @@ class GptCards(unittest.TestCase):
         # 需給は買残・売残・倍率を数字で並べて」
         # OWNER 2026-12-11 「2つのタブの銘柄カードは、下ヒゲタブのBNF候補カードと同じ形にそろえる（銘柄名とコード・値段と時刻・向きの札・
         # ENTRY/STOP/TARGET・成績の欄・出典）。値が無い欄は「—」」: the GPT card goes through window.stockCard (the BNF card's renderer)
-        for part in ('return window.stockCard({symbol:String(x.code||"—"),company:name?name+"（"+x.code+"）":String(x.code||"—"),',
-                     'directionLabel:gdir==="long"?"▲ 買い（LONG）":gdir==="short"?"▼ 空売り（SHORT）":"― 向き なし",',
+        for part in ('return window.stockCard({symbol:String(x.code||"—"),company:name?name+"（"+String(x.code||"—")+"）":String(x.code||"—"),',
+                     'directionLabel:gdir==="long"?"▲ LONG（買い）":gdir==="short"?"▼ SHORT（空売り）":"― 向き なし",',
                      '{label:"成績（過去）",value:null}', '{label:"買残",value:supply&&supply.buy}', '{label:"売残",value:supply&&supply.sell}',
                      '{label:"倍率",value:supply&&supply.ratio}', 'sources:links.length?links:[{label:"GPTタスクの答え（出典の記載なし）"}]'):
             self.assertIn(part, HTML)
@@ -146,6 +146,13 @@ class GptCards(unittest.TestCase):
         self.assertIn('return window.stockCard({symbol: c || "—",', HTML)
         self.assertIn('sources:[{label:"bnf_candidates.json（このPCの16:00の選別）"}]', HTML)
         self.assertIn("#lower-wick-reversal.wk-cards-on > table,#lower-wick-reversal.wk-cards-on > .cc-table-grid{display:none!important}", HTML)
+        # audit 4a6834d: no green dot for an unpriced AI answer or a 下ヒゲ card from the PC copy; the ready-promise is page level
+        self.assertIn('freshness:"unknown",freshnessLabel:kind+', HTML)
+        self.assertIn('freshness: fed ? "fresh" : "unknown",', HTML)
+        self.assertIn('freshness:m.freshness==="unknown"?undefined:(m.freshness||"fresh")', HTML)
+        ready = HTML.index("window.cockpitCardsReady=new Promise(")
+        self.assertLess(ready, HTML.index('document.addEventListener("DOMContentLoaded",()=>{\n const main=document.querySelector("main");'))
+        self.assertIn('typeof window.renderCockpitCard==="function"&&typeof window.stockCard==="function"?res()', HTML)
         self.assertIn(".gpt-card .gpt-cond.stop{background:#1b1c20;border:1px solid #3a3b40", HTML)
         self.assertIn('rel="noopener noreferrer"', HTML)
         self.assertIn("'<h3>GPTタスクの答え（自動・ChatGPTアプリ）</h3><div class=\"scalp-strip\">'", HTML)

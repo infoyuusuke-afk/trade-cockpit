@@ -108,8 +108,11 @@ class ScreenVoice(unittest.TestCase):
 class BrainCardLabels(unittest.TestCase):
     def test_ev_and_ranking_score_are_separate(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("'<strong>期待値 '+evPct(p.ev_pct)", html)
-        self.assertIn("'<small>順位スコア '+evPct(p.score_pct)", html)
+        # OWNER 2026-12-11 the pick is a stock card (window.stockCard): 期待値 still from ev_pct, 順位スコア from score_pct, in their own boxes
+        self.assertIn('{label:"期待値（過去）",value:evPct(p.ev_pct)', html)
+        self.assertIn('{label:"順位スコア",value:evPct(p.score_pct)', html)
+        self.assertNotIn('label:"期待値（過去）",value:evPct(p.score_pct)', html)
+        self.assertNotIn('label:"順位スコア",value:evPct(p.ev_pct)', html)
         self.assertNotIn("期待値 '+evPct(p.score_pct)", html)
 
     def test_brain_exclusion_reason_says_ranking_score(self):
