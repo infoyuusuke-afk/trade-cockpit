@@ -5567,6 +5567,113 @@ main .card hr{display:none}
   document.addEventListener("DOMContentLoaded",()=>{watch();load();setInterval(watch,1000);setInterval(load,300000);});
 })();
 </script>
+<style>/* OWNER 2026-12-11 決算日程・決算ギャップの銘柄カード */
+#ec-cards,#eg-cards{margin:6px 0 16px}#ec-cards h3,#eg-cards h3{margin:6px 0}
+#ec-cards .ecc-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 8px}
+#ec-cards .ecc-filter button{background:transparent;color:inherit;border:1px solid #303033;border-radius:6px;padding:4px 12px;cursor:pointer;font:inherit}
+#ec-cards .ecc-filter button.on{border-color:#58d9b4;color:#58d9b4}
+.ecc-sub{font-size:12px;color:#9AA0AA;margin:2px 0 6px;line-height:1.5}
+.ecc-hist{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.ecc-hist th,.ecc-hist td{padding:2px 3px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}.ecc-hist th{color:#9AA0AA;font-weight:400}
+.ecc-note{width:100%;box-sizing:border-box;margin-top:6px;background:#0d0e10;color:inherit;border:1px solid #303033;border-radius:6px;padding:4px 6px;font:inherit;font-size:12px}
+#eg-cards .egc-stats{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#eg-cards .egc-stats th,#eg-cards .egc-stats td{padding:5px 8px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}#eg-cards .egc-stats th{color:#9AA0AA;font-weight:400}
+#eg-cards .egc-scroll{overflow-x:auto}
+</style>
+<script>
+// OWNER 2026-12-11 「決算日程タブと決算ギャップタブを強くして（表示だけ。合図・声・注文カードは付けない）。①決算日程：1銘柄1枚の銘柄カード
+// （BNF候補と同じ形）に、発表日・場中か引け後か・あと何日・その銘柄の過去4回の決算翌日の寄りの飛び幅と寄りから引けの動き（上下の回数）を出す。
+// 「今週／監視100／日経225」で絞れるようにし、決算の見どころを一行入れられる欄を作る。②決算ギャップ：銘柄カードに寄りの飛び幅・寄りからの今の動き・
+// TOPIXとの差・何日目・9:15時点でVWAPより上か下かを出し、上と下に分けた前向きの記録の成績（回数・平均・勝率・上位3日抜き）を並べる。
+// 売買・注文・判定の中身は変えない」. Data: the PC's 16:00 record /earnings_gap.json (cards, hist, notes, rows, stats). Display only:
+// no colour for up/down, no voice, no order card. The one-line note is kept in this browser only (localStorage), never sent anywhere.
+(()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const pct=v=>v===null||v===undefined||!Number.isFinite(Number(v))?null:(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%";
+  const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo"}).format(new Date());
+  const md=d=>String(d||"").slice(5,10).replace("-","/");
+  const wd=d=>"日月火水木金土"[new Date(String(d)+"T12:00:00Z").getUTCDay()]||"";
+  const left=d=>Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(today()+"T00:00:00Z"))/864e5);
+  const NOTE_KEY="ecNoteV1:";
+  let gap=null;
+  function okData(j){return !!j&&j.schema_version==="100b-v10-earnings-gap-v1"&&j.real_submit_allowed===false&&j.trade_instruction===false;}
+  function updown(h,k){const v=(h||[]).map(r=>r[k]).filter(x=>x!==null&&x!==undefined&&Number.isFinite(Number(x)));
+    return v.length?"上"+v.filter(x=>x>0).length+"・下"+v.filter(x=>x<0).length+(v.some(x=>Number(x)===0)?"・同じ"+v.filter(x=>Number(x)===0).length:"")+"（"+v.length+"回）":null;}
+  function histTable(h){
+    if(!h||!h.length)return '<p class="ecc-sub">過去の決算の記録なし</p>';
+    return '<table class="ecc-hist" data-keep-table><thead><tr><th>過去の発表</th><th>寄りの飛び幅</th><th>寄り→引け</th></tr></thead><tbody>'+
+      h.slice(0,4).map(r=>'<tr><td>'+esc(String(r.announced||"").slice(2,16).replace(/-/g,"/"))+'</td><td>'+esc(pct(r.gap_pct)??"—")+'</td><td>'+esc(pct(r.oc_pct)??"—")+'</td></tr>').join("")+'</tbody></table>';
+  }
+  function earnCard(x,info,note){
+    const n=left(x.date),h=info&&Array.isArray(info.hist)?info.hist:[],key=x.code+"|"+x.date;
+    let mine=null;try{mine=localStorage.getItem(NOTE_KEY+key);}catch(_){}
+    const val=mine!==null?mine:(note||"");
+    return window.stockCard({symbol:String(x.code),company:String(x.name||"")+"（"+String(x.code)+"）",direction:"wait",
+      directionLabel:"決算 "+md(x.date)+"（"+wd(x.date)+"）",freshness:"unknown",freshnessLabel:"JPXの発表予定日",price:null,
+      metrics:[{label:"発表日",value:md(x.date)+"（"+wd(x.date)+"）"},
+        {label:"場中か引け後か",value:info&&info.timing?info.timing+"（前回"+info.last_time+"・目安）":null},
+        {label:"あと何日",value:n===0?"今日":n===1?"明日":n+"日"},
+        {label:"翌日の寄りの飛び幅",value:updown(h,"gap_pct")},{label:"寄りから引け",value:updown(h,"oc_pct")},
+        {label:"区分",value:[x.w?"監視100":"",x.n?"日経225":""].filter(Boolean).join("・")||"その他"}],
+      extraHtml:histTable(h)+'<input class="ecc-note" type="text" maxlength="80" data-key="'+esc(key)+'" placeholder="決算の見どころ（1行・このブラウザに保存）" value="'+esc(val)+'">',
+      sources:[{label:"JPXの決算発表予定日（コクピットの決算日程）"},{label:"過去の日付：株探の開示一覧・TDnet"},{label:"値動き：Yahooの日足"}]});
+  }
+  function filterOf(){try{return localStorage.getItem("ecCardsFilterV1")||"week";}catch(_){return "week";}}
+  function renderEarn(){
+    const panel=document.getElementById("earnings-calendar-panel");
+    if(!panel||typeof window.stockCard!=="function")return;
+    let sec=panel.querySelector("#ec-cards");
+    if(!sec){sec=document.createElement("div");sec.id="ec-cards";const h2=panel.querySelector("h2");if(h2)h2.after(sec);else panel.prepend(sec);
+      sec.addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;try{localStorage.setItem("ecCardsFilterV1",b.dataset.f);}catch(_){}renderEarn();});
+      sec.addEventListener("input",e=>{const t=e.target.closest("input.ecc-note");if(!t)return;try{localStorage.setItem(NOTE_KEY+t.dataset.key,t.value);}catch(_){}});}
+    if(sec.contains(document.activeElement)&&document.activeElement.classList.contains("ecc-note"))return;   // do not redraw while typing
+    if(!okData(gap)||!gap.cards||!Array.isArray(gap.cards.list)){sec.innerHTML='<h3>決算の銘柄カード</h3><p class="ecc-sub">16:00の記録をまだ読めません（0件とは扱いません）。</p>';return;}
+    const f=filterOf(),d0=today(),wk=new Date(Date.parse(d0+"T00:00:00Z")+6*864e5).toISOString().slice(0,10);
+    const all=gap.cards.list.filter(x=>x.date>=d0);
+    const list=all.filter(x=>f==="watch"?x.w:f==="n225"?x.n:x.date<=wk);
+    const btn=(k,l,c)=>'<button type="button" data-f="'+k+'" class="'+(f===k?"on":"")+'">'+l+'（'+c+'）</button>';
+    sec.innerHTML='<h3>決算の銘柄カード</h3>'+
+      '<div class="ecc-filter">'+btn("week","今週",all.filter(x=>x.date<=wk).length)+btn("watch","監視100",all.filter(x=>x.w).length)+btn("n225","日経225",all.filter(x=>x.n).length)+'</div>'+
+      '<p class="ecc-sub">今週＝今日から7日。監視100・日経225は14日先まで。過去4回は決算の翌日（寄り前の発表はその日）の寄りの飛び幅と、寄りから引けの動き。場中か引け後かは前回の時刻からの目安です。表示だけで、売買の合図ではありません。'+
+      (gap.cards.made_at?'過去の記録 '+esc(String(gap.cards.made_at).slice(5,16).replace("-","/"))+'。':'過去の記録はまだありません。')+(gap.cards.trimmed?'（大きすぎるので遠い日を省きました）':'')+'</p>'+
+      (list.length?'<div class="scalp-strip">'+list.slice(0,60).map(x=>earnCard(x,(gap.hist||{})[x.code],(gap.notes||{})[x.code+"|"+x.date])).join("")+'</div>'+(list.length>60?'<p class="ecc-sub">ほか'+(list.length-60)+'銘柄は省きました。</p>':''):'<p class="ecc-sub">該当する決算はありません。</p>');
+  }
+  function statLine(lbl,s){
+    if(!s||!s.n)return '<tr><td>'+lbl+'</td><td colspan="5">5日目まで終わった銘柄はまだありません</td></tr>';
+    return '<tr><td>'+lbl+'</td><td>'+esc(s.n)+'回</td><td>'+esc(pct(s.mean_net_pct)??"—")+'</td><td>'+(s.win_pct==null?"—":esc(s.win_pct)+"%")+'</td><td>'+
+      esc(pct(s.wo_top3_mean_net_pct)??"—")+(s.wo_top3_n?'（'+esc(s.wo_top3_n)+'回）':'')+'</td><td>'+esc(md(s.from))+'〜'+esc(md(s.to))+'</td></tr>';
+  }
+  function gapCard(r){
+    const v=r.vwap915==="上"?"VWAPより上":r.vwap915==="下"?"VWAPより下":r.vwap915==="同じ"?"VWAPと同じ":"記録なし（監視100の外）";
+    return window.stockCard({symbol:String(r.code),company:String(r.name||"")+"（"+String(r.code)+"）",direction:"wait",
+      directionLabel:r.side==="上"?"上に飛んだ":"下に飛んだ",freshness:"unknown",freshnessLabel:md(r.reaction_day)+"の寄りから・"+esc(r.day_n)+"日目（"+(r.side==="上"?"寄りで買った場合":"寄りで空売りした場合")+"）",price:null,
+      metrics:[{label:"寄りの飛び幅",value:pct(r.gap_pct)},{label:"寄りからの今の動き",value:pct(r.move_pct)},{label:"向きに乗った場合（費用0.1%引き）",value:pct(r.net_pct)},
+        {label:"TOPIXとの差",value:pct(r.topix_diff_pct)},{label:"何日目",value:r.day_n==null?null:r.day_n+"日目（5日目まで）"},{label:"9:15時点",value:v}],
+      catalyst:"発表 "+String(r.announced||"").slice(5,16).replace("-","/"),sources:[{label:"このPCの16:00の記録（Yahooの日足・MS2の9:15）"}]});
+  }
+  function renderGap(){
+    const pane=document.getElementById("earnings-gap-pane"),wrap=pane&&pane.querySelector(".eg-wrap");
+    if(!wrap||typeof window.stockCard!=="function")return;
+    let sec=wrap.querySelector("#eg-cards");
+    if(!sec){sec=document.createElement("div");sec.id="eg-cards";const body=wrap.querySelector(".eg-body");if(body)wrap.insertBefore(sec,body);else wrap.prepend(sec);}
+    if(!okData(gap)){sec.innerHTML='<h3>決算ギャップの銘柄カード</h3><p class="ecc-sub">16:00の記録をまだ読めません（0件とは扱いません）。</p>';return;}
+    const st=gap.stats||{},rows=Array.isArray(gap.rows)?gap.rows:[];
+    sec.innerHTML='<h3>上と下の記録の成績（5日目まで終わった分・費用0.1%引き）</h3>'+
+      '<div class="egc-scroll"><table class="egc-stats" data-keep-table><thead><tr><th></th><th>回数</th><th>平均</th><th>勝率</th><th>上位3日抜き</th><th>期間（反応日）</th></tr></thead><tbody>'+
+      statLine("上（寄りで買った場合）",st.up)+statLine("下（寄りで空売りした場合）",st.down)+'</tbody></table></div>'+
+      '<p class="ecc-sub">上位3日抜き＝成績の合計が一番良かった反応日3日を外した平均。記録は2026/10/14の反応日からで、このタブを作った11/16より前の分は、あとからさかのぼって記録した分です。研究の記録で、売買の合図ではありません。</p>'+
+      '<h3>今並んでいる銘柄（'+rows.length+'件）</h3>'+
+      (rows.length?'<div class="scalp-strip">'+rows.map(gapCard).join("")+'</div>':'<p class="ecc-sub">今日の記録で並ぶ銘柄はありません。</p>');
+  }
+  async function load(){
+    try{const r=await fetch("/earnings_gap.json?t="+Date.now(),{cache:"no-store"});gap=r.ok?await r.json():null;}catch(_){gap=null;}
+    if(window.cockpitCardsReady)await window.cockpitCardsReady;
+    renderEarn();renderGap();
+  }
+  function start(){load();setInterval(load,300000);let n=0;const t=setInterval(()=>{renderEarn();renderGap();if(++n>20)clearInterval(t);},1500);}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(start,0));else setTimeout(start,0);
+})();
+</script>
 <style>#on-compare{grid-column:1/-1;margin:14px 0 4px;padding:12px 14px;border:1px solid #303033;border-radius:10px;background:#111113;color:#f5f5f7}#on-compare h3{margin:0 0 4px;font-size:15px}#on-compare .oc-note{color:#b5b5ba;font-size:12px;line-height:1.6;margin:2px 0 8px}#on-compare .oc-scroll{overflow-x:auto}#on-compare table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}#on-compare th,#on-compare td{padding:5px 8px;border-bottom:1px solid #22252a;text-align:right;white-space:nowrap}#on-compare th:first-child,#on-compare td:first-child,#on-compare td.oc-l{text-align:left;white-space:normal}#on-compare th{color:#b5b5ba;font-weight:400}#on-compare .up{color:#5cddb0}#on-compare .dn{color:#f0616c}
 #on-compare .oc-g{color:#8b9299}
 #on-compare th:nth-child(-n+5){text-align:left}
