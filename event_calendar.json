@@ -1,63 +1,10 @@
 {
-  "updated_at": "2026-12-11 20:56 JST",
-  "today": "2026-12-11",
-  "today_level": "高警戒",
-  "today_rule": "イベント由来の方向を決め打ちしない。発表・実需確認後にOR15/VWAPで再判定。",
-  "today_events": [
-    {
-      "id": "sq-12",
-      "title": "メジャーSQ",
-      "date": "2026-12-11",
-      "category": "日本需給",
-      "time_jst": "寄り付き",
-      "status": "公式確認済み",
-      "impact": "高",
-      "expected_flow": "寄り付きに先物・オプション精算需給（方向は事前断定不可）",
-      "action": "寄り成行禁止。OR15確定まで往復ピンタを警戒",
-      "announcement_date": "—",
-      "base_date": "—",
-      "flow_date": "2026-12-11",
-      "effective_date": "—",
-      "trade_block": false,
-      "note": "第2金曜の規則計算。休場変更時はJPX最終売買日を再確認。",
-      "source_name": "JPX・先物オプション最終取引日",
-      "source_url": "https://www.jpx.co.jp/english/derivatives/rules/last-trading-day/",
-      "event_id": "sq-12",
-      "revision": 1,
-      "tier": "A",
-      "time_certainty": "window",
-      "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
-      "notification_schedule": []
-    }
-  ],
+  "updated_at": "2026-12-12 00:18 JST",
+  "today": "2026-12-12",
+  "today_level": "通常",
+  "today_rule": "通常ルール。OR15・VWAP・需給を確認。",
+  "today_events": [],
   "upcoming": [
-    {
-      "id": "sq-12",
-      "title": "メジャーSQ",
-      "date": "2026-12-11",
-      "category": "日本需給",
-      "time_jst": "寄り付き",
-      "status": "公式確認済み",
-      "impact": "高",
-      "expected_flow": "寄り付きに先物・オプション精算需給（方向は事前断定不可）",
-      "action": "寄り成行禁止。OR15確定まで往復ピンタを警戒",
-      "announcement_date": "—",
-      "base_date": "—",
-      "flow_date": "2026-12-11",
-      "effective_date": "—",
-      "trade_block": false,
-      "note": "第2金曜の規則計算。休場変更時はJPX最終売買日を再確認。",
-      "source_name": "JPX・先物オプション最終取引日",
-      "source_url": "https://www.jpx.co.jp/english/derivatives/rules/last-trading-day/",
-      "event_id": "sq-12",
-      "revision": 1,
-      "tier": "A",
-      "time_certainty": "window",
-      "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
-      "notification_schedule": []
-    },
     {
       "id": "boj-2026-12-18",
       "title": "日銀金融政策決定会合（12-17～12-18）",
@@ -81,7 +28,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -107,7 +54,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -133,7 +80,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     }
   ],
@@ -161,7 +108,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     }
   ],
@@ -189,7 +136,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -215,7 +162,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-09-04T12:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -257,7 +204,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-09-07T05:00:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -299,7 +246,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -325,7 +272,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-09-11T12:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -367,7 +314,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -393,7 +340,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-09-16T18:00:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -435,7 +382,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -461,7 +408,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -487,7 +434,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -513,7 +460,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -539,7 +486,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -565,7 +512,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-09-30T12:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -607,7 +554,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -633,7 +580,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -659,7 +606,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-10-02T12:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -701,7 +648,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -727,7 +674,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -753,7 +700,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-10-14T12:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -795,7 +742,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-10-28T18:00:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -837,7 +784,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-10-29T12:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -879,7 +826,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -905,7 +852,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -931,7 +878,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -957,7 +904,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -983,7 +930,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-11-06T13:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -1025,7 +972,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-11-10T13:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -1067,7 +1014,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1093,7 +1040,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1119,7 +1066,7 @@
       "tier": "A",
       "time_certainty": "date_only",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1145,7 +1092,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-11-25T13:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -1187,7 +1134,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1213,7 +1160,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1239,7 +1186,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-12-04T13:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -1281,7 +1228,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-12-09T19:00:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -1323,7 +1270,7 @@
       "tier": "A",
       "time_certainty": "exact",
       "scheduled_at_utc": "2026-12-10T13:30:00+00:00",
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": [
         {
           "stage": "T-30分",
@@ -1365,7 +1312,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1391,7 +1338,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1417,7 +1364,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     },
     {
@@ -1443,7 +1390,7 @@
       "tier": "A",
       "time_certainty": "window",
       "scheduled_at_utc": null,
-      "fetched_at": "2026-12-11T20:56:37.561988+09:00",
+      "fetched_at": "2026-12-12T00:18:52.033985+09:00",
       "notification_schedule": []
     }
   ],
