@@ -5674,6 +5674,64 @@ main .card hr{display:none}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(start,0));else setTimeout(start,0);
 })();
 </script>
+<style>/* OWNER 2026-12-12 BNFタブ */
+#bnf-pane .bnf-wrap{padding:10px 12px}#bnf-pane h2{margin:4px 0 6px}#bnf-pane .bnf-sub{font-size:12px;color:#9AA0AA;margin:2px 0 6px;line-height:1.5}
+#bnf-pane .bnf-old{color:#ffb86b;font-size:13px;margin:4px 0}
+</style>
+<script>
+// OWNER 2026-12-12 「BNF手法（下げ相場で効きそう）も専用タブつくって表示（期待値TOPいれる…）」「BNFタブの銘柄カードに5・25・75・200日線からの
+// 乖離率を並べて表示（表示だけ）」: a tab of its own for the daily BNF list (/bnf_candidates.json, the PC's 16:00 screen), in the order of the
+// condition's past result (the first one marked 期待値1位 when that figure is above 0), each card with the deviation from the 5 / 25 / 75 / 200-day
+// lines. Display only: no colour for buy, no voice, no order card. The BNF cards in the 下ヒゲ tab stay as they are.
+(()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const num=v=>v==null||!Number.isFinite(Number(v))?null:Number(v).toLocaleString("ja-JP",{maximumFractionDigits:1});
+  const dv=v=>v==null||!Number.isFinite(Number(v))?"データ不足":(Number(v)>0?"+":"")+Number(v).toFixed(1)+"%";
+  let pane=null;
+  function card(x,at,first){
+    const ev=x.ev_pct==null?"条件の成績なし":x.ev_minus?"マイナス "+num(x.ev_raw_pct)+"%（"+x.ev_n+"回）":(x.ev_pct>0?"+":"")+num(x.ev_pct)+"%（"+x.ev_n+"回"+(x.ev_n<30?"・実績不足":"")+"）";
+    const top=first&&x.ev_pct!=null&&!x.ev_minus&&Number(x.ev_pct)>0;
+    return window.stockCard({symbol:String(x.code||""),company:String(x.name||"")+"（"+String(x.code||"")+"）",direction:"wait",
+      directionLabel:top?"期待値1位":"BNF候補",freshness:"fresh",freshnessLabel:at,price:x.close,target:x.exit_line==null?null:Math.round(x.exit_line),
+      metrics:[{label:"期待値（過去）",value:ev},{label:"5日線から",value:dv(x.dev5_pct)},{label:"25日線から",value:dv(x.dev_pct)},
+        {label:"75日線から",value:dv(x.dev75_pct)},{label:"200日線から",value:dv(x.dev200_pct)},
+        {label:"売買代金（5日平均）",value:x.turnover5_oku==null?null:num(x.turnover5_oku)+"億円"},{label:"市場",value:x.market||null}],
+      foot:"手じまいの目安：終値が25日線の−5%以内（TARGET）に戻ったら、または10日目の引け",sources:[{label:"bnf_candidates.json（このPCの16:00の選別）"}]});
+  }
+  async function load(){
+    if(!pane)return;
+    const box=pane.querySelector(".bnf-body");let d=null;
+    try{const r=await fetch("/bnf_candidates.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){d=null;}
+    if(window.cockpitCardsReady)await window.cockpitCardsReady;
+    if(!d||d.schema_version!=="100b-v10-bnf-candidates-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false||typeof window.stockCard!=="function"){
+      box.innerHTML='<p class="bnf-sub">BNF候補を読めません（0件とは扱いません）。</p>';return;}
+    const hits=Array.isArray(d.hits)?d.hits:[],at=String(d.close_day||"").slice(5).replace("-","/")+"の終値";
+    const old=Date.now()-Date.parse(String(d.close_day||"")+"T15:30:00+09:00")>4*864e5;
+    const noDev=hits.length&&hits.every(x=>x.dev5_pct===undefined);
+    box.innerHTML=(old?'<p class="bnf-old">古いデータ：'+esc(d.close_day)+'の終値です。判断に使わないでください。</p>':'')+
+      '<p class="bnf-sub">'+esc(d.rule)+'／'+esc(at)+'・'+hits.length+'銘柄（'+esc(num(d.checked))+'銘柄を確認）</p>'+
+      '<p class="bnf-sub">並びは期待値の順（下げの深さ・売買代金・市場ごとの過去3年の成績。同じ期間の成績で、将来の成績ではありません）。'+
+      '5・25・75・200日線からの乖離は終値から。上場から日が浅い銘柄は「データ不足」。表示だけで、売買の合図ではありません。</p>'+
+      (noDev?'<p class="bnf-sub">5・75・200日線の乖離は、次の16:00の選別から出ます。</p>':'')+
+      '<p class="bnf-old">'+esc(d.note)+'</p>'+
+      (hits.length?'<div class="scalp-strip">'+hits.slice(0,40).map((x,i)=>card(x,at,i===0)).join("")+'</div>':'<p class="bnf-sub">該当なし</p>');
+  }
+  function mount(){
+    const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;
+    if(!nav||!main||document.querySelector('.cockpit-tab[data-tab="bnf"]'))return;
+    pane=document.createElement("div");pane.className="tab-pane";pane.id="bnf-pane";pane.dataset.pane="bnf";pane.style.gridColumn="1/-1";
+    pane.innerHTML='<div class="bnf-wrap"><h2>BNF候補（25日線から大きく下げた銘柄）</h2><div class="bnf-body"><p class="bnf-sub">読込中...</p></div></div>';
+    main.append(pane);
+    const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="bnf";b.type="button";b.textContent="BNF";
+    const after=nav.querySelector('.cockpit-tab[data-tab="earnings-gap"]')||nav.querySelector('.cockpit-tab[data-tab="earnings"]');
+    if(after)nav.insertBefore(b,after.nextSibling);else nav.insertBefore(b,nav.querySelector(".secondary-tabs"));
+    b.onclick=()=>{document.querySelectorAll(".cockpit-tabs .cockpit-tab[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab-pane").forEach(x=>x.classList.toggle("active",x===pane));try{localStorage.setItem("cockpitTabV5","bnf");}catch(_){}};
+    try{if(localStorage.getItem("cockpitTabV5")==="bnf")b.click();}catch(_){}
+    load();setInterval(load,600000);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,0));else setTimeout(mount,0);
+})();
+</script>
 <style>#on-compare{grid-column:1/-1;margin:14px 0 4px;padding:12px 14px;border:1px solid #303033;border-radius:10px;background:#111113;color:#f5f5f7}#on-compare h3{margin:0 0 4px;font-size:15px}#on-compare .oc-note{color:#b5b5ba;font-size:12px;line-height:1.6;margin:2px 0 8px}#on-compare .oc-scroll{overflow-x:auto}#on-compare table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}#on-compare th,#on-compare td{padding:5px 8px;border-bottom:1px solid #22252a;text-align:right;white-space:nowrap}#on-compare th:first-child,#on-compare td:first-child,#on-compare td.oc-l{text-align:left;white-space:normal}#on-compare th{color:#b5b5ba;font-weight:400}#on-compare .up{color:#5cddb0}#on-compare .dn{color:#f0616c}
 #on-compare .oc-g{color:#8b9299}
 #on-compare th:nth-child(-n+5){text-align:left}
