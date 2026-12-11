@@ -50,7 +50,9 @@ ISSUES_PER_SOURCE = 7
 CODE_LINE = re.compile(r"^([0-9][0-9A-Z]{2}[0-9A-Z])0$")
 ISIN_LINE = re.compile(r"^JP[0-9A-Z]{10} 株数 Shs\.\s*$")
 FIGURE = re.compile(r"^(?:▲ )?[\d,]+$|^-$|^\*$|^[\d.]+%$")
-AS_OF = re.compile(r"(\d{4})/(\d{2})/(\d{2}) 申込み現在")
+# 2026-12-09: JPX writes the day without a leading zero ("2026/12/1 申込み現在"), so the 1st-9th of each
+# month failed with JPX_MTALL_AS_OF_NOT_FOUND and the cache stayed at the last day 10-31.
+AS_OF = re.compile(r"(\d{4})/(\d{1,2})/(\d{1,2}) 申込み現在")
 
 
 def latest_file_url(html: bytes) -> str:

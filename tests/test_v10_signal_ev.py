@@ -60,14 +60,19 @@ class Replay(unittest.TestCase):
         self.assertEqual(buy_stats["exits"], {"TARGET": 1, "TIME_EXIT": 1})
         c_gross = (1005 / 1001 - 1) * 100   # C fills at the 1001 tick, not at the 1000 entry
         self.assertAlmostEqual(buy_stats["gross_ev_pct"], (1.0 + c_gross) / 2, places=3)
-        # 楽天ゼロコース: no commission; 制度信用 buyer interest 2.80 %/year for one day
-        self.assertAlmostEqual(buy_stats["ev_pct"], (1.0 + c_gross) / 2 - 2.80 / 365, places=3)
-        self.assertAlmostEqual(buy_stats["breakeven_slippage_pct_per_side"], ((1.0 + c_gross) / 2 - 2.80 / 365) / 2, places=3)
+        # 楽天ゼロコース: no commission; 制度信用 buyer interest 2.80 %/year for one day (the former light cost)
+        self.assertAlmostEqual(buy_stats["light_ev_pct"], (1.0 + c_gross) / 2 - 2.80 / 365, places=3)
+        # OWNER 2026-11-17 strict cost: + 0.10 % round trip + one tick (1 yen under 3,000) at the fill and at the exit
+        strict = ((0.10 + 100 / 1000 + 100 / 1010) + (0.10 + 100 / 1001 + 100 / 1005)) / 2
+        self.assertAlmostEqual(buy_stats["ev_pct"], (1.0 + c_gross) / 2 - 2.80 / 365 - strict, places=3)
+        self.assertEqual(buy_stats["cost_basis"], "STRICT")
+        self.assertAlmostEqual(buy_stats["breakeven_slippage_pct_per_side"], ((1.0 + c_gross) / 2 - 2.80 / 365 - strict) / 2, places=3)
         self.assertEqual(buy_stats["status"], "INSUFFICIENT")
         short_stats = table["by_strategy"]["OR15戻り|空売りサイン"]
         self.assertEqual(short_stats["exits"], {"STOP": 1})
         self.assertAlmostEqual(short_stats["gross_ev_pct"], -1.0, places=3)
-        self.assertAlmostEqual(short_stats["ev_pct"], -1.0 - 1.10 / 365, places=3)  # 貸株料 1.10 %/year, one day
+        self.assertAlmostEqual(short_stats["ev_pct"], -1.0 - 1.10 / 365 - (0.10 + 100 / 1000 + 100 / 1010), places=3)  # 貸株料 1.10 %/year, one day + strict
+        self.assertAlmostEqual(short_stats["light_ev_pct"], -1.0 - 1.10 / 365, places=3)
         self.assertEqual(table["assumptions"]["commission_pct_per_side"], 0.0)
         self.assertIs(table["real_submit_allowed"], False)
         self.assertIs(table["trade_instruction"], False)
@@ -156,6 +161,13 @@ class RuleShadow(unittest.TestCase):
         self.assertEqual(r2["n"], 1)
         # short: target 1000 - 3*10 = 970 not reached in 60 min; exits at the last tick by 10:31
         self.assertEqual((r2["recent"][0]["exit"], r2["recent"][0]["exit_price"]), ("TIME_EXIT", 985))
+        # OWNER 2026-12-10 「勝率順、最近20回の成績順など」: the newest 20 trades have the same figures (here the one trade)
+        self.assertEqual((r1["last20"]["n"], r1["last20"]["ev_pct"], r1["last20"]["win_rate_pct"], r1["last20"]["days"]), (1, r1["ev_pct"], r1["win_rate_pct"], 1))
+        self.assertEqual(ev.stats([{"return_pct": x, "gross_pct": x, "exit": "TARGET"} for x in range(30)][-20:])["n"], 20)
+        # 上位3日抜き: the 3 best days are left out whole; with one day nothing is left
+        self.assertEqual(r1["ex_top3"], {"n": 0, "ev_pct": None, "days_left_out": 1})
+        rows = [{"day": d, "return_pct": x} for d, x in (("d1", 5.0), ("d1", 1.0), ("d2", 3.0), ("d3", 2.0), ("d4", -1.0), ("d4", 0.5), ("d5", 0.1))]
+        self.assertEqual(ev.ex_top3_days(rows), {"n": 3, "ev_pct": round((-1.0 + 0.5 + 0.1) / 3, 3), "days_left_out": 3})
         self.assertIs(view["real_submit_allowed"], False)
 
     def test_gap_rules_follow_and_fade_from_the_open_to_ten(self):
@@ -169,11 +181,12 @@ class RuleShadow(unittest.TestCase):
         a, b = view["forward"]["R3A_1000"], view["forward"]["R3B_1000"]
         self.assertEqual((a["n"], b["n"]), (1, 1))
         gross = (1030 / 1020 - 1) * 100
-        self.assertAlmostEqual(a["recent"][0]["return_pct"], gross - 2.80 / 365, places=6)   # follow = long
-        self.assertAlmostEqual(b["recent"][0]["return_pct"], -gross - 1.10 / 365, places=6)  # fade = short
+        strict = 0.10 + 100 / 1020 + 100 / 1030   # OWNER 2026-11-17: 0.10 % + one tick in + one tick out
+        self.assertAlmostEqual(a["recent"][0]["return_pct"], gross - 2.80 / 365 - strict, places=6)   # follow = long
+        self.assertAlmostEqual(b["recent"][0]["return_pct"], -gross - 1.10 / 365 - strict, places=6)  # fade = short
         self.assertEqual(sorted(view["gap_rules"]), ["R3A_0915", "R3A_0930", "R3A_1000", "R3B_0915", "R3B_0930", "R3B_1000"])
         self.assertEqual(view["forward"]["R3A_0915"]["n"], 1)   # 09:00:05 fill, exit at the same tick by 09:15
-        self.assertAlmostEqual(view["forward"]["R3A_0915"]["recent"][0]["return_pct"], -2.80 / 365, places=6)
+        self.assertAlmostEqual(view["forward"]["R3A_0915"]["recent"][0]["return_pct"], -2.80 / 365 - (0.10 + 2 * 100 / 1020), places=6)
 
     def test_r4_needs_the_move_from_open_and_r5_a_gap_down(self):
         write_day(self.records, "2026-10-21", [], [("C.T", "15:24:00", 1000), ("E.T", "15:24:00", 1000)])
