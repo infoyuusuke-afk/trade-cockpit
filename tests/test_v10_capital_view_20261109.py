@@ -74,14 +74,19 @@ class Sizing(unittest.TestCase):
             (rt / "records" / "2026-11-09").mkdir(parents=True)
             (rt / "rule_shadow_v1.json").write_text(json.dumps({"real_submit_allowed": False, "days": ["2026-11-06"],
                 "forward": {"R2": {"ev_pct": 0.35, "n": 119}, "R4": {"ev_pct": -0.083, "n": 236}, "BRAIN": {"ev_pct": 1}}}), encoding="utf-8")
-            (rt / pos.HISTORY_FILE).write_text("decision_date,side,status,evaluation_date,return_close_pct\n"
-                                               "2026-11-05,LONG,検証済み,2026-11-06,1.0\n2026-11-06,LONG,検証済み,2026-11-09,-5.0\n", encoding="utf-8")
+            (rt / pos.HISTORY_FILE).write_text("decision_date,side,status,evaluation_date,return_close_pct,reference_price_1525,entry_close_price,next_close\n"
+                                               "2026-11-05,LONG,検証済み,2026-11-06,1.0,1000,1000,1010\n"
+                                               "2026-11-06,LONG,検証済み,2026-11-09,-5.0,1000,1000,950\n", encoding="utf-8")
             e = pos.rule_ev(rt, rt / "records" / "2026-11-09", "2026-11-09")
             self.assertEqual(e["ev"]["R2"], 0.35)
             # OWNER 2026-11-09 「手法A〜D・ブレイン…を並べる」: the Brain's figure is kept for the chart only; no sized trade has rule BRAIN
             self.assertEqual(e["ev"]["BRAIN"], 1.0)
             self.assertFalse(any(t.get("rule") == "BRAIN" for t in pos.trades_of([dict(day_trade("A.T", 1000, "09:30"), rule="R4")], [], [], "2026-11-09", {}, "10:00")))
-            self.assertAlmostEqual(e["ev"]["ON_LONG"], round(1.0 - pos.ON_RATE_DAY["ON_LONG"], 4))   # today's evaluation is not used
+            # OWNER 2026-12-11 「rule_evの持ち越しの数字に手数料・ティック・貸株料を入れる」: 0.10 % round trip + a tick at 1000 (1 yen =
+            # 0.1 %) + a tick at 1010 (1 yen) + one day of interest; today's evaluation (11-09) is still not used
+            self.assertAlmostEqual(e["ev"]["ON_LONG"], round(1.0 - (0.10 + 0.1 + 1 / 1010 * 100 + pos.ON_RATE_DAY["ON_LONG"]), 4))
+            self.assertEqual(e["n"]["ON_LONG"], 1)
+            self.assertIn("strict", e["on_cost"])
             # a later rebuild that includes today does not change today's figures
             (rt / "rule_shadow_v1.json").write_text(json.dumps({"real_submit_allowed": False, "days": ["2026-11-09"],
                 "forward": {"R2": {"ev_pct": -9, "n": 1}}}), encoding="utf-8")
@@ -105,6 +110,34 @@ class Sizing(unittest.TestCase):
                 self.assertNotIn("day_rules_from", e3)
         self.assertIn('row("先着順なら（参考）"', HTML)
         self.assertIn("優先に使った手法の成績（前の日まで・1回の平均・費用込み）", HTML)
+
+    def test_rule_ev_overnight_strict_cost(self):
+        # OWNER 2026-12-11 「メルの持ち越しの空売り（ON_SHORT）は止めずにそのまま続ける。直すのは、rule_evの持ち越しの数字に
+        # 手数料・ティック・貸株料を入れることだけ」
+        with tempfile.TemporaryDirectory() as d:
+            rt = Path(d)
+            (rt / "records" / "2026-12-14").mkdir(parents=True)
+            (rt / pos.HISTORY_FILE).write_text(
+                "decision_date,side,status,evaluation_date,return_close_pct,reference_price_1525,entry_close_price,next_close\n"
+                # Friday -> Monday: 3 calendar days of the lending fee; 4000 -> 3990: 5-yen ticks on both
+                "2026-12-11,SHORT,検証済み,2026-12-14,0.25,4000,4000,3990\n"
+                # Tuesday -> Wednesday: 1 day
+                "2026-12-08,SHORT,検証済み,2026-12-09,-0.50,2000,2000,2010\n"
+                # no prices: cannot be costed, left out and counted
+                "2026-12-09,SHORT,検証済み,2026-12-10,9.0,,,\n", encoding="utf-8")
+            e = pos.rule_ev(rt, rt / "records" / "2026-12-14", "2026-12-15")
+            c1 = 0.10 + 5 / 4000 * 100 + 5 / 3990 * 100 + pos.ON_RATE_DAY["ON_SHORT"] * 3
+            c2 = 0.10 + 1 / 2000 * 100 + 1 / 2010 * 100 + pos.ON_RATE_DAY["ON_SHORT"] * 1
+            net = [0.25 - c1, -0.50 - c2]
+            self.assertAlmostEqual(e["ev"]["ON_SHORT"], round(sum(net) / 2, 4))
+            self.assertEqual(e["n"]["ON_SHORT"], 2)
+            self.assertEqual(e["on_no_price"]["ON_SHORT"], 1)
+            self.assertEqual(e["win"]["ON_SHORT"], 0.0)          # both lose after the cost (the first one only before it)
+            self.assertNotIn(9.0, e["ev"].values())
+            # the cost is never lighter than the former one day of the fee alone
+            self.assertGreater(pos.overnight_cost_pct("ON_SHORT", 1000, 1000, 1), pos.ON_RATE_DAY["ON_SHORT"] + 0.10)
+            # the coarse (standard) tick table: 3001 yen -> 5 yen
+            self.assertEqual(pos._on_tick(3001), 5)
 
     def test_holidays_2027(self):
         # OWNER 2026-11-10 「すべてなおして」: the rest of 2027 (Cabinet Office list, weekday ones) and the exchange's closures

@@ -871,6 +871,26 @@ def _past(records: Path, today: str) -> list:
 
 RULE_EV_FILE = "capital_rule_ev_v1.json"
 ON_RATE_DAY = {"ON_LONG": LONG_RATE / 365 * 100, "ON_SHORT": SHORT_RATE / 365 * 100}
+# OWNER 2026-12-11 「直すのは、rule_evの持ち越しの数字に手数料・ティック・貸株料を入れることだけ」: the overnight figure is after the
+# strict cost, as the day rules' figure already is: 0.10 % round trip + one tick at the 15:25 reference price and one tick at the
+# next close (TSE standard tick table, the coarser one, so never smaller than the real tick) + interest (long) or the lending fee
+# (short) for the calendar days held (Friday -> Monday = 3). A row without both prices cannot be costed and is left out (counted).
+ON_ROUND_TRIP_PCT = 0.10
+ON_TICK_TABLE = ((3000, 1), (5000, 5), (30000, 10), (50000, 50), (300000, 100), (500000, 500), (3000000, 1000),
+                 (5000000, 5000), (30000000, 10000), (50000000, 50000))
+
+
+def _on_tick(price: float) -> float:
+    for upper, t in ON_TICK_TABLE:
+        if price <= upper:
+            return t
+    return 100000
+
+
+def overnight_cost_pct(rule: str, entry: float, exit_price: float, days: int) -> float:
+    """The strict cost in % of one overnight hold (see ON_ROUND_TRIP_PCT)."""
+    return (ON_ROUND_TRIP_PCT + _on_tick(entry) / entry * 100 + _on_tick(exit_price) / exit_price * 100
+            + ON_RATE_DAY[rule] * max(1, int(days)))
 
 
 DAY_RULE_KEYS = ("R1", "R2", "R4", "R5", "BRAIN")
@@ -880,7 +900,9 @@ def rule_ev(runtime: Path, day_dir: Path, today: str) -> dict:
     """{rule: mean % after cost} from the records before today, fixed in records/<day>/capital_rule_ev_v1.json at the first
     pass of the day (so a figure built after today's close is never used for today). Day rules: rule_shadow_v1.json forward
     ev_pct (cost = the replay's). Overnight: overnight_hold_history.csv 検証済み rows evaluated before today, return_close_pct
-    minus one day of interest, apart for long and short. A rule with no record is None (treated as not positive)."""
+    minus the strict overnight cost (overnight_cost_pct: round trip, a tick in and out, interest / lending fee for the calendar
+    days held), apart for long and short; rows without both prices are left out and counted in on_no_price. A rule with no
+    record is None (treated as not positive)."""
     f = day_dir / RULE_EV_FILE
     try:
         got = json.loads(f.read_text(encoding="utf-8"))
@@ -923,16 +945,31 @@ def rule_ev(runtime: Path, day_dir: Path, today: str) -> dict:
             out["day_rules_from"] = d.name
             break
     acc = {"ON_LONG": [], "ON_SHORT": []}
+    no_price = {"ON_LONG": 0, "ON_SHORT": 0}
     for r in _rows(Path(runtime) / HISTORY_FILE):
         if r.get("status") != "検証済み" or not str(r.get("evaluation_date") or "") or str(r.get("evaluation_date")) >= today:
             continue
+        k = "ON_LONG" if r.get("side") == "LONG" else "ON_SHORT"
         try:
-            acc["ON_LONG" if r.get("side") == "LONG" else "ON_SHORT"].append(float(r.get("return_close_pct")))
+            ret = float(r.get("return_close_pct"))
         except (TypeError, ValueError):
             continue
+        try:
+            entry = float(r.get("entry_close_price") or r.get("reference_price_1525"))
+            exit_price = float(r.get("next_close"))
+        except (TypeError, ValueError):
+            no_price[k] += 1
+            continue
+        if not (math.isfinite(ret) and math.isfinite(entry) and math.isfinite(exit_price)) or entry <= 0 or exit_price <= 0:
+            no_price[k] += 1
+            continue
+        days = _days_between(str(r.get("decision_date") or ""), str(r.get("evaluation_date")))
+        acc[k].append(ret - overnight_cost_pct(k, entry, exit_price, days))
+    out["on_cost"] = "strict: 0.10% round trip + 1 tick in + 1 tick out + interest/lending fee x calendar days"
+    out["on_no_price"] = no_price
     for k, xs in acc.items():
         if xs:
-            net = [x - ON_RATE_DAY[k] for x in xs]
+            net = xs
             out["ev"][k], out["n"][k] = round(sum(net) / len(net), 4), len(net)
             out["win"][k] = round(sum(1 for x in net if x > 0) / len(net) * 100, 1)
             gain, loss = sum(x for x in net if x > 0), -sum(x for x in net if x < 0)
