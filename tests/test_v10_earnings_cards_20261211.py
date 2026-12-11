@@ -54,7 +54,8 @@ class EarningsCards(unittest.TestCase):
             self.assertIn(label, b)
         self.assertIn('"VWAPより上"', b)
         self.assertIn('"VWAPより下"', b)
-        self.assertIn("記録なし（監視100の外）", b)
+        self.assertIn(':"記録なし";', b)          # audit 60e5277: not only the stocks outside the 監視100 have no record
+        self.assertEqual(b.count("（今日の記録ではありません）"), 2)
         self.assertIn("<th>回数</th><th>平均</th><th>勝率</th><th>上位3日抜き</th>", b)
         self.assertIn('statLine("上（寄りで買った場合）",st.up)+statLine("下（寄りで空売りした場合）",st.down)', b)
         self.assertIn("s.wo_top3_mean_net_pct", b)

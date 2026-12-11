@@ -5635,7 +5635,7 @@ main .card hr{display:none}
     sec.innerHTML='<h3>決算の銘柄カード</h3>'+
       '<div class="ecc-filter">'+btn("week","今週",all.filter(x=>x.date<=wk).length)+btn("watch","監視100",all.filter(x=>x.w).length)+btn("n225","日経225",all.filter(x=>x.n).length)+'</div>'+
       '<p class="ecc-sub">今週＝今日から7日。監視100・日経225は14日先まで。過去4回は決算の翌日（寄り前の発表はその日）の寄りの飛び幅と、寄りから引けの動き。場中か引け後かは前回の時刻からの目安です。表示だけで、売買の合図ではありません。'+
-      (gap.cards.made_at?'過去の記録 '+esc(String(gap.cards.made_at).slice(5,16).replace("-","/"))+'。':'過去の記録はまだありません。')+(gap.cards.trimmed?'（大きすぎるので遠い日を省きました）':'')+'</p>'+
+      (gap.day?'16:00の記録 '+esc(md(gap.day))+(gap.day<d0?'（今日の記録ではありません）':'')+'。':'')+(gap.cards.made_at?'過去の記録 '+esc(String(gap.cards.made_at).slice(5,16).replace("-","/"))+'。':'過去の記録はまだありません。')+(gap.cards.trimmed?'（大きすぎるので遠い日を省きました）':'')+'</p>'+
       (list.length?'<div class="scalp-strip">'+list.slice(0,60).map(x=>earnCard(x,(gap.hist||{})[x.code],(gap.notes||{})[x.code+"|"+x.date])).join("")+'</div>'+(list.length>60?'<p class="ecc-sub">ほか'+(list.length-60)+'銘柄は省きました。</p>':''):'<p class="ecc-sub">該当する決算はありません。</p>');
   }
   function statLine(lbl,s){
@@ -5644,9 +5644,9 @@ main .card hr{display:none}
       esc(pct(s.wo_top3_mean_net_pct)??"—")+(s.wo_top3_n?'（'+esc(s.wo_top3_n)+'回）':'')+'</td><td>'+esc(md(s.from))+'〜'+esc(md(s.to))+'</td></tr>';
   }
   function gapCard(r){
-    const v=r.vwap915==="上"?"VWAPより上":r.vwap915==="下"?"VWAPより下":r.vwap915==="同じ"?"VWAPと同じ":"記録なし（監視100の外）";
+    const v=r.vwap915==="上"?"VWAPより上":r.vwap915==="下"?"VWAPより下":r.vwap915==="同じ"?"VWAPと同じ":"記録なし";
     return window.stockCard({symbol:String(r.code),company:String(r.name||"")+"（"+String(r.code)+"）",direction:"wait",
-      directionLabel:r.side==="上"?"上に飛んだ":"下に飛んだ",freshness:"unknown",freshnessLabel:md(r.reaction_day)+"の寄りから・"+esc(r.day_n)+"日目（"+(r.side==="上"?"寄りで買った場合":"寄りで空売りした場合")+"）",price:null,
+      directionLabel:r.side==="上"?"上に飛んだ":"下に飛んだ",freshness:"unknown",freshnessLabel:md(r.reaction_day)+"の寄りから・"+r.day_n+"日目（"+(r.side==="上"?"寄りで買った場合":"寄りで空売りした場合")+"）",price:null,
       metrics:[{label:"寄りの飛び幅",value:pct(r.gap_pct)},{label:"寄りからの今の動き",value:pct(r.move_pct)},{label:"向きに乗った場合（費用0.1%引き）",value:pct(r.net_pct)},
         {label:"TOPIXとの差",value:pct(r.topix_diff_pct)},{label:"何日目",value:r.day_n==null?null:r.day_n+"日目（5日目まで）"},{label:"9:15時点",value:v}],
       catalyst:"発表 "+String(r.announced||"").slice(5,16).replace("-","/"),sources:[{label:"このPCの16:00の記録（Yahooの日足・MS2の9:15）"}]});
@@ -5661,7 +5661,7 @@ main .card hr{display:none}
     sec.innerHTML='<h3>上と下の記録の成績（5日目まで終わった分・費用0.1%引き）</h3>'+
       '<div class="egc-scroll"><table class="egc-stats" data-keep-table><thead><tr><th></th><th>回数</th><th>平均</th><th>勝率</th><th>上位3日抜き</th><th>期間（反応日）</th></tr></thead><tbody>'+
       statLine("上（寄りで買った場合）",st.up)+statLine("下（寄りで空売りした場合）",st.down)+'</tbody></table></div>'+
-      '<p class="ecc-sub">上位3日抜き＝成績の合計が一番良かった反応日3日を外した平均。記録は2026/10/14の反応日からで、このタブを作った11/16より前の分は、あとからさかのぼって記録した分です。研究の記録で、売買の合図ではありません。</p>'+
+      '<p class="ecc-sub">'+(gap.day?'16:00の記録 '+esc(md(gap.day))+(gap.day<today()?'（今日の記録ではありません）':'')+'。':'')+'9:15時点＝反応日の9:15より前の最後のMS2の値とVWAP（監視100だけ。記録の無い日・銘柄は「記録なし」）。上位3日抜き＝成績の合計が一番良かった反応日3日を外した平均。記録は2026/10/14の反応日からで、このタブを作った11/16より前の分は、あとからさかのぼって記録した分です。研究の記録で、売買の合図ではありません。</p>'+
       '<h3>今並んでいる銘柄（'+rows.length+'件）</h3>'+
       (rows.length?'<div class="scalp-strip">'+rows.map(gapCard).join("")+'</div>':'<p class="ecc-sub">今日の記録で並ぶ銘柄はありません。</p>');
   }
