@@ -110,8 +110,12 @@ class RotationTab(unittest.TestCase):
     def test_reads_one_file_and_fails_closed(self):
         b = _block(ROT)
         self.assertEqual(len(re.findall(r"fetch\(", b)), 1)
-        self.assertIn('fetch("/rotation.json?t="+Date.now(),{cache:"no-store"})', b)
-        self.assertIn('d.schema_version!=="100b-v10-rotation-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false', b)
+        # 2026-12-14: the rotation file is now read with the EV sources through getJson (the same no-store fetch)
+        self.assertIn('["/rotation.json","/bnf_candidates.json","/earnings_gap.json","/brain_pick.json"].map(getJson)', b)
+        self.assertIn('fetch(u+"?t="+Date.now(),{cache:"no-store"})', b)
+        # 2026-12-14: the same three flags, written as rotOk (the EV list still shows when the rotation file is unreadable)
+        self.assertIn('const rotOk=!!d&&d.schema_version==="100b-v10-rotation-v1"&&d.real_submit_allowed===false&&d.trade_instruction===false;', b)
+        self.assertIn("if(!rotOk||!d.market||!(Number(d.stocks_checked)>0)){", b)
         self.assertIn("ローテの記録を読めません", b)
         self.assertIn("古いデータ：", b)
 

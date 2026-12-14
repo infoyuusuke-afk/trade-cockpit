@@ -5724,6 +5724,20 @@ main .card hr{display:none}
 @media (min-width:1500px){#rotation-pane .rot-two{grid-template-columns:1fr 1fr}}
 #rotation-pane .rot-sec{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
 #rotation-pane .rot-box{background:#0d0f12;border:1px solid #22252A;border-radius:8px;padding:8px 10px;overflow-x:auto;min-width:0}
+#rotation-pane .rev-top{background:#0f1a14;border:1px solid #2f6b4f;border-radius:8px;padding:8px 12px;margin:4px 0 8px}
+#rotation-pane .rev-top b.n{font-size:18px}#rotation-pane .rev-top .v{font-size:22px;font-variant-numeric:tabular-nums}
+#rotation-pane .rev-tag{display:inline-block;font-size:11px;padding:1px 6px;border:1px solid #3a3f47;border-radius:9px;color:#c9cdd3;margin-left:4px}
+#rotation-pane .rev-shun{color:#ffd479;border-color:#7a6326}
+#ipo-pane .ipo-wrap{padding:10px 12px;grid-column:1/-1;min-width:0}#ipo-pane h2{margin:4px 0 6px}#ipo-pane h3{margin:12px 0 4px;font-size:15px}
+#ipo-pane .ipo-sub{font-size:12px;color:#9AA0AA;margin:2px 0 6px;line-height:1.5}
+#ipo-pane .ipo-old{color:#ffb86b;font-size:13px;margin:4px 0}
+#ipo-pane .ipo-scroll{overflow-x:auto}
+#ipo-pane table.ipo-t{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%}
+#ipo-pane table.ipo-t th,#ipo-pane table.ipo-t td{padding:4px 8px;border-bottom:1px solid #22252A;text-align:right;white-space:nowrap}
+#ipo-pane table.ipo-t th:first-child,#ipo-pane table.ipo-t td:first-child,#ipo-pane table.ipo-t td.l{text-align:left}
+#ipo-pane table.ipo-t th{color:#9AA0AA;font-weight:400;background:#0b0c0e}
+#ipo-pane .up{color:#7fd17f}#ipo-pane .dn{color:#ff8a8a}#ipo-pane .na{color:#9AA0AA}
+#ipo-pane .ipo-two{display:grid;grid-template-columns:1fr;gap:12px}#ipo-pane .ipo-two>div{min-width:0}
 </style>
 <script>
 // OWNER 2026-12-12 「5【ローテタブと監視100の見直し】…そのうえで「ローテ」タブを作る：①地合＝日経225とTOPIXの25日線乖離、25日線より上の銘柄の割合、
@@ -5752,12 +5766,59 @@ main .card hr{display:none}
         '<td>'+(r.d20&&r.d20.rank<=5?esc(r.top5_days)+'日目':'—')+'</td></tr>').join("")+'</tbody></table></div>';
   }
   function kpi(l,v,s,c){return '<div class="rot-kpi"><div class="l">'+l+'</div><div class="v '+(c||"")+'">'+v+'</div><div class="s">'+s+'</div></div>';}
+  // OWNER 2026-12-14 「ローテタブの期待値はAで。BNF候補の期待値・決算ギャップの前向きの成績・決算の過去4回の寄り→引け平均・メルのrule_evの費用込み
+  // 期待値を銘柄ごとに集め、期待値の高い順に並べて一番上を期待値TOP1にする。手法名・回数・「検証中・目安」を書き、その銘柄の業種が旬の上位5なら印を
+  // 付ける。業種の順位からは期待値を作らない。表示だけ、合図・声・注文カードなし、売買・注文・判定の中身は変えない」.
+  // Every number here is copied from a file the cockpit already shows; nothing is computed from the sector ranks. Display only.
+  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+  async function getJson(u){try{const r=await fetch(u+"?t="+Date.now(),{cache:"no-store"});return r.ok?await r.json():null;}catch(_){return null;}}
+  function evItems(bnf,gap,brain){
+    const out=[],today=new Date(Date.now()+9*36e5).toISOString().slice(0,10),wk=new Date(Date.parse(today+"T00:00:00Z")+6*864e5).toISOString().slice(0,10);
+    if(bnf&&bnf.schema_version==="100b-v10-bnf-candidates-v1"&&bnf.real_submit_allowed===false&&bnf.trade_instruction===false&&Array.isArray(bnf.hits))
+      bnf.hits.filter(x=>x&&typeof x==="object").forEach(x=>{const ev=num(x.ev_pct);if(ev!=null)out.push({code:String(x.code),name:String(x.name||""),ev,n:num(x.ev_n),
+        method:"BNF（25日線−20%以下・"+String(x.ev_key||"")+"）",cost:"費用込み",hold:"BNFの出口まで",src:"BNF候補 "+md(bnf.close_day)});});
+    if(gap&&gap.schema_version==="100b-v10-earnings-gap-v1"&&gap.real_submit_allowed===false&&gap.trade_instruction===false){
+      const st=gap.stats||{};
+      (Array.isArray(gap.rows)?gap.rows:[]).filter(r=>r&&typeof r==="object"&&(r.side==="上"||r.side==="下")).forEach(r=>{const s=r.side==="上"?st.up:st.down;const ev=s?num(s.mean_net_pct):null;
+        if(ev!=null)out.push({code:String(r.code),name:String(r.name||""),ev,n:num(s.n),method:"決算ギャップ・"+(r.side==="上"?"上に飛んで寄りで買い":"下に飛んで寄りで空売り")+"（前向きの記録・上位3日抜き "+(pc(s.wo_top3_mean_net_pct))+"）",
+          cost:"費用0.1%込み",hold:"5日目まで（今"+String(r.day_n??"—")+"日目）",src:"決算ギャップ "+md(gap.day)});});
+      const cards=gap.cards&&Array.isArray(gap.cards.list)?gap.cards.list:[];
+      cards.filter(x=>x&&x.date>=today&&x.date<=wk).forEach(x=>{const info=(gap.hist||{})[x.code];
+        const v=(info&&Array.isArray(info.hist)?info.hist:[]).slice(0,4).map(r=>num(r&&r.oc_pct)).filter(v=>v!=null);
+        if(v.length>=2)out.push({code:String(x.code),name:String(x.name||""),ev:v.reduce((a,b)=>a+b,0)/v.length,n:v.length,
+          method:"決算の翌日 寄り→引け（過去4回までの平均・決算 "+md(x.date)+"）",cost:"費用なし",hold:"1日（寄り→引け）",src:"決算日程"});});
+    }
+    if(brain&&brain.real_submit_allowed===false&&brain.positions){
+      const cap=brain.positions.capital,re=cap&&cap.real_submit_allowed===false?cap.rule_ev:null,seen={};
+      (Array.isArray(brain.positions.rule_positions)?brain.positions.rule_positions:[]).filter(x=>x&&typeof x==="object").forEach(x=>{
+        const k=String(x.rule||""),ev=re&&re.ev?num(re.ev[k]):null,code=String(x.ticker||"").replace(/\.T$/,"");
+        if(ev==null||!code||seen[code+k])return;seen[code+k]=1;
+        out.push({code,name:String(x.name||"").replace(/（[0-9A-Z]{4}）$/,""),ev,n:re.n?num(re.n[k]):null,method:"メル・手法"+k+"（今日のサイン "+String(x.signal_at||"").slice(11,16)+"）",
+          cost:"費用込み",hold:"その日のうち",src:"メルの手法の成績 "+md(re.date)});});
+    }
+    return out.sort((a,b)=>b.ev-a.ev);
+  }
+  function shunOf(code,top5){for(const k of Object.keys(top5||{})){const a=top5[k];if(Array.isArray(a)&&a.indexOf(code)>=0)return k;}return null;}
+  function evHtml(items,top5){
+    const head='<h3>④ 期待値の高い銘柄（今ある記録から集めた目安・検証中）</h3><p class="rot-sub">BNF候補の期待値・決算ギャップの前向きの成績・決算の過去4回までの寄り→引けの平均・メルの手法の成績（費用込み）を、銘柄ごとに高い順に並べました。'+
+      '手法ごとに費用の入れ方と持つ期間が違うので、数字はそのまま比べられません。業種の順位からは期待値を作っていません。「旬」＝その銘柄の業種が20日の上位5業種に入っている印です。表示だけで、売買の合図ではありません。</p>';
+    if(!items.length)return head+'<p class="rot-sub">今、期待値のある銘柄の記録はありません。</p>';
+    const tag=x=>{const s=shunOf(x.code,top5);return '<span class="rev-tag">検証中・目安</span>'+(s?'<span class="rev-tag rev-shun">旬：'+esc(s)+'</span>':'');};
+    const t=items[0];
+    return head+'<div class="rev-top">期待値TOP1　<b class="n">'+esc(t.name)+'（'+esc(t.code)+'）</b>　<span class="v '+cls(t.ev)+'">'+esc(pc(t.ev))+'</span>'+tag(t)+
+      '<div class="rot-sub">'+esc(t.method)+'・'+(t.n==null?"回数不明":esc(t.n)+'回')+'・'+esc(t.cost)+'・'+esc(t.hold)+'（'+esc(t.src)+'）'+(t.ev<=0?'。一番上でも期待値はプラスではありません':'')+'</div></div>'+
+      '<div class="rot-scroll"><table class="rot-t" data-keep-table><thead><tr><th>銘柄</th><th>期待値</th><th>回数</th><th>手法</th><th>費用</th><th>持つ期間</th><th>印</th></tr></thead><tbody>'+
+      items.slice(0,20).map(x=>'<tr><td>'+esc(x.name)+'（'+esc(x.code)+'）</td><td class="'+cls(x.ev)+'">'+esc(pc(x.ev))+'</td><td>'+(x.n==null?'—':esc(x.n)+'回')+'</td><td style="text-align:left;white-space:normal;min-width:260px">'+esc(x.method)+'</td><td>'+esc(x.cost)+'</td><td>'+esc(x.hold)+'</td><td style="text-align:left;white-space:normal;min-width:110px">'+tag(x)+'</td></tr>').join("")+
+      '</tbody></table></div>'+(items.length>20?'<p class="rot-sub">ほか'+(items.length-20)+'件は省きました。</p>':'');
+  }
   async function load(){
     if(!pane)return;
     const box=pane.querySelector(".rot-body");let d=null;
-    try{const r=await fetch("/rotation.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){d=null;}
-    if(!d||d.schema_version!=="100b-v10-rotation-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false||!d.market||!(Number(d.stocks_checked)>0)){
-      box.innerHTML='<p class="rot-sub">ローテの記録を読めません（引け後に作ります）。</p>';return;}
+    const got=await Promise.all(["/rotation.json","/bnf_candidates.json","/earnings_gap.json","/brain_pick.json"].map(getJson));d=got[0];
+    const rotOk=!!d&&d.schema_version==="100b-v10-rotation-v1"&&d.real_submit_allowed===false&&d.trade_instruction===false;
+    const ev=evHtml(evItems(got[1],got[2],got[3]),rotOk&&d.top5_codes&&typeof d.top5_codes==="object"?d.top5_codes:{});
+    if(!rotOk||!d.market||!(Number(d.stocks_checked)>0)){
+      box.innerHTML='<p class="rot-sub">ローテの記録を読めません（引け後に作ります）。旬の印は付けられません。</p>'+ev;return;}
     const m=d.market,old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);
     const g=m.growth_minus_topix||{},s=m.semi_minus_other||{};
     const strong=(Array.isArray(d.strong)?d.strong:[]).filter(x=>x&&typeof x==="object").map(x=>Object.assign({},x,{stocks:Array.isArray(x.stocks)?x.stocks.filter(r=>r&&typeof r==="object"):[]}));
@@ -5776,7 +5837,7 @@ main .card hr{display:none}
       '<div class="rot-sec">'+(strong.length?strong.map(x=>'<div class="rot-box"><b>'+esc(x.sector)+'</b> <span class="rot-sub">業種20日 '+esc(pc(x.sector_r20))+'</span>'+
         (Array.isArray(x.stocks)&&x.stocks.length?'<table class="rot-t" data-keep-table><thead><tr><th>銘柄</th><th>20日</th><th>業種との差</th><th>25日線から</th><th>代金</th></tr></thead><tbody>'+
           x.stocks.map(r=>'<tr><td>'+esc(r.name)+'（'+esc(r.code)+'）</td><td class="'+cls(r.r20)+'">'+esc(pc(r.r20))+'</td><td>'+esc(pt(r.vs_sector))+'</td><td class="'+cls(r.dev25)+'">'+esc(pc(r.dev25))+'</td><td>'+esc(r.turnover_oku)+'億</td></tr>').join("")+
-          '</tbody></table>'+(x.more?'<p class="rot-sub">ほか'+esc(x.more)+'銘柄</p>':''):'<p class="rot-sub">当てはまる銘柄なし</p>')+'</div>').join(""):'<p class="rot-sub">記録なし</p>')+'</div>';
+          '</tbody></table>'+(x.more?'<p class="rot-sub">ほか'+esc(x.more)+'銘柄</p>':''):'<p class="rot-sub">当てはまる銘柄なし</p>')+'</div>').join(""):'<p class="rot-sub">記録なし</p>')+'</div>'+ev;
   }
   function mount(){
     const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;
@@ -5793,6 +5854,73 @@ main .card hr{display:none}
   }
   // after the BNF tab mounts (it is the anchor for the button's place)
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,50));else setTimeout(mount,50);
+})();
+</script>
+<script>
+// OWNER 2026-12-14 「「IPO」タブを上の段（ローテの右）に足して（表示だけ・合図・声・注文カードなし）。①これから上場：上場日・市場・仮条件／公開価格・
+// 吸収金額・主幹事。②上場3か月以内：公開価格→初値→前日終値、上場から何日目、25日線乖離、売買代金、ロックアップ解除の目安。③上場3か月以内で前日に
+// よく動いた銘柄の上位。前日終値の分は「前日」と書く。…自動で読めないものは「未取得」と出す。売買・注文・判定の中身は変えない」
+// /ipo.json is the PC's after-close file (JPX new listings, the JPX outline PDFs, Yahoo daily closes). Display only: no signal, no voice, no order card.
+(()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const num=v=>v==null||v===""||!Number.isFinite(Number(v))?null:Number(v);
+  const yen=v=>num(v)==null?'<span class="na">未取得</span>':esc(Number(v).toLocaleString("ja-JP",{maximumFractionDigits:1}))+"円";
+  const pc=v=>num(v)==null?'<span class="na">—</span>':'<span class="'+(Number(v)>0?"up":Number(v)<0?"dn":"")+'">'+(Number(v)>0?"+":"")+Number(v).toFixed(1)+"%</span>";
+  const md=d=>String(d||"").slice(5,10).replace("-","/");
+  const na=v=>v==null||v===""?'<span class="na">未取得</span>':esc(v);
+  let pane=null;
+  function recentTable(rows,withOffer){
+    rows=Array.isArray(rows)?rows.filter(r=>r&&typeof r==="object"):[];
+    if(!rows.length)return '<p class="ipo-sub">当てはまる銘柄はありません。</p>';
+    return '<div class="ipo-scroll"><table class="ipo-t" data-keep-table><thead><tr><th>銘柄</th><th>上場日</th><th>市場</th>'+(withOffer?'<th>公開価格</th>':'')+'<th>初値</th><th>前日終値</th>'+
+      (withOffer?'<th>公開価格から</th>':'')+'<th>初値から</th><th>前日比</th><th>何日目</th><th>25日線から</th><th>前日の売買代金</th><th>ロックアップ解除の目安</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr><td>'+esc(r.name)+'（'+esc(r.code)+'）</td><td>'+esc(md(r.listed))+'</td><td>'+na(r.market)+'</td>'+(withOffer?'<td>'+yen(r.offer)+(r.offer_note?'<small class="na">（JPXの'+esc(r.offer_note)+'）</small>':'')+'</td>':'')+'<td>'+yen(r.first_open)+'</td><td>'+yen(r.prev_close)+'</td>'+
+        (withOffer?'<td>'+pc(r.vs_offer_pct)+'</td>':'')+'<td>'+pc(r.vs_first_pct)+'</td><td>'+pc(r.d1_pct)+'</td><td>'+(num(r.day_n)==null?'<span class="na">未取得</span>':esc(r.day_n)+'日目')+'</td>'+
+        '<td>'+(num(r.dev25_pct)==null?'<span class="na">25日に足りない</span>':pc(r.dev25_pct))+'</td><td>'+(num(r.turnover_oku)==null?'<span class="na">未取得</span>':esc(r.turnover_oku)+'億円')+'</td><td>'+na(r.lockup)+'</td></tr>').join("")+
+      '</tbody></table></div>';
+  }
+  async function load(){
+    if(!pane)return;
+    const box=pane.querySelector(".ipo-body");let d=null;
+    try{const r=await fetch("/ipo.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){d=null;}
+    if(!d||d.schema_version!=="100b-v10-ipo-v1"||d.real_submit_allowed!==false||d.trade_instruction!==false){
+      box.innerHTML='<p class="ipo-sub">IPOの記録を読めません（引け後に作ります）。0件とは扱いません。</p>';return;}
+    const old=!d.close_day||!(Date.now()-Date.parse(String(d.close_day)+"T15:30:00+09:00")<=4*864e5);
+    const up=(Array.isArray(d.upcoming)?d.upcoming:[]).filter(r=>r&&typeof r==="object");
+    const rec=(Array.isArray(d.recent)?d.recent:[]).filter(r=>r&&typeof r==="object");
+    const tech=(Array.isArray(d.technical)?d.technical:[]).filter(r=>r&&typeof r==="object");
+    const by={};rec.forEach(r=>{by[String(r.code)]=r;});
+    const pick=a=>(Array.isArray(a)?a:[]).map(c=>by[String(c)]).filter(Boolean);
+    const mv=d.movers||{};
+    box.innerHTML=(old?'<p class="ipo-old">古いデータ：'+esc(d.close_day||"日付なし")+'の終値です。</p>':'')+
+      '<p class="ipo-sub">前日：'+esc(md(d.close_day))+'の終値から（場中の値ではありません）・作成 '+esc(String(d.made_at||"").slice(5).replace("-","/"))+'。'+esc(d.note)+'</p>'+
+      '<h3>① これから上場（'+up.length+'件）</h3>'+
+      (up.length?'<div class="ipo-scroll"><table class="ipo-t" data-keep-table><thead><tr><th>銘柄</th><th>上場日</th><th>市場</th><th>仮条件</th><th>公開価格</th><th>吸収金額（計算）</th><th>主幹事</th></tr></thead><tbody>'+
+        up.map(r=>'<tr><td>'+esc(r.name)+'（'+esc(r.code)+'）</td><td>'+esc(md(r.listed))+'</td><td>'+na(r.market)+'</td><td>'+(r.band?esc(r.band)+'円':'<span class="na">未取得</span>')+'</td><td>'+(num(r.offer)==null?'<span class="na">未定</span>':yen(r.offer))+'</td>'+
+          '<td>'+(num(r.absorb_oku)==null?'<span class="na">未取得</span>':esc(r.absorb_oku)+'億円<br><small class="na">'+esc(r.absorb_basis||"")+'×（公募＋売出し＋OA）</small>')+'</td><td class="l">'+na(r.lead)+'</td></tr>').join("")+
+        '</tbody></table></div>':'<p class="ipo-sub">JPXの一覧に、これからの上場はありません。</p>')+
+      '<h3>② 上場3か月以内（前日・'+rec.length+'件）</h3><p class="ipo-sub">初値＝上場した日の寄り値（Yahooの日足）。ロックアップはEDINETの届出書が要るので未取得です。25日線は上場から25日に足りない銘柄は出しません。</p>'+recentTable(rec,true)+
+      '<h3>③ 前日によく動いた銘柄（上場3か月以内）</h3><div class="ipo-two"><div><p class="ipo-sub">前日比の大きい順（上げ下げとも）・5銘柄</p>'+recentTable(pick(mv.by_move),true)+'</div>'+
+        '<div><p class="ipo-sub">前日の売買代金の多い順・5銘柄</p>'+recentTable(pick(mv.by_turnover),true)+'</div></div>'+
+      (tech.length?'<h3>公開価格のない上場（会社の組み替えなど・'+tech.length+'件）</h3>'+recentTable(tech,false):'')+
+      (Array.isArray(d.errors)&&d.errors.length?'<p class="ipo-sub">読めなかった銘柄：'+esc(d.errors.join("・"))+'</p>':'')+
+      '<p class="ipo-sub">表示だけで、売買の合図ではありません。</p>';
+  }
+  function mount(){
+    const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;
+    if(!nav||!main||document.querySelector('.cockpit-tab[data-tab="ipo"]'))return;
+    pane=document.createElement("div");pane.className="tab-pane";pane.id="ipo-pane";pane.dataset.pane="ipo";pane.style.gridColumn="1/-1";
+    pane.innerHTML='<div class="ipo-wrap"><h2>IPO（これから上場・上場3か月以内）</h2><div class="ipo-body"><p class="ipo-sub">読込中...</p></div></div>';
+    main.append(pane);
+    const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="ipo";b.type="button";b.textContent="IPO";
+    const after=nav.querySelector('.cockpit-tab[data-tab="rotation"]')||nav.querySelector('.cockpit-tab[data-tab="bnf"]');
+    if(after)nav.insertBefore(b,after.nextSibling);else nav.insertBefore(b,nav.querySelector(".secondary-tabs"));
+    b.onclick=()=>{document.querySelectorAll(".cockpit-tabs .cockpit-tab[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab-pane").forEach(x=>x.classList.toggle("active",x===pane));try{localStorage.setItem("cockpitTabV5","ipo");}catch(_){}};
+    try{if(localStorage.getItem("cockpitTabV5")==="ipo")b.click();}catch(_){}
+    load();setInterval(load,600000);
+  }
+  // after the rotation tab mounts (it is the anchor for the button's place)
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,80));else setTimeout(mount,80);
 })();
 </script>
 <style>/* OWNER 2026-12-12 BNFタブ */

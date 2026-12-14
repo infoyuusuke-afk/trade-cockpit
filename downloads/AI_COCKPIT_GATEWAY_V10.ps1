@@ -1337,6 +1337,31 @@ function Get-RotationView([string]$RuntimeDir) {
     }
 }
 
+# OWNER 2026-12-14 "IPO tab" (display only, no signal, no voice, no order card): RuntimeDir\ipo_v1.json, written on this PC once a day
+# after the close by the research script ipo_daily.py (JPX new listings + the JPX outline PDFs + Yahoo daily closes; never in the repo,
+# OWNER 2026-12-14 "PC no naka no gamen dake, 1 nichi 1 kai, koukai repo ni irenai"). Served as-is when its flags are safe.
+function Get-IpoView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'ipo_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'IPO_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 524288) {
+            return (& $fail 'IPO_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-ipo-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'IPO_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'IPO_UNREADABLE')
+    }
+}
+
 # OWNER 2026-11-12 "hikego mo gateway ga kyou no saigo no nedan (MS2 no kiroku) wo watasu": after the close the live port carries no
 # rows (fail-closed, unchanged), so a restart after the close lost the day's last prices. This route hands out today's last MS2
 # price of each row from live_ms2.json, only after 15:30 JST, only when the file is from today and the Collector closed today's
@@ -3704,6 +3729,11 @@ try {
             if ($path -eq '/rotation.json') {
                 $rotView = Get-RotationView $RuntimeDir
                 Send-Response $stream $rotView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$rotView.body))
+                continue
+            }
+            if ($path -eq '/ipo.json') {
+                $ipoView = Get-IpoView $RuntimeDir
+                Send-Response $stream $ipoView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$ipoView.body))
                 continue
             }
             if ($path -eq '/last_prices.json') {
