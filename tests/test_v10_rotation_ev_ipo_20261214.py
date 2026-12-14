@@ -28,7 +28,9 @@ class RotationEvList(unittest.TestCase):
     def test_the_four_sources_and_nothing_from_the_sector_ranks(self):
         b = _block(ROT)
         self.assertIn('["/rotation.json","/bnf_candidates.json","/earnings_gap.json","/brain_pick.json"].map(getJson)', b)
-        self.assertIn("const ev=num(x.ev_pct)", b)                                # BNF: the screen's own expected value
+        # BNF: the screen's own expected value; a minus method (ev_minus) shows its raw value, the same rule as the BNF tab (audit 2026-12-14)
+        self.assertIn("const ev=x.ev_minus?num(x.ev_raw_pct):num(x.ev_pct);", b)
+        self.assertIn("const evPlus=x=>x.ev_pct!=null&&!x.ev_minus&&Number(x.ev_pct)>0;", HTML)
         self.assertIn('const s=r.side==="上"?st.up:st.down;const ev=s?num(s.mean_net_pct):null;', b)   # gap: the forward record of that side
         self.assertIn(".slice(0,4).map(r=>num(r&&r.oc_pct))", b)                  # past 4 open->close
         self.assertIn("if(v.length>=2)", b)
@@ -83,7 +85,8 @@ class IpoTab(unittest.TestCase):
         b = _block(IPO)
         for s in ("① これから上場", "② 上場3か月以内（前日", "③ 前日によく動いた銘柄",
                   "<th>仮条件</th><th>公開価格</th><th>吸収金額（計算）</th><th>主幹事</th>",
-                  "<th>初値</th><th>前日終値</th>", "<th>何日目</th><th>25日線から</th><th>前日の売買代金</th><th>ロックアップ解除の目安</th>",
+                  "<th>初値</th><th>前日終値</th>", "<th>何日目</th><th>25日線から（前日）</th><th>前日の売買代金</th><th>ロックアップ解除の目安</th>",
+                  "<th>公開価格から（前日）</th>", "<th>初値から（前日）</th>",
                   "前日比の大きい順", "前日の売買代金の多い順", "公開価格のない上場"):
             self.assertIn(s, b)
         self.assertIn("'の終値から（場中の値ではありません）", b)

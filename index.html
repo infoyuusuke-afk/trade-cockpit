@@ -5775,7 +5775,7 @@ main .card hr{display:none}
   function evItems(bnf,gap,brain){
     const out=[],today=new Date(Date.now()+9*36e5).toISOString().slice(0,10),wk=new Date(Date.parse(today+"T00:00:00Z")+6*864e5).toISOString().slice(0,10);
     if(bnf&&bnf.schema_version==="100b-v10-bnf-candidates-v1"&&bnf.real_submit_allowed===false&&bnf.trade_instruction===false&&Array.isArray(bnf.hits))
-      bnf.hits.filter(x=>x&&typeof x==="object").forEach(x=>{const ev=num(x.ev_pct);if(ev!=null)out.push({code:String(x.code),name:String(x.name||""),ev,n:num(x.ev_n),
+      bnf.hits.filter(x=>x&&typeof x==="object").forEach(x=>{const ev=x.ev_minus?num(x.ev_raw_pct):num(x.ev_pct);/* same rule as the BNF tab: a minus method shows its raw value */if(ev!=null)out.push({code:String(x.code),name:String(x.name||""),ev,n:num(x.ev_n),
         method:"BNF（25日線−20%以下・"+String(x.ev_key||"")+"）",cost:"費用込み",hold:"BNFの出口まで",src:"BNF候補 "+md(bnf.close_day)});});
     if(gap&&gap.schema_version==="100b-v10-earnings-gap-v1"&&gap.real_submit_allowed===false&&gap.trade_instruction===false){
       const st=gap.stats||{};
@@ -5873,7 +5873,7 @@ main .card hr{display:none}
     rows=Array.isArray(rows)?rows.filter(r=>r&&typeof r==="object"):[];
     if(!rows.length)return '<p class="ipo-sub">当てはまる銘柄はありません。</p>';
     return '<div class="ipo-scroll"><table class="ipo-t" data-keep-table><thead><tr><th>銘柄</th><th>上場日</th><th>市場</th>'+(withOffer?'<th>公開価格</th>':'')+'<th>初値</th><th>前日終値</th>'+
-      (withOffer?'<th>公開価格から</th>':'')+'<th>初値から</th><th>前日比</th><th>何日目</th><th>25日線から</th><th>前日の売買代金</th><th>ロックアップ解除の目安</th></tr></thead><tbody>'+
+      (withOffer?'<th>公開価格から（前日）</th>':'')+'<th>初値から（前日）</th><th>前日比</th><th>何日目</th><th>25日線から（前日）</th><th>前日の売買代金</th><th>ロックアップ解除の目安</th></tr></thead><tbody>'+
       rows.map(r=>'<tr><td>'+esc(r.name)+'（'+esc(r.code)+'）</td><td>'+esc(md(r.listed))+'</td><td>'+na(r.market)+'</td>'+(withOffer?'<td>'+yen(r.offer)+(r.offer_note?'<small class="na">（JPXの'+esc(r.offer_note)+'）</small>':'')+'</td>':'')+'<td>'+yen(r.first_open)+'</td><td>'+yen(r.prev_close)+'</td>'+
         (withOffer?'<td>'+pc(r.vs_offer_pct)+'</td>':'')+'<td>'+pc(r.vs_first_pct)+'</td><td>'+pc(r.d1_pct)+'</td><td>'+(num(r.day_n)==null?'<span class="na">未取得</span>':esc(r.day_n)+'日目')+'</td>'+
         '<td>'+(num(r.dev25_pct)==null?'<span class="na">25日に足りない</span>':pc(r.dev25_pct))+'</td><td>'+(num(r.turnover_oku)==null?'<span class="na">未取得</span>':esc(r.turnover_oku)+'億円')+'</td><td>'+na(r.lockup)+'</td></tr>').join("")+
