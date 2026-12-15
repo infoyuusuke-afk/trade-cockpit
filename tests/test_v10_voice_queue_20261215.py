@@ -26,13 +26,13 @@ $ErrorActionPreference = 'Stop'
 $t = $null; $e = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($Collector, [ref]$t, [ref]$e)
 if ($e.Count) { throw 'PARSE_FAILED' }
-foreach ($name in 'Write-GuardVoiceLog','Add-GuardVoiceRow','Convert-ToCockpitSpeechText','Split-CockpitSpeechText','Invoke-SbV2Speak','Complete-VoiceItem',
+foreach ($name in 'Write-GuardVoiceLog','Add-GuardVoiceRow','Convert-ToCockpitSpeechText','Split-CockpitSpeechText','Invoke-SbV2Speak','Complete-VoiceItem','Get-VoiceGuardCount',
                   'Step-VoiceQueue','Test-VoiceBacklog','Wait-VoiceQueue','Close-VoiceQueue','Invoke-SerializedSpeak') {
     $fn = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true))
     if ($fn.Count -ne 1) { throw ('FUNCTION_COUNT ' + $name) }
     . ([scriptblock]::Create($fn[0].Extent.Text.Replace('28583', $Port)))
 }
-foreach ($name in '$VoiceGuardTexts','$script:voiceWaiting','$script:voiceNow','$script:voiceRunspace','$script:lastSpeakItem','$VoiceSendScript') {
+foreach ($name in '$VoiceGuardTexts','$VoiceKeepTexts','$script:voiceWaiting','$script:voiceNow','$script:voiceRunspace','$script:lastSpeakItem','$VoiceSendScript') {
     $as = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq $name }, $true))
     if ($as.Count -eq 0) { throw ('VARIABLE ' + $name) }
     $one = @($as | Where-Object { $_.Parent.Parent -is [Management.Automation.Language.ScriptBlockAst] -and $null -eq $_.Parent.Parent.Parent })[0]
@@ -71,6 +71,10 @@ $script:priceSourceMismatch = $false
 # 4: the background part is broken once: a new one is made; a stuck voice does not hold the queue
 $script:voiceRunspace.Close(); Say '作り直し'; Wait-VoiceQueue 60
 Say '詰まる声'; $script:voiceNow.Until = (Get-Date).AddSeconds(-1); Say '損切り'; Wait-VoiceQueue 60
+# 6: a guard voice comes between two parts of a long voice; the tick-stall voice is kept although the price source stops agreeing
+Say (('い' * 79) + '。' + ('ろ' * 79) + '。' + ('は' * 79) + '。'); Say '損切り'; Wait-VoiceQueue 60
+Say 'ふつうの声その五'; Say '歩み値が5分入っていません。コクピットを起動し直してください。'
+$script:priceSourceMismatch = $true; Wait-VoiceQueue 60; $script:priceSourceMismatch = $false
 # 5: stopping with a voice still waiting leaves its row
 Say 'ふつうの声その四'; Say '損切り'; Write-GuardVoiceLog $Day '損切り' '止めた時' 1; Close-VoiceQueue
 Write-Output ('RESULT=' + ($out | ConvertTo-Json -Compress))
@@ -145,6 +149,7 @@ class VoiceQueue(unittest.TestCase):
         self.assertEqual(Bridge.asked[:12], ["あたため", "ふつうの声その一", "損切り", "口座が読めていません", "ふつうの声その二",
                                              "ことわる声", "損切り", "損切り", "損切り", "ふつうの声その三", "損切り", "作り直し"])
         self.assertEqual(Bridge.asked[12:14], ["詰まる声", "損切り"])
+        self.assertEqual([x[:8] for x in Bridge.asked[14:20]], ["い" * 8, "損切り", "ろ" * 8, "は" * 8, "ふつうの声その五"[:8], "歩み値が5分入っ"])
         self.assertNotIn("消える声", Bridge.asked)
         self.assertNotIn("ふいっちの声", Bridge.asked)
         cells = [r.split(",")[1:5] for r in rows]

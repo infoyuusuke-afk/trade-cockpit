@@ -3128,19 +3128,24 @@ function Add-LoopMark([string]$Name) {
 # the bridge and waits there. Rules:
 #  - one request at a time, as before: the bridge speaks in the order it is asked, so a 案内 voice sent by another program
 #    before ours is still spoken to its end first
-#  - the guard voices ($VoiceGuardTexts) go to the front of the voices waiting HERE (a voice being read is never cut), are
+#  - the guard voices ($VoiceGuardTexts) go to the front of the voices waiting HERE, and between two parts of a long voice of
+#    ours (audit 2026-12-15; a part being read is never cut, the rest is read right after), are
 #    asked again when the reply proves nothing was played, and are never dropped. The same guard text is not stacked while it
 #    is waiting or being read: the one in the queue sounds
 #  - if the background part cannot be started the voice is spoken the old way (the loop waits), never silently lost
 $VoiceGuardTexts = @("損切り", "現物が読めていません", "損切りの見張りが動いていません", "口座が読めていません")
+# kept although the price source stops agreeing while it waits: the loop counts it as said and does not repeat it
+$VoiceKeepTexts = @("歩み値が5分入っていません。コクピットを起動し直してください。")
 $script:voiceWaiting = New-Object System.Collections.Generic.List[object]
 $script:voiceNow = $null
 $script:voiceRunspace = $null
 $script:lastSpeakItem = $null
 $VoiceSendScript = {
-    param([string[]]$chunks, [int]$tries)
+    param([string[]]$chunks, [int]$tries, $flag)
+    $done = 0
     $ProgressPreference = 'SilentlyContinue'
     foreach ($chunk in $chunks) {
+        if ($done -gt 0 -and $flag.GuardWaiting) { return ("PART " + $done) }
         $played = $false
         for ($try = 1; $try -le $tries; $try++) {
             try {
@@ -3156,6 +3161,7 @@ $VoiceSendScript = {
             } catch { break }
         }
         if (-not $played) { return "NG" }
+        $done++
     }
     return "OK"
 }
@@ -3164,6 +3170,12 @@ function Complete-VoiceItem($Item, $Ok) {
     $Item.State = 'DONE'
     if ($null -ne $Item.Row) { Add-GuardVoiceRow $Item.Row $Ok; $Item.Row = $null }
     if ($Ok -eq $false) { Write-Host "[VOICE] V9 SBV2 bridge unavailable - no legacy fallback" -ForegroundColor Red }
+}
+# How many guard voices stand at the front of the waiting voices.
+function Get-VoiceGuardCount {
+    $c = 0
+    while ($c -lt $script:voiceWaiting.Count -and $script:voiceWaiting[$c].Guard) { $c++ }
+    return $c
 }
 # Looks at the voice being read and starts the next one. Never waits and never throws.
 function Step-VoiceQueue {
@@ -3182,14 +3194,20 @@ function Step-VoiceQueue {
                 $res = ""
                 try { $res = [string](@($n.Shell.EndInvoke($n.Handle)) | Select-Object -Last 1) } catch { $res = "" }
                 try { $n.Shell.Dispose() } catch { }
-                Complete-VoiceItem $n.Item ($res -ceq "OK")
+                if ($res -cmatch '^PART (\d+)$') {
+                    # a guard voice came in between two parts: the rest waits right behind the guard voices
+                    $n.Item.Chunks = @($n.Item.Chunks | Select-Object -Skip ([int]$Matches[1]))
+                    $script:voiceWaiting.Insert((Get-VoiceGuardCount), $n.Item)
+                } else {
+                    Complete-VoiceItem $n.Item ($res -ceq "OK")
+                }
             }
         }
         while ($null -eq $script:voiceNow -and $script:voiceWaiting.Count -gt 0) {
             $item = $script:voiceWaiting[0]
             $script:voiceWaiting.RemoveAt(0)
             # as before, nothing but a guard voice already accepted is spoken while the price source does not agree
-            if ($script:priceSourceMismatch -and -not $item.Guard) { Complete-VoiceItem $item $null; continue }
+            if ($script:priceSourceMismatch -and -not $item.Guard -and $item.State -ceq 'WAITING' -and $VoiceKeepTexts -cnotcontains $item.Text) { Complete-VoiceItem $item $null; continue }
             try {
                 if ($null -eq $script:voiceRunspace -or [string]$script:voiceRunspace.RunspaceStateInfo.State -cne 'Opened') {
                     $script:voiceRunspace = [runspacefactory]::CreateRunspace()
@@ -3197,10 +3215,11 @@ function Step-VoiceQueue {
                 }
                 $shell = [powershell]::Create()
                 $shell.Runspace = $script:voiceRunspace
-                [void]$shell.AddScript($VoiceSendScript.ToString()).AddArgument([string[]]$item.Chunks).AddArgument($(if ($item.Guard) { 3 } else { 1 }))
+                $flag = [hashtable]::Synchronized(@{ GuardWaiting = $false })
+                [void]$shell.AddScript($VoiceSendScript.ToString()).AddArgument([string[]]$item.Chunks).AddArgument($(if ($item.Guard) { 3 } else { 1 })).AddArgument($flag)
                 $handle = $shell.BeginInvoke()
                 $item.State = 'READING'
-                $script:voiceNow = @{ Item = $item; Shell = $shell; Handle = $handle; Until = (Get-Date).AddSeconds(30 + 160 * @($item.Chunks).Count) }
+                $script:voiceNow = @{ Item = $item; Shell = $shell; Handle = $handle; Flag = $flag; Until = (Get-Date).AddSeconds(30 + 160 * @($item.Chunks).Count) }
             } catch {
                 $script:voiceRunspace = $null
                 Write-Host ("[VOICE] background voice not started, spoken in the loop: " + $_.Exception.GetType().Name) -ForegroundColor Yellow
@@ -3209,12 +3228,10 @@ function Step-VoiceQueue {
         }
     } catch { }
 }
-# True while a voice other than a guard voice is waiting or being read. The loop used to stand still during a voice, so a
+# True while any voice of ours is waiting or being read. The loop used to stand still during a voice, so a
 # signal was always checked right before it was read out; the signal voices are therefore asked for only when this is false.
 function Test-VoiceBacklog {
-    if ($null -ne $script:voiceNow -and -not $script:voiceNow.Item.Guard) { return $true }
-    foreach ($w in $script:voiceWaiting) { if (-not $w.Guard) { return $true } }
-    return $false
+    return ($null -ne $script:voiceNow -or $script:voiceWaiting.Count -gt 0)
 }
 # Only for the end of the day, when nothing is recorded any more.
 function Wait-VoiceQueue([int]$Seconds) {
@@ -3258,7 +3275,7 @@ function Invoke-SerializedSpeak($speaker, [string]$text) {
     $item.Chunks = @(Split-CockpitSpeechText (Convert-ToCockpitSpeechText $text))
     if ($item.Chunks.Count -eq 0) { return }
     $at = $script:voiceWaiting.Count
-    if ($guard) { $at = 0; while ($at -lt $script:voiceWaiting.Count -and $script:voiceWaiting[$at].Guard) { $at++ } }
+    if ($guard) { $at = Get-VoiceGuardCount; if ($null -ne $script:voiceNow) { $script:voiceNow.Flag.GuardWaiting = $true } }
     $script:voiceWaiting.Insert($at, $item)
     $script:lastSpeakItem = $item
     $script:lastSpeakOk = $true
