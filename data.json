@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16 07:11:17 JST",
+  "updated_at": "2026-12-16 07:51:28 JST",
   "phase": "寄り付き前8:00版",
   "session": "morning",
   "active_buybacks": [],
@@ -4595,7 +4595,7 @@
       "ret5_prev": -3.12,
       "ret20": -5.73,
       "rvol": 0.9,
-      "turnover": 200286839091551,
+      "turnover": 200803152219275,
       "atr14": 528.6,
       "atr_pct": 2.29,
       "ma5": 23480.17,
@@ -4936,7 +4936,7 @@
           "h": 23543.52,
           "l": 23104.2,
           "c": 23106.43,
-          "v": 8668014000
+          "v": 8690359000
         }
       ],
       "data_date": "2026-12-15",
@@ -6073,13 +6073,13 @@
     },
     "ドル円": {
       "ok": true,
-      "price": 161.73,
+      "price": 161.75,
       "open": 161.73,
       "high": 162.14,
       "low": 161.66,
       "prev_close": 161.41,
-      "change_pct": 0.2,
-      "ret5": 0.87,
+      "change_pct": 0.21,
+      "ret5": 0.88,
       "ret5_prev": 0.45,
       "ret20": 1.39,
       "rvol": 0,
@@ -6087,21 +6087,21 @@
       "atr14": 0.8,
       "atr_pct": 0.49,
       "ma5": 161.31,
-      "ma20": 160.16,
+      "ma20": 160.17,
       "ma60": 158.8,
       "from_ma5": 0.27,
-      "from_ma20": 0.98,
+      "from_ma20": 0.99,
       "touch_ma5": true,
-      "to_high20": -0.15,
-      "to_high52": -1.37,
+      "to_high20": -0.14,
+      "to_high52": -1.36,
       "bb_upper": 161.95,
       "bb_lower": 158.38,
-      "bb_width": 2.22,
+      "bb_width": 2.23,
       "bb_width_change": 0.48,
       "bb_percentile": 59.2,
       "bb_expansion_score": 51.3,
-      "day_score": 1.47,
-      "swing_score": 3.65,
+      "day_score": 1.48,
+      "swing_score": 3.66,
       "stable_score": 7.25,
       "momentum_score": 7.45,
       "high_score": 5.0,
@@ -6423,13 +6423,13 @@
           "o": 161.73,
           "h": 162.14,
           "l": 161.66,
-          "c": 161.73,
+          "c": 161.75,
           "v": 0
         }
       ],
       "data_date": "2026-12-15",
       "data_age_days": 1,
-      "chart_last_close": 161.73,
+      "chart_last_close": 161.75,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
@@ -44355,8 +44355,8 @@
   },
   "investor_regime": {
     "model_version": "investor-regime-1.2.0",
-    "generated_at": "2026-12-16T07:10:42+09:00",
-    "decision_at": "2026-12-16T07:10:42+09:00",
+    "generated_at": "2026-12-16T07:50:54+09:00",
+    "decision_at": "2026-12-16T07:50:54+09:00",
     "source": {
       "equity_page": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/index.html",
       "derivative_page": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/index.html",
@@ -51710,13 +51710,13 @@
     }
   ],
   "strong_yen_top5": {
-    "usd_jpy": 161.741,
-    "usd_jpy_change_pct": -0.06,
-    "usd_jpy_ret5": 0.87,
+    "usd_jpy": 161.774,
+    "usd_jpy_change_pct": -0.04,
+    "usd_jpy_ret5": 0.88,
     "fx_source": "世界の株価リアルタイムチャート",
-    "fx_observed_at": "2026-12-16T07:11:00+09:00",
+    "fx_observed_at": "2026-12-16T07:51:00+09:00",
     "statement_study": {
-      "updated_at": "2026-12-16 07:11:12 JST",
+      "updated_at": "2026-12-16 07:51:23 JST",
       "price_source": "Yahoo Finance JPY=X 日足",
       "method": "同日・同方向の発言は1クラスター。実弾介入や重要指標が重なる日は純粋な口先介入統計から除外する。",
       "current": {
@@ -74100,14 +74100,14 @@
   ],
   "morning_snapshot": {
     "date": "2026-12-16",
-    "fixed_at": "2026-12-16 07:11:17 JST",
+    "fixed_at": "2026-12-16 07:51:28 JST",
     "rule": "8:55に気配確認。発動価格以上かつ買い指値上限以内の時だけ100株IFOを手入力。",
     "candidates": []
   },
   "morning_reviews": [],
   "morning_snapshot_fixed": {
     "date": "2026-12-16",
-    "fixed_at": "2026-12-16 07:11:57 JST",
+    "fixed_at": "2026-12-16 07:52:15 JST",
     "rule": "朝の5銘柄と価格を固定。8:55気配が買い指値上限以内なら100株IFOを手入力し、発動価格到達時だけ仮想約定。",
     "candidates": [
       {
@@ -74136,7 +74136,7 @@
         "regime": null,
         "regime_updated_at": null,
         "high_vol": null,
-        "signal_time": "2026-12-16 07:11:57 JST",
+        "signal_time": "2026-12-16 07:52:15 JST",
         "source": "morning_snapshot"
       },
       {
@@ -74165,7 +74165,7 @@
         "regime": null,
         "regime_updated_at": null,
         "high_vol": null,
-        "signal_time": "2026-12-16 07:11:57 JST",
+        "signal_time": "2026-12-16 07:52:15 JST",
         "source": "morning_snapshot"
       },
       {
@@ -74194,7 +74194,7 @@
         "regime": null,
         "regime_updated_at": null,
         "high_vol": null,
-        "signal_time": "2026-12-16 07:11:57 JST",
+        "signal_time": "2026-12-16 07:52:15 JST",
         "source": "morning_snapshot"
       },
       {
@@ -74223,7 +74223,7 @@
         "regime": null,
         "regime_updated_at": null,
         "high_vol": null,
-        "signal_time": "2026-12-16 07:11:57 JST",
+        "signal_time": "2026-12-16 07:52:15 JST",
         "source": "morning_snapshot"
       },
       {
@@ -74252,7 +74252,7 @@
         "regime": null,
         "regime_updated_at": null,
         "high_vol": null,
-        "signal_time": "2026-12-16 07:11:57 JST",
+        "signal_time": "2026-12-16 07:52:15 JST",
         "source": "morning_snapshot"
       }
     ]
