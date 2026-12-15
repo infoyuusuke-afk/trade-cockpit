@@ -110,11 +110,11 @@ class DayRange(unittest.TestCase):
     def test_the_bar(self):
         cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
         js = cut("  const num=", "  const day=") + cut("  function figure(", "  function take(") + cut("  function bar(", "  function mark(") + """
-const s={mid:4,up:2,dn:2,last:"2026-12-14",before:{mid:2,up:2,dn:2}},r={open_price:100,day_high:101,day_low:99,price:100},f=(x,y)=>figure({...r,...x},{...s,...y},"2026-12-15","2026-12-03");
+const s={mid:4,up:2,dn:2,last:"2026-12-14",before:{mid:2,up:2,dn:2}},r={open_price:100,day_high:101,day_low:99,price:100},f=(x,y,b)=>figure({...r,...x},{...s,...y},"2026-12-15","2026-12-03",b);
 const k=v=>v&&[Math.round(v.used),v.tone,v.word,Math.round(v.from),Math.round(v.to),Math.round(v.dot),v.top,v.low];
 console.log(JSON.stringify({usual:k(f()),small:k(f({day_high:100.5,day_low:99.5})),over:k(f({day_high:103,day_low:99})),far:k(f({day_high:103,day_low:97,price:103})),evening:k(f({},{last:"2026-12-15"})),
 old:f({},{last:"2026-11-01"}),noopen:f({open_price:null}),nolow:f({day_low:null}),none:figure(r,undefined,"2026-12-15","2026-12-03"),bad:f({},{mid:0}),
-text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f({day_range_since:"09:00"})),late:bar(f({day_range_since:"13:05"}))}));"""
+text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f({day_range_since:"09:25"},{},"09:00")),late:bar(f({},{},"13:05"))}));"""
         r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
         o = json.loads(r.stdout.decode("utf-8"))
         self.assertEqual(o["usual"], [50, "mid", "", 25, 75, 50, False, False])
@@ -131,6 +131,7 @@ text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f({day_range_since:"0
         self.assertIn("13:05からの値幅（朝の分は入っていません）", o["late"])             # the Collector started in the middle of the day
 
     def test_the_collector_says_since_when(self):
+        self.assertIn("filter(x=>/^\\d\\d:\\d\\d$/.test(x)).sort()[0]", self.W)            # the earliest stock of the day, so a late opening is not a late start
         self.assertEqual(COL.count("$daySince"), 6)
         self.assertIn('$daySince[$ticker]=$now.ToString("HH:mm")', COL)
         self.assertIn("$dayLow=@{}; $daySince=@{};", COL)                         # cleared with the day
