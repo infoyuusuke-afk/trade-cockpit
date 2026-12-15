@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T02:36:03.483107+00:00",
+  "generated_at": "2026-12-15T02:38:15.058667+00:00",
   "mode": "paper",
   "source": "signals + empirical EV calibration",
   "score_is_probability": false,
@@ -20,9 +20,9 @@
       "profit_factor": null,
       "avg_pl_pct": null,
       "max_dd_pct": null,
-      "trigger_summary": "5日線反発／終値が主要移動平均線上／出来高比0.34倍",
+      "trigger_summary": "5日線反発／終値が主要移動平均線上／出来高比0.35倍",
       "source_signal_date": "2026-12-15",
-      "source_updated_at": "2026-12-15 11:34:06 JST",
+      "source_updated_at": "2026-12-15 11:36:42 JST",
       "data_freshness_sec": null,
       "risk_gate": "BLOCK",
       "risk_reason": "STRATEGY_KEY_MISSING",
@@ -49,9 +49,9 @@
       "profit_factor": null,
       "avg_pl_pct": null,
       "max_dd_pct": null,
-      "trigger_summary": "安定押し目／終値が主要移動平均線上／出来高比0.29倍",
+      "trigger_summary": "安定押し目／終値が主要移動平均線上／出来高比0.30倍",
       "source_signal_date": "2026-12-15",
-      "source_updated_at": "2026-12-15 11:34:06 JST",
+      "source_updated_at": "2026-12-15 11:36:42 JST",
       "data_freshness_sec": null,
       "risk_gate": "BLOCK",
       "risk_reason": "STRATEGY_KEY_MISSING",
@@ -80,7 +80,7 @@
       "max_dd_pct": null,
       "trigger_summary": "5日線反発／終値が主要移動平均線上／出来高比0.25倍",
       "source_signal_date": "2026-12-15",
-      "source_updated_at": "2026-12-15 11:34:06 JST",
+      "source_updated_at": "2026-12-15 11:36:42 JST",
       "data_freshness_sec": null,
       "risk_gate": "BLOCK",
       "risk_reason": "STRATEGY_KEY_MISSING",
@@ -88,9 +88,9 @@
       "expires_in_sec": 0,
       "paper_only": true,
       "trigger_price": 1838,
-      "stop_price": 1742,
-      "target1": 1982,
-      "target2": 2078
+      "stop_price": 1743,
+      "target1": 1980,
+      "target2": 2076
     }
   ]
 }
