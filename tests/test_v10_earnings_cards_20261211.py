@@ -86,7 +86,7 @@ class EarningsCards(unittest.TestCase):
         fn = b[b.index("  const SIDE_WORD="):b.index("  const withSide=")]
         head = "\n".join(x for x in b.split("\n") if x.startswith("  const esc=") or x.startswith("  const pct="))
         js = head + """
-let gap={side:{pool:{stocks:300,up:{n:5000,buy:-0.2,sell_n:4000,sell:0.1},down:{n:4000,buy:0.1,sell_n:3000,sell:-0.3}},stocks:{
+let gap={side:{check:{buy:{n:2600,avg:-0.16}},pool:{stocks:300,up:{n:5000,buy:-0.2,sell_n:4000,sell:0.1},down:{n:4000,buy:0.1,sell_n:3000,sell:-0.3}},stocks:{
 A:{n:40,buy:1.2,sell:-1.5,lend:true,v:"buy",ex1:0.8},B:{n:40,buy:-1.2,sell:0.9,lend:true,v:"sell"},C:{n:4,buy:1,sell:-1,lend:false,v:"few"},D:{n:40,buy:-1,sell:0.8,lend:false,v:"noshort"},E:{n:9,v:"<b>"}}}};
 """ + fn + """
 const r={};for(const k of ["A","B","C","D","E","F"])r[k]=sideBar(k);gap=null;r.none=sideBar("A");console.log(JSON.stringify(r));"""
@@ -95,6 +95,8 @@ const r={};for(const k of ["A","B","C","D","E","F"])r[k]=sideBar(k);gap=null;r.n
         self.assertIn('ecc-side-buy"><b>買い有利</b>', out["A"])
         self.assertIn("一番よい1回を除くと +0.80%", out["A"])
         self.assertIn("上に窓の時：買い <i>-0.20%</i>（5,000回）", out["A"])
+        self.assertIn("「買い有利」のとおりに入った過去の平均：-0.16%（2,600回・全銘柄）", out["A"])   # the check of the label itself
+        self.assertNotIn("のとおりに入った", out["C"])
         self.assertIn('ecc-side-sell"><b>空売り有利</b>', out["B"])
         self.assertIn('ecc-side-few"><b>回数不足・目安</b>', out["C"])
         self.assertIn("<i>不可</i>", out["C"])

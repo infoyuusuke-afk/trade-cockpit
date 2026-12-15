@@ -5615,7 +5615,7 @@ main .card hr{display:none}
 #eg-cards .egc-scroll{overflow-x:auto}
 .ecc-side{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0 0 10px;padding:7px 10px;border-radius:8px;border-left:5px solid #6b7078;background:#1a1c20;font-size:13px}
 .ecc-side b{font-size:17px}.ecc-side i{font-style:normal;font-weight:700}.ecc-side small{width:100%;font-size:11px;color:#9AA0AA}
-.ecc-pool{width:100%;display:flex;flex-direction:column;gap:1px;margin-top:4px;padding-top:4px;border-top:1px solid #303033;font-size:12px;color:#c8ccd2}
+.ecc-side small.ecc-ck{color:#ffd166}.ecc-pool{width:100%;display:flex;flex-direction:column;gap:1px;margin-top:4px;padding-top:4px;border-top:1px solid #303033;font-size:12px;color:#c8ccd2}
 .ecc-side-buy{border-color:#58d9b4;background:#10281f}.ecc-side-buy b{color:#58d9b4}.ecc-side-sell{border-color:#f0616c;background:#2d1518}.ecc-side-sell b{color:#f0616c}
 .evtop-strip{display:grid;grid-template-columns:minmax(260px,480px);gap:10px;background:#050506;padding:10px;margin:0 0 6px}
 .evtop-head{font-weight:700;margin:8px 0 2px}
@@ -5654,9 +5654,10 @@ main .card hr{display:none}
     if(!w)return '<div class="ecc-side ecc-side-few"><b>記録なし</b><small>買いと空売りの平均の材料がありません（過去の決算の記録がないか、まだ計算していません）</small></div>';
     const n=Number(a.n)||0,one=v=>esc(pct(v)??"—"),short=a.lend===true?'<i>'+one(a.sell)+'</i>（'+esc(n)+'回）':a.lend===false?'<i>不可</i>（貸借銘柄ではない）':'<i>不明</i>（信用区分を読めない）';
     const pl=(t,g)=>g?'<span>'+t+'：買い <i>'+one(g.buy)+'</i>（'+esc(Number(g.n).toLocaleString())+'回） 空売り <i>'+one(g.sell)+'</i>（'+esc(Number(g.sell_n).toLocaleString())+'回）</span>':"";
-    const pool=all.pool&&typeof all.pool==="object"?all.pool:{},side=a.v==="buy"||a.v==="sell";
+    const pool=all.pool&&typeof all.pool==="object"?all.pool:{},side=a.v==="buy"||a.v==="sell",ck=side&&all.check&&typeof all.check==="object"?all.check[a.v]:null;
     return '<div class="ecc-side ecc-side-'+w[1]+'"><b>'+w[0]+'</b><span>買い <i>'+one(a.buy)+'</i>（'+esc(n)+'回）</span><span>空売り '+short+'</span>'+
-      '<small>決算の翌日の寄りで入って引けで出た時の1回平均（決算をまたぐ話ではありません）。費用込み・目安'+(side&&a.ex1!==undefined?'・一番よい1回を除くと '+one(a.ex1):'')+'</small>'+
+      '<small>決算の翌日の寄りで入って引けで出た時の1回平均（決算をまたぐ話ではありません）。費用 '+esc(Number.isFinite(Number(a.cost))&&a.cost!==null?Number(a.cost).toFixed(2)+"%":"—")+' を引いた後・目安'+(side&&a.ex1!==undefined?'・一番よい1回を除くと '+one(a.ex1):'')+'</small>'+
+      (ck?'<small class="ecc-ck">「'+w[0]+'」のとおりに入った過去の平均：'+one(ck.avg)+'（'+esc(Number(ck.n).toLocaleString())+'回・全銘柄）</small>':'')+
       (pool.up||pool.down?'<div class="ecc-pool"><small>全銘柄まとめ（'+esc(pool.stocks)+'銘柄）</small>'+pl("上に窓の時",pool.up)+pl("下に窓の時",pool.down)+'</div>':'')+'</div>';
   }
   const withSide=(card,code)=>card.replace(/(<article[^>]*>)/,m=>m+sideBar(String(code)));
@@ -6845,43 +6846,62 @@ document.addEventListener("DOMContentLoaded",()=>{
 })();
 </script>
 <script>
-// OWNER 2026-12-15 「監視100の銘柄ごとに1日の値幅の統計を取って…今日の値幅がふだんの何%か（値幅の消化率）…画面は銘柄カードに消化率の数字だけを足し、声で知らせるのは合格してから」:
-// one number on the cards of the watched stocks: (today's high - low so far) / open / the middle of the 20 sessions before today (/day_range.json, the PC's figures).
-// OWNER 「消化率の数字と「着いても約7割はさらに伸びた」の注意だけ」: past 60 sessions, near the high / low at 100%: 65% / 71% went on by more than 0.5%.
-// The check on the past did not pass, so it is only a number: no voice, no signal, no order card, and nothing else reads it.
+// OWNER 2026-12-15 「値幅の目安は、銘柄カードに横の棒で出して。両はしは寄りからのふだんの下限と上限（過去20日）、塗りは今日の安値から高値、●は今の値段、上に「値幅 ○%（ふだん○%）」。
+// 色は50%未満灰色、50〜100%ふつう、100〜120%黄色「ふだん超え」、120%超は橙色「特別な日」。上限・下限に着いたら「上限に着いた（6〜7割はさらに伸びた）」と書く。…声と注文は付けない」.
+// The figures of the 20 sessions before today come from the PC (/day_range.json). Past 60 sessions of the watched stocks: after the upper / lower line 67% / 72%
+// went on by more than 0.5%. Entering against the move did not pass, so this is only a guide: no voice, no signal, no order card, and nothing else reads it.
 (()=>{
   const num=v=>{const x=Number(v);return v===null||v===undefined||v===""||!Number.isFinite(x)?null:x;};
   const day=ago=>new Date(Date.now()+9*3600e3-ago*864e5).toISOString().slice(0,10);
-  let feed=null,used=new Map(),at=0;
+  let feed=null,live=new Map(),at=0;
   async function load(){let v=null;try{const r=await fetch("/day_range.json?t="+Date.now(),{cache:"no-store"});v=r.ok?await r.json():null;}catch(_){}
     feed=v&&v.schema_version==="100b-v10-day-range-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.stocks&&typeof v.stocks==="object"?v:null;}
-  function usedPct(r,s,today,oldest){
+  // used = today's width against the usual one (%), the rest are places on the bar (0 = the usual low, 100 = the usual high)
+  function figure(r,s,today,oldest){
     if(!s||!(String(s.last)>=oldest))return null;
-    const mid=num(s.last===today?s.prev:s.mid),o=num(r.open_price),h=num(r.day_high),l=num(r.day_low);   // after the close the PC's middle already holds today: the one before it is used
-    return mid>0&&o>0&&h>0&&l>0&&h>=l?(Math.max(h,o)-Math.min(l,o))/o*100/mid*100:null;
+    const u=s.last===today?s.before:s;                                   // after the close the PC's middle already holds today: the one before it is used
+    if(!u||typeof u!=="object")return null;
+    const mid=num(u.mid),up=num(u.up),dn=num(u.dn),o=num(r.open_price),h0=num(r.day_high),l0=num(r.day_low),p=num(r.price);
+    if(!(mid>0&&up>=0&&dn>=0&&up+dn>0&&o>0&&h0>0&&l0>0&&p>0))return null;
+    const h=Math.max(h0,o,p),l=Math.min(l0,o,p),top=o*(1+up/100),low=o*(1-dn/100),place=v=>Math.min(100,Math.max(0,(v-low)/(top-low)*100)),now=(h-l)/o*100,used=now/mid*100;
+    return {used,now,mid,from:place(l),to:place(h),dot:place(p),top:h>=top,low:l<=low,
+      tone:used<50?"lo":used<100?"mid":used<=120?"over":"far",word:used<100?"":used<=120?"ふだん超え":"特別な日"};
   }
   function take(d){
-    used=new Map();at=Date.now();
+    live=new Map();at=Date.now();
     if(feed&&window.cockpitMs2ScreenReady?.(d)===true)(Array.isArray(d.all_targets)?d.all_targets:[]).forEach(r=>{
       if(window.cockpitMs2RowReady?.(r)!==true)return;
-      const c=String(r.ticker||"").replace(/\.T$/,""),v=usedPct(r,feed.stocks[c],day(0),day(12));if(v!==null)used.set(c,Math.round(v));});
+      const c=String(r.ticker||"").replace(/\.T$/,""),v=figure(r,feed.stocks[c],day(0),day(12));if(v)live.set(c,v);});
     mark();
   }
   const codeOf=card=>{const t=card.dataset.symbol||card.querySelector(".cc-symbol")?.textContent||"",m=/([0-9][0-9A-Z]{3})\s*$/.exec(t)||/[（(]([0-9][0-9A-Z]{3})[）)]/.exec(card.querySelector(".cc-company")?.textContent||"");return m?m[1]:"";};
+  // numbers and fixed words only
+  function bar(v){
+    const n=x=>x.toFixed(1),hit=(v.top?["上限に着いた"]:[]).concat(v.low?["下限に着いた"]:[]);
+    return '<div class="dr-top"><span>値幅 <b>'+n(v.now)+'%</b>（ふだん'+n(v.mid)+'%）</span>'+(v.word?'<b class="dr-word">'+v.word+'</b>':'')+'</div>'+
+      '<div class="dr-line"><i class="dr-fill" style="left:'+n(v.from)+'%;width:'+n(Math.max(1,v.to-v.from))+'%"></i><i class="dr-dot" style="left:'+n(v.dot)+'%"></i></div>'+
+      '<div class="dr-ends"><span>ふだんの下限</span><span>ふだんの上限</span></div>'+(hit.length?'<div class="dr-hit">'+hit.join("・")+'（6〜7割はさらに伸びた）</div>':'');
+  }
   function mark(){
     const on=Date.now()-at<60000;
     document.querySelectorAll("article.cc-card").forEach(card=>{
-      const v=on?used.get(codeOf(card)):undefined,head=card.querySelector(".cc-head");let el=card.querySelector(".cc-used");
-      if(v===undefined||!head){if(el)el.remove();return;}
-      if(!el){el=document.createElement("div");el.className="cc-used";head.after(el);}
-      const t="値幅の消化率 "+v+"%（100%に着いても約7割はさらに伸びた）";if(el.textContent!==t)el.textContent=t;
+      const v=on?live.get(codeOf(card)):undefined,head=card.querySelector(".cc-head");let el=card.querySelector(".dr-bar");
+      if(!v||!head){if(el)el.remove();return;}
+      if(!el){el=document.createElement("div");head.after(el);}
+      const html=bar(v);if(el.__html!==html){el.className="dr-bar dr-"+v.tone;el.innerHTML=html;el.__html=html;}
     });
   }
-  const css=document.createElement("style");css.textContent=".cc-used{margin:2px 0 6px;font-size:12px;color:#c8ccd2;font-variant-numeric:tabular-nums}";document.head.appendChild(css);
+  const css=document.createElement("style");
+  css.textContent='.dr-bar{--c:#c8ccd2;margin:4px 0 8px;font-size:12px;color:#c8ccd2;font-variant-numeric:tabular-nums}.dr-lo{--c:#6b7078}.dr-over{--c:#ffd166}.dr-far{--c:#ff9f43}'+
+    '.dr-top{display:flex;flex-wrap:wrap;gap:2px 10px}.dr-top b{font-weight:700}.dr-word,.dr-hit{color:var(--c)}'+
+    '.dr-line{position:relative;height:8px;margin:6px 6px 4px;border-radius:4px;background:#24262b}.dr-fill{position:absolute;top:0;height:8px;max-width:100%;border-radius:4px;background:var(--c);opacity:.75}'+
+    '.dr-dot{position:absolute;top:-2px;width:12px;height:12px;margin-left:-6px;box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #0b0c0e}'+
+    '.dr-ends{display:flex;justify-content:space-between;font-size:11px;color:#9aa0a6}';
+  document.head.appendChild(css);
   document.addEventListener("ms2RssUpdate",e=>{try{take(e.detail||{});}catch(_){}});
-  // a card drawn again gets its number back before it is painted
+  // a card drawn again gets its bar back before it is painted
   const start=()=>{setTimeout(load,1500);setInterval(load,300000);setInterval(mark,10000);
-    new MutationObserver(ms=>{if(used.size&&ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches("article.cc-card")||n.querySelector("article.cc-card")))))mark();}).observe(document.body,{childList:true,subtree:true});};
+    new MutationObserver(ms=>{if(live.size&&ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches("article.cc-card")||n.querySelector("article.cc-card")))))mark();}).observe(document.body,{childList:true,subtree:true});};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
 </script>

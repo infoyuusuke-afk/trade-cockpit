@@ -91,32 +91,42 @@ class HeatmapTab(unittest.TestCase):
 
 
 class DayRange(unittest.TestCase):
-    W = part(HTML, "OWNER 2026-12-15 「監視100の銘柄ごとに1日の値幅の統計を取って", "</script>")
+    W = part(HTML, "OWNER 2026-12-15 「値幅の目安は、銘柄カードに横の棒で出して", "</script>")
 
-    def test_only_a_number_on_the_card(self):
+    def test_a_guide_only(self):
         for bad in NO_ACTION:
             self.assertNotIn(bad, self.W)
         self.assertEqual(re.findall(r'fetch\("([^"?]+)', self.W), ["/day_range.json"])
         self.assertIn("v.real_submit_allowed===false&&v.trade_instruction===false", self.W)
-        self.assertIn('const t="値幅の消化率 "+v+"%（100%に着いても約7割はさらに伸びた）"', self.W)
-        self.assertIn("el.textContent=t", self.W)                       # text only, never HTML
-        self.assertNotIn("innerHTML", self.W)
-        for word in ("天井", "底", "買い", "空売り"):
+        for word in ("天井", "底"):                                      # OWNER: 天井・底とは書かない
             self.assertNotIn(word, self.W)
 
     def test_live_rows_only(self):
         self.assertIn("window.cockpitMs2ScreenReady?.(d)===true", self.W)
         self.assertIn("if(window.cockpitMs2RowReady?.(r)!==true)return;", self.W)
-        self.assertIn("const on=Date.now()-at<60000;", self.W)          # a stopped feed takes the numbers away
+        self.assertIn("const on=Date.now()-at<60000;", self.W)          # a stopped feed takes the bars away
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
-    def test_the_figure(self):
-        fn = self.W[self.W.index("  const num="):self.W.index("  const day=")] + self.W[self.W.index("  function usedPct("):self.W.index("  function take(")]
-        js = fn + """const s={mid:4,prev:2,last:"2026-12-14"},r={open_price:100,day_high:103,day_low:99},f=(r,s)=>usedPct(r,s,"2026-12-15","2026-12-03");
-const x=v=>v===null?null:Math.round(v*1e6)/1e6;
-console.log(JSON.stringify([x(f(r,s)),x(f(r,{...s,last:"2026-12-15"})),f(r,{...s,last:"2026-11-01"}),f({...r,open_price:null},s),f({...r,day_high:null},s),f(r,undefined),f(r,{...s,mid:0}),x(f({open_price:100,day_high:102,day_low:101},s))]));"""
+    def test_the_bar(self):
+        cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
+        js = cut("  const num=", "  const day=") + cut("  function figure(", "  function take(") + cut("  function bar(", "  function mark(") + """
+const s={mid:4,up:2,dn:2,last:"2026-12-14",before:{mid:2,up:2,dn:2}},r={open_price:100,day_high:101,day_low:99,price:100},f=(x,y)=>figure({...r,...x},{...s,...y},"2026-12-15","2026-12-03");
+const k=v=>v&&[Math.round(v.used),v.tone,v.word,Math.round(v.from),Math.round(v.to),Math.round(v.dot),v.top,v.low];
+console.log(JSON.stringify({usual:k(f()),small:k(f({day_high:100.5,day_low:99.5})),over:k(f({day_high:103,day_low:99})),far:k(f({day_high:103,day_low:97,price:103})),evening:k(f({},{last:"2026-12-15"})),
+old:f({},{last:"2026-11-01"}),noopen:f({open_price:null}),nolow:f({day_low:null}),none:figure(r,undefined,"2026-12-15","2026-12-03"),bad:f({},{mid:0}),
+text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f())}));"""
         r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
-        self.assertEqual(json.loads(r.stdout.decode("utf-8")), [100, 200, None, None, None, None, None, 50])
+        o = json.loads(r.stdout.decode("utf-8"))
+        self.assertEqual(o["usual"], [50, "mid", "", 25, 75, 50, False, False])
+        self.assertEqual(o["small"][:3], [25, "lo", ""])
+        self.assertEqual(o["over"], [100, "over", "ふだん超え", 25, 100, 50, True, False])
+        self.assertEqual(o["far"], [150, "far", "特別な日", 0, 100, 100, True, True])      # past the ends the bar stays inside
+        self.assertEqual(o["evening"][0], 100)                                          # after the close: the middle before today
+        for k in ("old", "noopen", "nolow", "none", "bad"):
+            self.assertIsNone(o[k])
+        self.assertIn("値幅 <b>6.0%</b>（ふだん4.0%）", o["text"])
+        self.assertIn("上限に着いた・下限に着いた（6〜7割はさらに伸びた）", o["text"])
+        self.assertNotIn("着いた", o["plain"])
 
 
 class GatewayRoutes(unittest.TestCase):
