@@ -2493,13 +2493,58 @@ if ($null -eq $scalp8StartConfig) {
 # one extra hidden sheet THEME_OUT in the SAME workbook for the theme stocks outside the 100 (at most 120; 5 RssMarket items each),
 # written to RuntimeDir\theme_outside_v1.json for the heatmap tab. Display only: nothing here feeds a signal, gate, freshness, Brain,
 # voice or order, and the sheet of the 100 is not touched.
-# It runs only in the wait at the end of the loop (all decisions and voices of the loop are done), with short Excel waits: 10 rows of
-# formulas a pass from 08:50, then one range read every 15 s. 5 failures, or a loop that became slow (the middle of the last 20 busy
-# times over 8 s), clear the formulas and stop it until the Collector restarts; the screen then shows the delayed prices.
+# It runs only in the wait at the end of the loop (all decisions and voices of the loop are done), with short Excel waits.
+# OWNER 2026-12-15 「安全装置を、始める前の1周の速さを基準にして、1.5倍以上遅くなったら止める…読み取り1回の時間も測って1.5秒を2回続けて超えたら止める」
+# (audit of f575ad8, B1): first the middle of 20 busy times WITHOUT the extra formulas is kept as the baseline, then the formulas go in (10 rows a
+# pass), then one range read every 15 s. It clears its formulas and stays off until the Collector restarts when
+#   - the middle of the last 20 busy times is 1.5 times the baseline or more,
+#   - two Excel steps in a row took over 1.5 s, or one took over 3 s, or
+#   - 5 steps failed.
+# The baseline is taken from 09:10 (12:35 after lunch): the loop is slower in the session than before the open on every day, so a baseline from
+# 08:50 would stop it on an ordinary morning. The time of each Excel step is kept in collector_timing.csv (theme_out=ms), the events in
+# records/<day>/theme_outside_guard.csv. The screen shows the delayed prices whenever this is off.
 # Local switch: theme_outside_config.json next to this script, {"schema":"100b-theme-outside-config-v1","enabled":true}. Missing -> OFF.
 $script:themeOut = @{ State = 'WAIT'; Sheet = $null; Codes = @(); Next = 0; Fails = 0; RetryAt = [datetime]::MinValue; ReadAt = [datetime]::MinValue
-    RecordAt = [datetime]::MinValue; Busy = (New-Object System.Collections.Generic.List[double]); Reason = '' }
+    RecordAt = [datetime]::MinValue; Busy = (New-Object System.Collections.Generic.List[double]); Reason = ''
+    Baseline = 0.0; SlowSteps = 0; Touched = $false; StepMs = $null; Named = $false; Dirty = $false; Looked = $false; Day = ''; NotToday = @{} }
 $themeOutMax = 120
+$themeOutLoops = 20
+$themeOutSlowRatio = 1.5
+$themeOutStepMs = 1500
+$themeOutStepHardMs = 3000
+function Get-ThemeOutMedian($Values) {
+    $v = @($Values | Sort-Object)
+    if ($v.Count -lt 1) { return 0.0 }
+    $h = [int][Math]::Floor($v.Count / 2)
+    if ($v.Count % 2 -eq 1) { return [double]$v[$h] }
+    return ([double]$v[$h - 1] + [double]$v[$h]) / 2
+}
+function Test-ThemeOutBaselineTime([string]$Hm) {
+    return (($Hm -ge "09:10" -and $Hm -lt "11:29") -or ($Hm -ge "12:35" -and $Hm -lt "15:20"))
+}
+function Get-ThemeOutSlowReason($O) {
+    # the two speed guards; '' while both are fine
+    if ([double]$O.StepMs -gt $themeOutStepHardMs) { return ("STEP_SLOW " + [string][int]$O.StepMs + "ms") }
+    if ($O.SlowSteps -ge 2) { return ("STEP_SLOW_TWICE " + [string][int]$O.StepMs + "ms") }
+    if ($O.Baseline -gt 0 -and $O.Busy.Count -ge $themeOutLoops) {
+        $m = Get-ThemeOutMedian $O.Busy
+        if ($m -ge $O.Baseline * $themeOutSlowRatio) { return ("COLLECTOR_SLOW " + [string][int]$m + "ms baseline " + [string][int]$O.Baseline + "ms") }
+    }
+    return ''
+}
+function Add-ThemeOutStepTime($O, [double]$Ms) {
+    # only a step that touched Excel counts; a pass with nothing to do does not break the row
+    $O.StepMs = $Ms
+    if ($Ms -gt $themeOutStepMs) { $O.SlowSteps++ } else { $O.SlowSteps = 0 }
+}
+function Write-ThemeOutEvent([string]$DayDir, [datetime]$Now, [string]$Name) {
+    try {
+        $csv = Join-Path $DayDir "theme_outside_guard.csv"
+        Ensure-Csv $csv "captured_at,event,baseline_ms,recent_median_ms,step_ms,codes,reason"
+        $o = $script:themeOut
+        Add-RecordLines $csv @((@($Now.ToString("yyyy-MM-dd HH:mm:ss"), $Name, [string][int]$o.Baseline, [string][int](Get-ThemeOutMedian $o.Busy), $(if ($null -eq $o.StepMs) { "" } else { [string][int]$o.StepMs }), [string]@($o.Codes).Count, [string]$o.Reason) -join ","))
+    } catch { }
+}
 $themeOutItems = @("現在値", "現在値詳細時刻", "前日終値", "出来高", "出来高加重平均")
 function Test-ThemeOutEnabled([string]$Dir) {
     try {
@@ -2525,10 +2570,21 @@ function New-ThemeOutFormulas([string[]]$Codes) {
     }
     return , $cells
 }
-function ConvertTo-ThemeOutQuotes($Data, [string[]]$Codes) {
+function ConvertTo-ThemeOutQuotes($Data, [string[]]$Codes, [datetime]$At) {
+    # A quote without a date can be yesterday's (before the open, an issue without a trade, a holiday): its own time must be 09:00 or later and not
+    # after now, and a time once seen as "after now" stays refused until it changes.
+    $refused = $script:themeOut.NotToday
     # Value2 is 1-based; an Excel error comes as a negative integer and a waiting cell as text: only a price above 0 in its own row counts
     $quotes = [ordered]@{}
-    for ($i = 0; $i -lt $Codes.Count; $i++) {
+    if ($null -eq $Data) { throw "THEME_OUT_EMPTY_READ" }
+    if (-not ($Data -is [array]) -or $Data.Rank -ne 2) {
+        # one row can come back as a flat list: put it into the same 1-based block
+        $flat = @($Data)
+        $block = [Array]::CreateInstance([object], [int[]]@(1, 6), [int[]]@(1, 1))
+        for ($k = 0; $k -lt 6 -and $k -lt $flat.Count; $k++) { $block.SetValue($flat[$k], 1, ($k + 1)) }
+        $Data = $block
+    }
+    for ($i = 0; $i -lt $Codes.Count -and $i -lt $Data.GetLength(0); $i++) {
         if ([string]$Data[($i + 1), 1] -cne ($Codes[$i] + ".T")) { continue }
         $n = @($null, $null, $null, $null)
         $cols = @(2, 4, 5, 6)
@@ -2539,66 +2595,140 @@ function ConvertTo-ThemeOutQuotes($Data, [string[]]$Codes) {
             if ([double]::TryParse($cellText, [ref]$x) -and $x -gt 0) { $n[$k] = $x }
         }
         if ($null -eq $n[0]) { continue }
-        $quotes[$Codes[$i]] = [ordered]@{ price = $n[0]; prev = $n[1]; volume = $n[2]; vwap = $n[3]; time = ([string]$Data[($i + 1), 3]) }
+        $clock = Get-TimeText $Data[($i + 1), 3]
+        if ($clock -lt "09:00:00" -or -not (Test-QuoteFromToday $clock $At.TimeOfDay)) { $refused[$Codes[$i]] = $clock; continue }
+        if ($refused.ContainsKey($Codes[$i])) {
+            if ($refused[$Codes[$i]] -ceq $clock) { continue }
+            $refused.Remove($Codes[$i])
+        }
+        $quotes[$Codes[$i]] = [ordered]@{ price = $n[0]; prev = $n[1]; volume = $n[2]; vwap = $n[3]; time = $clock }
     }
     return $quotes
 }
 function Write-ThemeOutFile([string]$Dir, [datetime]$Now, [string]$State, $Quotes) {
     $text = ([ordered]@{ schema_version = "100b-v10-theme-outside-v1"; real_submit_allowed = $false; trade_instruction = $false; day = $Now.ToString("yyyy-MM-dd");
-        read_at = $Now.ToString("yyyy-MM-ddTHH:mm:ss+09:00"); state = $State; reason = [string]$script:themeOut.Reason; quotes = $Quotes }) | ConvertTo-Json -Compress -Depth 4
+        read_at = $Now.ToString("yyyy-MM-ddTHH:mm:ss+09:00"); state = $State; reason = [string]$script:themeOut.Reason;
+        baseline_ms = [int]$script:themeOut.Baseline; step_ms = $(if ($null -eq $script:themeOut.StepMs) { $null } else { [int]$script:themeOut.StepMs }); quotes = $Quotes }) | ConvertTo-Json -Compress -Depth 4
     Write-AtomicUtf8 (Join-Path $Dir "theme_outside_v1.json") $text
 }
-function Stop-ThemeOutside([string]$Dir, [datetime]$Now, [string]$Reason) {
+function Clear-ThemeOutSheet {
+    # Excel can refuse while it is busy: the formulas then stay, so this is asked again every minute until it worked
+    $o = $script:themeOut
+    if ($null -eq $o.Sheet -or -not $o.Dirty) { return }
+    try {
+        Invoke-ExcelCom -Retries 4 -Label "テーマ外シート片付け" -Action { $script:themeOut.Sheet.Range("A1:F" + [string]$themeOutMax).ClearContents() } | Out-Null
+        $o.Dirty = $false
+    } catch { $o.RetryAt = (Get-Date).AddSeconds(60) }
+}
+function Find-ThemeOutSheet {
+    # the sheet an earlier Collector left in this workbook, if any; its old formulas go out
+    $o = $script:themeOut
+    if ($null -eq $o.Sheet) {
+        try { $o.Sheet = Invoke-ExcelCom -Retries 2 -Label "テーマ外シート確認" -Action { $book.Worksheets.Item("THEME_OUT") } } catch { $o.Sheet = $null }
+        $o.Named = ($null -ne $o.Sheet)
+        $o.Dirty = $o.Named
+    }
+    if ($o.Dirty) {
+        Invoke-ExcelCom -Retries 4 -Label "テーマ外シート空に" -Action { $script:themeOut.Sheet.Range("A1:F" + [string]$themeOutMax).ClearContents() } | Out-Null
+        $o.Dirty = $false
+    }
+}
+function Stop-ThemeOutside([string]$Dir, [string]$DayDir, [datetime]$Now, [string]$Reason) {
     $script:themeOut.State = 'OFF'
     $script:themeOut.Reason = ($Reason -replace '[\r\n,"]', ' ')
     Write-Host ("[THEME_OUT] OFF - " + $script:themeOut.Reason) -ForegroundColor DarkYellow
-    try { if ($null -ne $script:themeOut.Sheet) { Invoke-ExcelCom -Retries 4 -Label "テーマ外シート片付け" -Action { $script:themeOut.Sheet.Range("A1:F" + [string]$themeOutMax).ClearContents() } | Out-Null } } catch { }
+    Clear-ThemeOutSheet
     try { Write-ThemeOutFile $Dir $Now 'STOPPED' ([ordered]@{}) } catch { }
+    Write-ThemeOutEvent $DayDir $Now 'STOPPED'
 }
 function Invoke-ThemeOutsideStep([string]$Dir, [string]$DayDir, [double]$LoopBusyMs) {
+    # one pass: does at most one Excel step, times it, then asks the guards
+    $o = $script:themeOut
+    $o.StepMs = $null
+    $o.Touched = $false
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    if ($o.State -eq 'OFF') {
+        if ($o.Dirty -and (Get-Date) -ge $o.RetryAt) { Clear-ThemeOutSheet; $o.StepMs = $watch.ElapsedMilliseconds }
+        return
+    }
+    Invoke-ThemeOutsideWork $Dir $DayDir $LoopBusyMs
+    if ($o.Touched) { Add-ThemeOutStepTime $o $watch.ElapsedMilliseconds }
+    if ($o.State -eq 'OFF') { return }
+    $why = Get-ThemeOutSlowReason $o
+    if ($why -ne '') { Stop-ThemeOutside $Dir $DayDir (Get-Date) $why }
+}
+function Invoke-ThemeOutsideWork([string]$Dir, [string]$DayDir, [double]$LoopBusyMs) {
     $o = $script:themeOut
     $at = Get-Date
-    if ($o.State -eq 'OFF' -or $at -lt $o.RetryAt) { return }
     $hm = $at.ToString("HH:mm")
     if ($at.DayOfWeek -in @([DayOfWeek]::Saturday, [DayOfWeek]::Sunday) -or $hm -lt "08:50" -or $hm -gt "15:40") { return }
+    if ($o.State -ne 'WAIT' -and $o.Day -ne $at.ToString("yyyy-MM-dd")) { $o.State = 'WAIT'; $o.NotToday = @{}; $o.RetryAt = [datetime]::MinValue }   # a Collector left on overnight takes the new day's list
+    # every loop's busy time after the formulas began to go in is watched, also while a failed step waits for its retry
+    if ($o.State -eq 'SETUP' -or $o.State -eq 'READY') {
+        $o.Busy.Add($LoopBusyMs)
+        if ($o.Busy.Count -gt $themeOutLoops) { $o.Busy.RemoveAt(0) }
+    }
+    if ($at -lt $o.RetryAt) { return }
     try {
         if ($o.State -eq 'WAIT') {
-            if (-not (Test-ThemeOutEnabled $Dir)) { $o.RetryAt = $at.AddSeconds(60); return }
+            if (-not (Test-ThemeOutBaselineTime $hm)) { return }
+            if (-not (Test-ThemeOutEnabled $Dir)) {
+                $o.RetryAt = $at.AddSeconds(60)
+                if (-not $o.Looked) { $o.Touched = $true; Find-ThemeOutSheet; $o.Looked = $true }
+                return
+            }
             $codes = @(Get-ThemeOutCodes $Dir $at.ToString("yyyy-MM-dd"))
             if ($codes.Count -lt 1) { $o.RetryAt = $at.AddSeconds(60); return }
-            $sheet = $null
-            try { $sheet = Invoke-ExcelCom -Retries 2 -Label "テーマ外シート確認" -Action { $book.Worksheets.Item("THEME_OUT") } } catch { $sheet = $null }
-            if ($null -eq $sheet) {
+            # a Collector restarted on a live workbook finds its old formulas: they go out before the baseline is taken
+            $o.Touched = $true
+            Find-ThemeOutSheet
+            $o.Codes = $codes; $o.Day = $at.ToString("yyyy-MM-dd"); $o.Baseline = 0.0; $o.Busy.Clear(); $o.State = 'BASELINE'
+            return
+        }
+        if ($o.State -eq 'BASELINE') {
+            if (-not (Test-ThemeOutBaselineTime $hm)) { $o.Busy.Clear(); return }
+            $o.Busy.Add($LoopBusyMs)
+            if ($o.Busy.Count -lt $themeOutLoops) { return }
+            $o.Touched = $true
+            if ($null -eq $o.Sheet) {
                 # Added for this session only (Safe Stop closes the workbook without saving).
                 $sheet = Invoke-ExcelCom -Retries 4 -Label "テーマ外シート作成" -Action { $book.Worksheets.Add() }
                 if ($null -eq $sheet) { throw "THEME_OUT_ADD_RETURNED_NULL" }
-                try { Invoke-ExcelCom -Retries 4 -Label "テーマ外シート命名" -Action { $sheet.Name = "THEME_OUT" } | Out-Null }
-                catch { try { $sheet.Delete() | Out-Null } catch { }; throw }
-            } else {
-                Invoke-ExcelCom -Retries 4 -Label "テーマ外シート空に" -Action { $sheet.Range("A1:F" + [string]$themeOutMax).ClearContents() } | Out-Null
+                $o.Sheet = $sheet                      # kept at once: when the naming fails the next try names this same sheet
             }
-            Invoke-ExcelCom -Retries 4 -Label "テーマ外シート非表示" -Action { $sheet.Visible = 0 } | Out-Null
-            $o.Sheet = $sheet; $o.Codes = $codes; $o.Next = 0; $o.State = 'SETUP'
+            if (-not $o.Named) {
+                Invoke-ExcelCom -Retries 4 -Label "テーマ外シート命名" -Action { $o.Sheet.Name = "THEME_OUT" } | Out-Null
+                $o.Named = $true
+            }
+            Invoke-ExcelCom -Retries 4 -Label "テーマ外シート非表示" -Action { $o.Sheet.Visible = 0 } | Out-Null
+            $o.Baseline = Get-ThemeOutMedian $o.Busy
+            $o.Busy.Clear(); $o.Next = 0; $o.State = 'SETUP'
+            Write-ThemeOutEvent $DayDir $at 'BASELINE'
             return
         }
         if ($o.State -eq 'SETUP') {
+            $o.Touched = $true
+            $o.Dirty = $true
             $part = @($o.Codes | Select-Object -Skip $o.Next -First 10)
             $cells = New-ThemeOutFormulas $part
             $address = "A" + [string]($o.Next + 1) + ":F" + [string]($o.Next + $part.Count)
             Invoke-ExcelCom -Retries 4 -Label "テーマ外の式設定" -Action { $o.Sheet.Range($address).FormulaLocal = $cells } | Out-Null
             $o.Next += $part.Count
-            if ($o.Next -ge $o.Codes.Count) { $o.State = 'READY'; $o.Busy.Clear(); Write-Host ("[THEME_OUT] READY (display only) " + [string]$o.Codes.Count) -ForegroundColor Green }
+            if ($o.Next -ge $o.Codes.Count) {
+                $o.State = 'READY'
+                Write-ThemeOutEvent $DayDir $at 'READY'
+                Write-Host ("[THEME_OUT] READY (display only) " + [string]$o.Codes.Count) -ForegroundColor Green
+            }
             return
         }
-        $o.Busy.Add($LoopBusyMs)
-        if ($o.Busy.Count -gt 20) { $o.Busy.RemoveAt(0) }
-        if ($o.Busy.Count -eq 20 -and (@($o.Busy | Sort-Object)[10]) -gt 8000) { Stop-ThemeOutside $Dir $at "COLLECTOR_SLOW"; return }
         if (($at - $o.ReadAt).TotalSeconds -lt 15) { return }
-        if (-not (Test-ThemeOutEnabled $Dir)) { Stop-ThemeOutside $Dir $at "SWITCHED_OFF"; return }
+        if (-not (Test-ThemeOutEnabled $Dir)) { Stop-ThemeOutside $Dir $DayDir $at "SWITCHED_OFF"; return }
         $o.ReadAt = $at
-        $address = "A1:F" + [string]$o.Codes.Count
+        $o.Touched = $true
+        # at least two rows, so one stock also comes back as a block
+        $address = "A1:F" + [string]([Math]::Max(2, $o.Codes.Count))
         $packet = Invoke-ExcelCom -Retries 2 -Label "テーマ外の値取得" -Action { [pscustomobject]@{ Data = $o.Sheet.Range($address).Value2 } }
-        $quotes = ConvertTo-ThemeOutQuotes $packet.Data $o.Codes
+        $quotes = ConvertTo-ThemeOutQuotes $packet.Data $o.Codes $at
         Write-ThemeOutFile $Dir $at 'READY' $quotes
         $o.Fails = 0
         if (($at - $o.RecordAt).TotalSeconds -ge 60 -and $hm -ge "09:00" -and $hm -le "15:30" -and $quotes.Count -gt 0) {
@@ -2613,7 +2743,7 @@ function Invoke-ThemeOutsideStep([string]$Dir, [string]$DayDir, [double]$LoopBus
         $o.RetryAt = (Get-Date).AddSeconds(30)
         $why = [string]$_.Exception.Message
         Write-Host ("[THEME_OUT] WARN " + [string]$o.Fails + " " + $o.State + ": " + $why) -ForegroundColor DarkYellow
-        if ($o.Fails -ge 5) { Stop-ThemeOutside $Dir (Get-Date) ("FAILED_" + $o.State + " " + $why.Substring(0, [Math]::Min(120, $why.Length))) }
+        if ($o.Fails -ge 5) { Stop-ThemeOutside $Dir $DayDir (Get-Date) ("FAILED_" + $o.State + " " + $why.Substring(0, [Math]::Min(120, $why.Length))) }
     }
 }
 
@@ -5011,7 +5141,10 @@ try {
         $waitUntil = $waitStarted.AddSeconds($IntervalSeconds)
         $waitReads = 0
         # OWNER 2026-12-15: the theme stocks outside the 100 (display only, see THEME_OUT above), inside the wait; no error leaves it
-        try { Invoke-ThemeOutsideStep $PSScriptRoot $dayDir $loopBusyMs } catch { }
+        try {
+            Invoke-ThemeOutsideStep $PSScriptRoot $dayDir $loopBusyMs
+            if ($null -ne $script:themeOut.StepMs) { $loopMarkText = $loopMarkText + ' theme_out=' + [string][int]$script:themeOut.StepMs }
+        } catch { }
         while ((Get-Date) -lt $waitUntil) {
             if ($null -ne $scalp8ReadBlock -and ((Get-Date) - $scalp8LastReadAt).TotalMilliseconds -ge $Scalp8ReadEveryMs) {
                 $beforeRead = $scalp8LastReadAt
