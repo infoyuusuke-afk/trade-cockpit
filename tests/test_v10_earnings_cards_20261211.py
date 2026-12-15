@@ -72,23 +72,36 @@ class EarningsCards(unittest.TestCase):
             self.assertNotIn(bad, code)
         self.assertIn("売買の合図ではありません", b)
 
-    def test_buy_or_short_at_a_glance(self):
-        # OWNER 2026-12-15 「買いか空売りのどちらが期待値が高いのか一目で分かるようにして」
+    def test_buy_and_short_band(self):
+        # OWNER 2026-12-15 「一番上に、買いと空売りの期待値の帯を足して…」: the PC's figures only, the first line of every card
         b = _block()
-        self.assertEqual(b.count("withSide(window.stockCard("), 2)              # every earnings card and the TOP1 card, as the first line
-        self.assertIn("if(n<3)return {n,buy,sell,key:\"few\"};", b)
-        self.assertIn('key:Math.max(buy,sell)>0&&rest>0?(s>0?"buy":"sell"):"none"', b)   # not from one large day
-        self.assertIn("・目安・未検証", b)
-        self.assertIn("印のとおりに入ると良くなるとは、確かめられていません", b)
+        self.assertEqual(b.count("withSide(window.stockCard("), 2)              # every earnings card and the TOP1 card
+        for word in ('"買い有利"', '"空売り有利"', '"差なし"', '"回数不足・目安"', "貸借銘柄ではない", "決算をまたぐ話ではありません", "全銘柄まとめ", "上に窓の時", "下に窓の時",
+                     "帯のとおりに入ると良くなるとは確かめられていません"):
+            self.assertIn(word, b)
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
-    def test_the_side_is_named_only_when_one_day_does_not_make_it(self):
+    def test_the_band_says_what_the_record_says(self):
         b = _block()
-        fn = b[b.index("  function sideOf(h){"):b.index("  function sideBar(h){")]
-        js = fn + """const k=a=>sideOf(a.map(x=>({oc_pct:x}))).key;
-console.log(JSON.stringify([k([26.19,0,-2.33]),k([1.39,1.76,2.96,0.17]),k([-1,-2,-0.5]),k([1,2]),k([]),k([0,0,0]),k([null,1,1,1])]));"""
-        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
-        self.assertEqual(json.loads(r.stdout), ["none", "buy", "sell", "few", "few", "none", "buy"], r.stderr)
+        fn = b[b.index("  const SIDE_WORD="):b.index("  const withSide=")]
+        head = "\n".join(x for x in b.split("\n") if x.startswith("  const esc=") or x.startswith("  const pct="))
+        js = head + """
+let gap={side:{pool:{stocks:300,up:{n:5000,buy:-0.2,sell_n:4000,sell:0.1},down:{n:4000,buy:0.1,sell_n:3000,sell:-0.3}},stocks:{
+A:{n:40,buy:1.2,sell:-1.5,lend:true,v:"buy",ex1:0.8},B:{n:40,buy:-1.2,sell:0.9,lend:true,v:"sell"},C:{n:4,buy:1,sell:-1,lend:false,v:"few"},D:{n:40,buy:-1,sell:0.8,lend:false,v:"noshort"},E:{n:9,v:"<b>"}}}};
+""" + fn + """
+const r={};for(const k of ["A","B","C","D","E","F"])r[k]=sideBar(k);gap=null;r.none=sideBar("A");console.log(JSON.stringify(r));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
+        out = json.loads(r.stdout.decode("utf-8"))
+        self.assertIn('ecc-side-buy"><b>買い有利</b>', out["A"])
+        self.assertIn("一番よい1回を除くと +0.80%", out["A"])
+        self.assertIn("上に窓の時：買い <i>-0.20%</i>（5,000回）", out["A"])
+        self.assertIn('ecc-side-sell"><b>空売り有利</b>', out["B"])
+        self.assertIn('ecc-side-few"><b>回数不足・目安</b>', out["C"])
+        self.assertIn("<i>不可</i>", out["C"])
+        self.assertIn('ecc-side-none"><b>買い不利・空売り不可</b>', out["D"])
+        self.assertNotIn("+0.80%", out["D"])                                    # no figure for a side that cannot be taken
+        for k in ("E", "F", "none"):
+            self.assertIn("<b>記録なし</b>", out[k])
 
     def test_the_older_gap_tab_and_abcd_blocks_stay(self):
         self.assertIn('b.textContent="決算ギャップ"', HTML)

@@ -2679,7 +2679,7 @@ function Invoke-ThemeOutsideWork([string]$Dir, [string]$DayDir, [double]$LoopBus
             if (-not (Test-ThemeOutBaselineTime $hm)) { return }
             if (-not (Test-ThemeOutEnabled $Dir)) {
                 $o.RetryAt = $at.AddSeconds(60)
-                if (-not $o.Looked) { $o.Touched = $true; Find-ThemeOutSheet; $o.Looked = $true }
+                if (-not $o.Looked) { $o.Touched = $true; Find-ThemeOutSheet; $o.Looked = $true; $o.Fails = 0 }
                 return
             }
             $codes = @(Get-ThemeOutCodes $Dir $at.ToString("yyyy-MM-dd"))
@@ -2687,7 +2687,7 @@ function Invoke-ThemeOutsideWork([string]$Dir, [string]$DayDir, [double]$LoopBus
             # a Collector restarted on a live workbook finds its old formulas: they go out before the baseline is taken
             $o.Touched = $true
             Find-ThemeOutSheet
-            $o.Codes = $codes; $o.Day = $at.ToString("yyyy-MM-dd"); $o.Baseline = 0.0; $o.Busy.Clear(); $o.State = 'BASELINE'
+            $o.Codes = $codes; $o.Day = $at.ToString("yyyy-MM-dd"); $o.Baseline = 0.0; $o.Busy.Clear(); $o.Fails = 0; $o.State = 'BASELINE'
             return
         }
         if ($o.State -eq 'BASELINE') {

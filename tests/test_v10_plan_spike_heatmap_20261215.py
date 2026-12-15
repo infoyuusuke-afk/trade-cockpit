@@ -90,11 +90,41 @@ class HeatmapTab(unittest.TestCase):
             self.assertIn("esc(%s" % field, self.W)
 
 
+class DayRange(unittest.TestCase):
+    W = part(HTML, "OWNER 2026-12-15 「監視100の銘柄ごとに1日の値幅の統計を取って", "</script>")
+
+    def test_only_a_number_on_the_card(self):
+        for bad in NO_ACTION:
+            self.assertNotIn(bad, self.W)
+        self.assertEqual(re.findall(r'fetch\("([^"?]+)', self.W), ["/day_range.json"])
+        self.assertIn("v.real_submit_allowed===false&&v.trade_instruction===false", self.W)
+        self.assertIn('const t="値幅の消化率 "+v+"%（100%に着いても約7割はさらに伸びた）"', self.W)
+        self.assertIn("el.textContent=t", self.W)                       # text only, never HTML
+        self.assertNotIn("innerHTML", self.W)
+        for word in ("天井", "底", "買い", "空売り"):
+            self.assertNotIn(word, self.W)
+
+    def test_live_rows_only(self):
+        self.assertIn("window.cockpitMs2ScreenReady?.(d)===true", self.W)
+        self.assertIn("if(window.cockpitMs2RowReady?.(r)!==true)return;", self.W)
+        self.assertIn("const on=Date.now()-at<60000;", self.W)          # a stopped feed takes the numbers away
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_the_figure(self):
+        fn = self.W[self.W.index("  const num="):self.W.index("  const day=")] + self.W[self.W.index("  function usedPct("):self.W.index("  function take(")]
+        js = fn + """const s={mid:4,prev:2,last:"2026-12-14"},r={open_price:100,day_high:103,day_low:99},f=(r,s)=>usedPct(r,s,"2026-12-15","2026-12-03");
+const x=v=>v===null?null:Math.round(v*1e6)/1e6;
+console.log(JSON.stringify([x(f(r,s)),x(f(r,{...s,last:"2026-12-15"})),f(r,{...s,last:"2026-11-01"}),f({...r,open_price:null},s),f({...r,day_high:null},s),f(r,undefined),f(r,{...s,mid:0}),x(f({open_price:100,day_high:102,day_low:101},s))]));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
+        self.assertEqual(json.loads(r.stdout.decode("utf-8")), [100, 200, None, None, None, None, None, 50])
+
+
 class GatewayRoutes(unittest.TestCase):
     def test_views(self):
         for fn, file, schema, route, limit in (
                 ("Get-ThemeHeatmapView", "theme_heatmap_v1.json", "100b-v10-theme-heatmap-v1", "/theme_heatmap.json", "524288"),
-                ("Get-ThemeOutsideView", "theme_outside_v1.json", "100b-v10-theme-outside-v1", "/theme_outside.json", "131072")):
+                ("Get-ThemeOutsideView", "theme_outside_v1.json", "100b-v10-theme-outside-v1", "/theme_outside.json", "131072"),
+                ("Get-DayRangeView", "day_range_v1.json", "100b-v10-day-range-v1", "/day_range.json", "131072")):
             w = part(GW, "function %s(" % fn, "\n}\n")
             for word in (file, schema, limit, "real_submit_allowed -ne $false", "trade_instruction -ne $false", "ReparsePoint"):
                 self.assertIn(word, w)
