@@ -57,6 +57,19 @@ def test_grok1_score_roles_and_stages_only_with_a_record_line():
     assert "根拠不足（20回未満）</td>" not in html
 
 
+def test_theme_tab_shows_money_data_stage_and_the_forward_count():
+    # OWNER 2026-12-15 「今のテーマ欄をテーマ株に特化して」 ①〜⑤: display only, no voice, no order; an old file without the new fields still draws
+    b = _html().split("// OWNER 2026-10-27 「このページ、今のテーマセキュリティ関連だろ", 1)[1].split("</script>", 1)[0]
+    assert "売買代金 ふだんの <b" in b and "'上げ '+esc(x.breadth_up??0)+'/'+esc(x.count??0)+'銘柄" in b
+    assert 'd=x.stage_data?"データ："' in b and '(x.source==="Grok1号"?"Grok1号：":"")+x.stage' in b
+    assert "c.lag_data===undefined?(c.laggard?" in b and "出遅れ（データ）" in b and "出遅れ（Grok）" in b
+    assert "営業日目</b>" in b and "資金が抜けた日 '+md(t.money_out)" in b
+    assert "前向きの記録（初動＋資金1.5倍以上のテーマの翌日・寄り→引け）" in b and "n>=20?" in b and "検証中" in b
+    assert "並び順：売買代金の倍率が大きい順" in b and "並び順：期待値プラス → 出遅れ → 勢い" in b
+    assert "cockpitSpeak" not in b and "RssOrder" not in b
+
+
+
 import unittest as _unittest  # noqa: E402
 
 
