@@ -70,6 +70,16 @@ def test_theme_tab_shows_money_data_stage_and_the_forward_count():
 
 
 
+def test_first_move_and_acceleration_go_below_with_the_note_and_the_bud_record_is_shown():
+    # OWNER 2026-12-15 「初動・加速のテーマには『追わない（過去は5日で平均−5%台）』と書いて下に置く」「芽の本命を…5日持つ形も並べ」
+    b = _html().split("// OWNER 2026-10-27 「このページ、今のテーマセキュリティ関連だろ", 1)[1].split("</script>", 1)[0]
+    assert 'chase=x=>x.source==="Grok1号"&&["初動","加速"].includes(x.stage),CHASE="追わない（過去は5日で平均−5%台）"' in b
+    assert "raw.filter(x=>!stale(x)&&!chase(x)).concat(raw.filter(x=>!stale(x)&&chase(x)),raw.filter(stale))" in b
+    assert "芽の本命を買って5日目の引けまで・1テーマ1回" in b and 'one("bud_a","答えの翌日の寄り")' in b and "f.bud_a?" in b
+    assert "これからも同じとは限りません" in b and "cockpitSpeak" not in b
+
+
+
 import unittest as _unittest  # noqa: E402
 
 
