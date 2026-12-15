@@ -1,7 +1,7 @@
 {
   "name": "キオクシアHD（285A）",
   "ticker": "285A.T",
-  "updated_at": "2026-12-16 04:38:16 JST",
+  "updated_at": "2026-12-16 05:10:22 JST",
   "source": "Yahoo Finance 285A.T 5分足（取得可能な直近60日）",
   "calendar": [
     {
@@ -3633,13 +3633,13 @@
         54778600.0,
         54778700.0
       ],
-      "similarity": 94.1,
+      "similarity": 94.0,
       "after_ret": 0.16,
       "max_up_after": 4.03,
       "max_down_after": -1.92,
       "score_components": {
         "five_minute": null,
-        "us_market": 94.1,
+        "us_market": 94.0,
         "credit_supply": null
       },
       "us_context": {
@@ -3792,13 +3792,13 @@
         20701600.0,
         21229000.0
       ],
-      "similarity": 90.2,
+      "similarity": 91.3,
       "after_ret": 1.05,
       "max_up_after": 1.94,
       "max_down_after": -0.49,
       "score_components": {
         "five_minute": null,
-        "us_market": 90.2,
+        "us_market": 91.3,
         "credit_supply": null
       },
       "us_context": {
@@ -3951,13 +3951,13 @@
         148220100.0,
         151237900.0
       ],
-      "similarity": 89.0,
+      "similarity": 90.2,
       "after_ret": 5.08,
       "max_up_after": 5.22,
       "max_down_after": -1.88,
       "score_components": {
         "five_minute": null,
-        "us_market": 86.3,
+        "us_market": 87.7,
         "credit_supply": 100.0
       },
       "us_context": {
@@ -4122,13 +4122,13 @@
         41571700.0,
         41956700.0
       ],
-      "similarity": 88.6,
+      "similarity": 89.3,
       "after_ret": 0.8,
       "max_up_after": 0.95,
       "max_down_after": -2.31,
       "score_components": {
         "five_minute": null,
-        "us_market": 88.6,
+        "us_market": 89.3,
         "credit_supply": null
       },
       "us_context": {
@@ -4281,13 +4281,13 @@
         147712100.0,
         149423000.0
       ],
-      "similarity": 88.5,
+      "similarity": 89.3,
       "after_ret": -4.4,
       "max_up_after": 0.96,
       "max_down_after": -8.99,
       "score_components": {
         "five_minute": null,
-        "us_market": 85.6,
+        "us_market": 86.7,
         "credit_supply": 100.0
       },
       "us_context": {
@@ -4453,13 +4453,13 @@
       54778600.0,
       54778700.0
     ],
-    "similarity": 94.1,
+    "similarity": 94.0,
     "after_ret": 0.16,
     "max_up_after": 4.03,
     "max_down_after": -1.92,
     "score_components": {
       "five_minute": null,
-      "us_market": 94.1,
+      "us_market": 94.0,
       "credit_supply": null
     },
     "us_context": {
@@ -4483,10 +4483,10 @@
   "market_context": {
     "date": "2026-12-15",
     "values": {
-      "sndk": -3.643,
-      "mu": 3.116,
-      "sox": 1.208,
-      "nasdaq": 0.018
+      "sndk": -3.852,
+      "mu": 2.573,
+      "sox": 1.187,
+      "nasdaq": 0.088
     },
     "labels": {
       "sndk": "SanDisk",
@@ -4511,8 +4511,8 @@
   "prediction": {
     "status": "寄り前・米国市場と信用需給から事前選定",
     "bias": "上方向候補",
-    "up_probability": 80.4,
-    "expected_after_ret": 0.54,
+    "up_probability": 80.3,
+    "expected_after_ret": 0.55,
     "expected_max_up": 2.62,
     "expected_max_down": -3.12,
     "sample": 5
@@ -4524,7 +4524,7 @@
   "decision": {
     "grade": "条件付き",
     "tradable": true,
-    "agreement": 80.4,
+    "agreement": 80.3,
     "dispersion": 3.02,
     "reason": "類似日が同方向へ収束。OR15・VWAP・出来高一致後だけ利用",
     "invalidate": "OR15とVWAPが予測方向と逆へ同時確定したら無効"
