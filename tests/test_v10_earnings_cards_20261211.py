@@ -2,7 +2,10 @@
 （BNF候補と同じ形）…「今週／監視100／日経225」で絞れるようにし、決算の見どころを一行入れられる欄を作る。②決算ギャップ：銘柄カードに寄りの飛び幅・
 寄りからの今の動き・TOPIXとの差・何日目・9:15時点でVWAPより上か下かを出し、上と下に分けた前向きの記録の成績（回数・平均・勝率・上位3日抜き）を並べる。
 売買・注文・判定の中身は変えない」."""
+import json
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -68,6 +71,24 @@ class EarningsCards(unittest.TestCase):
         for bad in ('direction:"long"', 'direction:"short"', "speechSynthesis", "voice", "/order", "submit", "playSound"):
             self.assertNotIn(bad, code)
         self.assertIn("売買の合図ではありません", b)
+
+    def test_buy_or_short_at_a_glance(self):
+        # OWNER 2026-12-15 「買いか空売りのどちらが期待値が高いのか一目で分かるようにして」
+        b = _block()
+        self.assertEqual(b.count("withSide(window.stockCard("), 2)              # every earnings card and the TOP1 card, as the first line
+        self.assertIn("if(n<3)return {n,buy,sell,key:\"few\"};", b)
+        self.assertIn('key:Math.max(buy,sell)>0&&rest>0?(s>0?"buy":"sell"):"none"', b)   # not from one large day
+        self.assertIn("・目安・未検証", b)
+        self.assertIn("印のとおりに入ると良くなるとは、確かめられていません", b)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_the_side_is_named_only_when_one_day_does_not_make_it(self):
+        b = _block()
+        fn = b[b.index("  function sideOf(h){"):b.index("  function sideBar(h){")]
+        js = fn + """const k=a=>sideOf(a.map(x=>({oc_pct:x}))).key;
+console.log(JSON.stringify([k([26.19,0,-2.33]),k([1.39,1.76,2.96,0.17]),k([-1,-2,-0.5]),k([1,2]),k([]),k([0,0,0]),k([null,1,1,1])]));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=60)
+        self.assertEqual(json.loads(r.stdout), ["none", "buy", "sell", "few", "few", "none", "buy"], r.stderr)
 
     def test_the_older_gap_tab_and_abcd_blocks_stay(self):
         self.assertIn('b.textContent="決算ギャップ"', HTML)

@@ -5613,6 +5613,9 @@ main .card hr{display:none}
 #eg-cards .egc-stats{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 #eg-cards .egc-stats th,#eg-cards .egc-stats td{padding:5px 8px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}#eg-cards .egc-stats th{color:#9AA0AA;font-weight:400}
 #eg-cards .egc-scroll{overflow-x:auto}
+.ecc-side{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0 0 10px;padding:7px 10px;border-radius:8px;border-left:5px solid #6b7078;background:#1a1c20;font-size:13px}
+.ecc-side b{font-size:17px}.ecc-side i{font-style:normal;font-weight:700}.ecc-side small{width:100%;font-size:11px;color:#9AA0AA}
+.ecc-side-buy{border-color:#58d9b4;background:#10281f}.ecc-side-buy b{color:#58d9b4}.ecc-side-sell{border-color:#f0616c;background:#2d1518}.ecc-side-sell b{color:#f0616c}
 .evtop-strip{display:grid;grid-template-columns:minmax(260px,480px);gap:10px;background:#050506;padding:10px;margin:0 0 6px}
 .evtop-head{font-weight:700;margin:8px 0 2px}
 </style>
@@ -5640,11 +5643,28 @@ main .card hr{display:none}
     return '<table class="ecc-hist" data-keep-table><thead><tr><th>過去の発表</th><th>寄りの飛び幅</th><th>寄り→引け</th></tr></thead><tbody>'+
       h.slice(0,4).map(r=>'<tr><td>'+esc(String(r.announced||"").slice(2,16).replace(/-/g,"/"))+'</td><td>'+esc(pct(r.gap_pct)??"—")+'</td><td>'+esc(pct(r.oc_pct)??"—")+'</td></tr>').join("")+'</tbody></table>';
   }
+  // OWNER 2026-12-15 「決算銘柄カードだが、買いか空売りのどちらが期待値が高いのか一目で分かるようにして」: the first line of each card. Both sides from the
+  // same past days (in at the open, out at the close, 0.1% cost a round trip). A side is named only when its mean is above 0 and stays above 0
+  // without its best day; else はっきりしない; under 3 days 回数不足. A guide, not checked to work: no signal, voice or order card reads it.
+  function sideOf(h){
+    const v=(Array.isArray(h)?h:[]).slice(0,4).map(r=>r&&r.oc_pct).filter(x=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x))).map(Number),n=v.length;
+    if(!n)return {n,key:"few"};
+    const mean=a=>a.reduce((p,q)=>p+q,0)/a.length,m=mean(v),buy=m-0.1,sell=-m-0.1,s=m>=0?1:-1;
+    if(n<3)return {n,buy,sell,key:"few"};
+    const w=v.map(x=>s*x).sort((a,b)=>a-b),rest=mean(w.slice(0,-1))-0.1;
+    return {n,buy,sell,rest,key:Math.max(buy,sell)>0&&rest>0?(s>0?"buy":"sell"):"none"};
+  }
+  function sideBar(h){
+    const a=sideOf(h),t={buy:"買いが上",sell:"空売りが上",none:"はっきりしない",few:"回数不足"}[a.key];
+    return '<div class="ecc-side ecc-side-'+a.key+'"><b>'+t+'</b><span>買い <i>'+esc(a.n?pct(a.buy):"—")+'</i></span><span>空売り <i>'+esc(a.n?pct(a.sell):"—")+'</i></span><small>過去'+esc(a.n)+'回の1回平均・目安・未検証'+
+      (a.key==="none"&&a.rest<=0&&Math.max(a.buy,a.sell)>0?'・一番よい1回を除くと '+esc(pct(a.rest)):'')+'</small></div>';
+  }
+  const withSide=(card,h)=>card.replace(/(<article[^>]*>)/,(m)=>m+sideBar(h));
   function earnCard(x,info,note){
     const n=left(x.date),h=info&&Array.isArray(info.hist)?info.hist:[],key=x.code+"|"+x.date;
     let mine=null;try{mine=localStorage.getItem(NOTE_KEY+key);}catch(_){}
     const val=mine!==null?mine:(note||"");
-    return window.stockCard({symbol:String(x.code),company:String(x.name||"")+"（"+String(x.code)+"）",direction:"wait",
+    return withSide(window.stockCard({symbol:String(x.code),company:String(x.name||"")+"（"+String(x.code)+"）",direction:"wait",
       directionLabel:"決算 "+md(x.date)+"（"+wd(x.date)+"）",freshness:"unknown",freshnessLabel:"JPXの発表予定日",price:null,
       metrics:[{label:"発表日",value:md(x.date)+"（"+wd(x.date)+"）"},
         {label:"場中か引け後か",value:info&&info.timing?info.timing+"（前回"+info.last_time+"・目安）":null},
@@ -5652,7 +5672,7 @@ main .card hr{display:none}
         {label:"翌日の寄りの飛び幅",value:updown(h,"gap_pct")},{label:"寄りから引け",value:updown(h,"oc_pct")},
         {label:"区分",value:[x.w?"監視100":"",x.n?"日経225":""].filter(Boolean).join("・")||"その他"}],
       extraHtml:histTable(h)+'<input class="ecc-note" type="text" maxlength="80" data-key="'+esc(key)+'" placeholder="決算の見どころ（1行・このブラウザに保存）" value="'+esc(val)+'">',
-      sources:[{label:"JPXの決算発表予定日（コクピットの決算日程）"},{label:"過去の日付：株探の開示一覧・TDnet"},{label:"値動き：Yahooの日足"}]});
+      sources:[{label:"JPXの決算発表予定日（コクピットの決算日程）"},{label:"過去の日付：株探の開示一覧・TDnet"},{label:"値動き：Yahooの日足"}]}),h);
   }
   function filterOf(){try{return localStorage.getItem("ecCardsFilterV1")||"week";}catch(_){return "week";}}
   // OWNER 2026-12-12 「1【期待値TOP1】決算日程タブ＝過去4回の寄り→引け平均が最良の1枚、決算ギャップタブ＝前向きの記録で期待値が最良の側の1枚を、
@@ -5665,12 +5685,12 @@ main .card hr{display:none}
     if(!best)return '<p class="evtop-head">期待値TOP1</p><p class="ecc-sub">過去の決算が2回以上ある銘柄がありません。</p>';
     const x=best.x,info=(gap.hist||{})[x.code],h=info&&Array.isArray(info.hist)?info.hist:[];
     return '<p class="evtop-head">期待値TOP1（過去の決算の翌日の寄り→引けの平均が一番よい1枚・目安・未検証）</p><div class="evtop-strip">'+
-      window.stockCard({symbol:String(x.code),company:String(x.name||"")+"（"+String(x.code)+"）",direction:"wait",
+      withSide(window.stockCard({symbol:String(x.code),company:String(x.name||"")+"（"+String(x.code)+"）",direction:"wait",
         directionLabel:"期待値TOP1・目安",freshness:"unknown",freshnessLabel:"決算 "+md(x.date)+"（"+wd(x.date)+"）",price:null,
         metrics:[{label:"過去の寄り→引けの平均",value:pct(best.a.mean)+"（"+best.a.n+"回）"},{label:"あと何日",value:left(x.date)===0?"今日":left(x.date)+"日"},
           {label:"場中か引け後か",value:info&&info.timing?info.timing+"（前回"+info.last_time+"・目安）":null},{label:"寄りから引け",value:updown(h,"oc_pct")},
           {label:"見方",value:"目安・未検証（"+best.a.n+"回だけの平均）"}],
-        extraHtml:histTable(h),sources:[{label:"このPCの16:00の記録（株探の開示一覧・TDnet・Yahooの日足）"}]})+'</div>'+
+        extraHtml:histTable(h),sources:[{label:"このPCの16:00の記録（株探の開示一覧・TDnet・Yahooの日足）"}]}),h)+'</div>'+
       (best.a.mean<=0?'<p class="ecc-sub">一番よい銘柄でも平均はプラスではありません。</p>':'');
   }
   function gapTop(st,rows){
@@ -5700,7 +5720,7 @@ main .card hr{display:none}
     const btn=(k,l,c)=>'<button type="button" data-f="'+k+'" class="'+(f===k?"on":"")+'">'+l+'（'+c+'）</button>';
     sec.innerHTML='<h3>決算の銘柄カード</h3>'+
       '<div class="ecc-filter">'+btn("week","今週",all.filter(x=>x.date<=wk).length)+btn("watch","監視100",all.filter(x=>x.w).length)+btn("n225","日経225",all.filter(x=>x.n).length)+'</div>'+
-      '<p class="ecc-sub">今週＝今日から7日。監視100・日経225は14日先まで。過去4回は決算の翌日（寄り前の発表はその日）の寄りの飛び幅と、寄りから引けの動き。場中か引け後かは前回の時刻からの目安です。表示だけで、売買の合図ではありません。'+
+      '<p class="ecc-sub">今週＝今日から7日。監視100・日経225は14日先まで。過去4回は決算の翌日（寄り前の発表はその日）の寄りの飛び幅と、寄りから引けの動き。場中か引け後かは前回の時刻からの目安です。カードの一番上の「買いが上・空売りが上」は、翌日の寄りで入って引けで出た場合の、過去の平均が高い方（往復の費用0.1%込み。呼値と貸株料は入っていません）。印のとおりに入ると良くなるとは、確かめられていません。表示だけで、売買の合図ではありません。'+
       (gap.day?'16:00の記録 '+esc(md(gap.day))+(gap.day<d0?'（今日の記録ではありません）':'')+'。':'')+(gap.cards.made_at?'過去の記録 '+esc(String(gap.cards.made_at).slice(5,16).replace("-","/"))+'。':'過去の記録はまだありません。')+(gap.cards.trimmed?'（大きすぎるので遠い日を省きました）':'')+'</p>'+
       earnTop(all)+
       (list.length?'<div class="scalp-strip">'+list.slice(0,60).map(x=>earnCard(x,(gap.hist||{})[x.code],(gap.notes||{})[x.code+"|"+x.date])).join("")+'</div>'+(list.length>60?'<p class="ecc-sub">ほか'+(list.length-60)+'銘柄は省きました。</p>':''):'<p class="ecc-sub">該当する決算はありません。</p>');

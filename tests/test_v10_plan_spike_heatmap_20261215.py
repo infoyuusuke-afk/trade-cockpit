@@ -169,14 +169,15 @@ class ExtraSheetGuards(unittest.TestCase):
     """audit of f575ad8 (B1, N1): the real functions of the Collector with a fake Excel and a fake clock"""
     HEAD = r"""$ErrorActionPreference='Stop'
 $ast=[Management.Automation.Language.Parser]::ParseFile('@COL@',[ref]$null,[ref]$null)
-foreach($f in $ast.FindAll({$args[0] -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){if($f.Name -match 'ThemeOut' -or @('Test-Scalp8Code','Get-TimeText','Test-QuoteFromToday') -contains $f.Name){. ([scriptblock]::Create($f.Extent.Text))}}
+foreach($f in $ast.FindAll({$args[0] -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){if($f.Name -match 'ThemeOut' -or @('Test-Scalp8Code','Get-TimeText','Test-QuoteFromToday','Test-ExcelComBusyCode','Get-ExcelComErrorCode') -contains $f.Name){. ([scriptblock]::Create($f.Extent.Text))}}
 foreach($a in $ast.FindAll({$args[0] -is [Management.Automation.Language.AssignmentStatementAst]},$false)){if($a.Left.Extent.Text -match '^\$(script:)?themeOut\w*$'){. ([scriptblock]::Create($a.Extent.Text))}}
 $script:T=[datetime]'2026-12-16T09:00:00'
 function Get-Date { return $script:T }
-$script:calls=New-Object System.Collections.Generic.List[string]; $script:old=$false; $script:slow=0; $script:fail=$false; $script:nameFail=$false; $script:clearFail=$false; $script:adds=0; $script:quoteTime=''
+$script:calls=New-Object System.Collections.Generic.List[string]; $script:old=$false; $script:slow=0; $script:fail=$false; $script:nameFail=$false; $script:clearFail=$false; $script:adds=0; $script:findBusy=$false; $script:quoteTime=''
 $script:sheet=[pscustomobject]@{Name='';Visible=1}
 function Invoke-ExcelCom { param([scriptblock]$Action,[string]$Label,[int]$Retries)
     $script:calls.Add($Label)
+    if($script:findBusy -and $Label -match '確認$'){ throw (New-Object Runtime.InteropServices.COMException('busy',-2147418111)) }
     if($Label -match '確認$'){ if($script:old){return $script:sheet}; throw 'none' }
     if($Label -match '作成$'){ $script:adds++; return $script:sheet }
     if($script:nameFail -and $Label -match '命名$'){ throw 'busy' }
@@ -284,6 +285,11 @@ $script:clearFail=$false; $script:T=$script:T.AddSeconds(90); Step 4000 1; $out.
     def test_a_refused_name_does_not_add_a_second_sheet(self):
         out = self.run_ps("""$script:nameFail=$true; $script:T=[datetime]'2026-12-16T10:00:00'; Step 4000 24; $script:nameFail=$false; $script:T=$script:T.AddSeconds(40); Step 4000 3; $out.adds=$script:adds; $out.state=$themeOut.State""")
         self.assertEqual((out["adds"], out["state"]), (1, "READY"))
+
+    def test_a_busy_excel_is_not_a_missing_sheet(self):
+        out = self.run_ps("""$script:old=$true; $script:findBusy=$true; $script:T=[datetime]'2026-12-16T10:00:00'; Step 4000 2; $out.busy=$themeOut.State
+$script:findBusy=$false; $script:T=$script:T.AddSeconds(40); Step 4000 26; $out.state=$themeOut.State; $out.adds=$script:adds""")
+        self.assertEqual((out["busy"], out["state"], out["adds"]), ("WAIT", "READY", 0))
 
     def test_a_new_day_takes_the_new_list(self):
         out = self.run_ps("ToReady 4000; $script:T=[datetime]'2026-12-17T08:55:00'; Step 4000 2; $out.state=$themeOut.State")

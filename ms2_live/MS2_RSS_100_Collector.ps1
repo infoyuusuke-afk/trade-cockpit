@@ -2624,7 +2624,12 @@ function Find-ThemeOutSheet {
     # the sheet an earlier Collector left in this workbook, if any; its old formulas go out
     $o = $script:themeOut
     if ($null -eq $o.Sheet) {
-        try { $o.Sheet = Invoke-ExcelCom -Retries 2 -Label "テーマ外シート確認" -Action { $book.Worksheets.Item("THEME_OUT") } } catch { $o.Sheet = $null }
+        try { $o.Sheet = Invoke-ExcelCom -Retries 2 -Label "テーマ外シート確認" -Action { $book.Worksheets.Item("THEME_OUT") } }
+        catch {
+            # a busy Excel is not "no such sheet": ask again later instead of adding a second one
+            if (Test-ExcelComBusyCode (Get-ExcelComErrorCode $_)) { throw }
+            $o.Sheet = $null
+        }
         $o.Named = ($null -ne $o.Sheet)
         $o.Dirty = $o.Named
     }
