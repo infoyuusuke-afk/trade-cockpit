@@ -89,7 +89,7 @@ class EarningsCards(unittest.TestCase):
 let gap={side:{check:{buy:{n:2600,avg:-0.16}},pool:{stocks:300,up:{n:5000,buy:-0.2,sell_n:4000,sell:0.1},down:{n:4000,buy:0.1,sell_n:3000,sell:-0.3}},stocks:{
 A:{n:40,buy:1.2,sell:-1.5,lend:true,v:"buy",ex1:0.8},B:{n:40,buy:-1.2,sell:0.9,lend:true,v:"sell"},C:{n:4,buy:1,sell:-1,lend:false,v:"few"},D:{n:40,buy:-1,sell:0.8,lend:false,v:"noshort"},E:{n:9,v:"<b>"}}}};
 """ + fn + """
-const r={};for(const k of ["A","B","C","D","E","F"])r[k]=sideBar(k);gap=null;r.none=sideBar("A");console.log(JSON.stringify(r));"""
+const note=sideNote();const r={note};for(const k of ["A","B","C","D","E","F"])r[k]=sideBar(k);gap=null;r.none=sideBar("A");r.empty=sideNote();console.log(JSON.stringify(r));"""
         r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
         out = json.loads(r.stdout.decode("utf-8"))
         self.assertIn('ecc-side-buy"><b>買い有利</b>', out["A"])
@@ -102,6 +102,8 @@ const r={};for(const k of ["A","B","C","D","E","F"])r[k]=sideBar(k);gap=null;r.n
         self.assertIn("<i>不可</i>", out["C"])
         self.assertIn('ecc-side-none"><b>買い不利・空売り不可</b>', out["D"])
         self.assertNotIn("+0.80%", out["D"])                                    # no figure for a side that cannot be taken
+        self.assertIn("買い有利は-0.16%（2,600回）", out["note"])
+        self.assertNotIn("undefined", out["note"] + out["empty"])
         for k in ("E", "F", "none"):
             self.assertIn("<b>記録なし</b>", out[k])
 

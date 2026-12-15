@@ -114,7 +114,7 @@ const s={mid:4,up:2,dn:2,last:"2026-12-14",before:{mid:2,up:2,dn:2}},r={open_pri
 const k=v=>v&&[Math.round(v.used),v.tone,v.word,Math.round(v.from),Math.round(v.to),Math.round(v.dot),v.top,v.low];
 console.log(JSON.stringify({usual:k(f()),small:k(f({day_high:100.5,day_low:99.5})),over:k(f({day_high:103,day_low:99})),far:k(f({day_high:103,day_low:97,price:103})),evening:k(f({},{last:"2026-12-15"})),
 old:f({},{last:"2026-11-01"}),noopen:f({open_price:null}),nolow:f({day_low:null}),none:figure(r,undefined,"2026-12-15","2026-12-03"),bad:f({},{mid:0}),
-text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f())}));"""
+text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f({day_range_since:"09:00"})),late:bar(f({day_range_since:"13:05"}))}));"""
         r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
         o = json.loads(r.stdout.decode("utf-8"))
         self.assertEqual(o["usual"], [50, "mid", "", 25, 75, 50, False, False])
@@ -127,6 +127,13 @@ text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f())}));"""
         self.assertIn("値幅 <b>6.0%</b>（ふだん4.0%）", o["text"])
         self.assertIn("上限に着いた・下限に着いた（6〜7割はさらに伸びた）", o["text"])
         self.assertNotIn("着いた", o["plain"])
+        self.assertNotIn("からの値幅", o["plain"])
+        self.assertIn("13:05からの値幅（朝の分は入っていません）", o["late"])             # the Collector started in the middle of the day
+
+    def test_the_collector_says_since_when(self):
+        self.assertEqual(COL.count("$daySince"), 6)
+        self.assertIn('$daySince[$ticker]=$now.ToString("HH:mm")', COL)
+        self.assertIn("$dayLow=@{}; $daySince=@{};", COL)                         # cleared with the day
 
 
 class GatewayRoutes(unittest.TestCase):
