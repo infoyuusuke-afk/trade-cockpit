@@ -48,12 +48,14 @@ class StopLossGuard(unittest.TestCase):
             i = COL.index('Invoke-SerializedSpeak $speaker "%s"' % kind)
             self.assertIn('Write-GuardVoiceLog $dayDir "%s"' % kind, COL[i:i + 400])
         i = COL.index("function Write-GuardVoiceLog(")
-        fn = COL[i:COL.index("\n}\n", i)]
+        # OWNER 2026-12-15: the voice runs apart from the loop; the row is written by Add-GuardVoiceRow when the voice has finished
+        fn = COL[i:COL.index("\n}\n", COL.index("function Add-GuardVoiceRow(", i))]
         self.assertIn('"voice_guard.csv"', fn)
         self.assertIn('ToString("yyyy-MM-dd HH:mm:ss.fff")', fn)
         self.assertIn("catch { }", fn)   # never throws
         self.assertNotIn("pnl", fn)      # no amounts are written
-        self.assertIn("$script:lastSpeakOk = [bool]$ok", COL)
+        self.assertEqual(fn.count("catch { }"), 2)
+        self.assertIn('Complete-VoiceItem $n.Item ($res -ceq "OK")', COL)   # whether the voice part answered
 
     def test_one_bad_row_does_not_lose_the_list(self):
         i = COL.index("$rpBadRows = 0")

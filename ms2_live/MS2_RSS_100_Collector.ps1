@@ -2768,6 +2768,7 @@ $realPosLatched = $false
 $realPosEvery = 5            # loops between reads (about 6 to 10 s)
 $stopLossVoiceAt = [datetime]::MinValue
 $script:lastSpeakOk = $null
+$script:lastSpeakItem = $null
 $script:guardErrorSince = $null
 $script:guardErrorVoiceAt = [datetime]::MinValue
 $realPosRows = 300           # rows kept for each list
@@ -2868,15 +2869,31 @@ function Get-GuardPnlSum($Rows) {
 }
 # OWNER 2026-11-14 「損切り・『現物が読めていません』の声に時刻つきの記録を残す」: records\<day>\voice_guard.csv, one line per
 # guard voice (or guard error), with whether the voice part answered. No amounts are written. Never throws.
+# OWNER 2026-12-15: the voice now runs apart from the loop, so a row is written when its voice has finished (captured_at and
+# voice_ok mean the same as before). A voice that was not handed over, or that was already waiting, is written at once with an empty voice_ok.
 function Write-GuardVoiceLog([string]$DayDir, [string]$Kind, [string]$Detail, [int]$Rows) {
     try {
         if ([string]::IsNullOrWhiteSpace($DayDir)) { return }
         $csv = Join-Path $DayDir "voice_guard.csv"
-        Ensure-Csv $csv "captured_at,kind,detail,rows,voice_ok,price_source_mismatch"
         $d = ([string]$Detail) -replace '[\r\n,"]', ' '
         if ($d.Length -gt 160) { $d = $d.Substring(0, 160) }
-        $ok = $(if ($null -eq $script:lastSpeakOk) { "" } else { [string]$script:lastSpeakOk })
-        Add-RecordLines $csv @(((Get-Date).ToString("yyyy-MM-dd HH:mm:ss.fff") + "," + $Kind + "," + $d + "," + [string]$Rows + "," + $ok + "," + [string][bool]$script:priceSourceMismatch))
+        $row = @{ Csv = $csv; Kind = $Kind; Detail = $d; Rows = $Rows; Mismatch = [bool]$script:priceSourceMismatch }
+        $item = $script:lastSpeakItem
+        $script:lastSpeakItem = $null
+        if ($null -ne $item -and [string]$item.Text -ceq $Kind) {
+            if ($item.State -ceq 'SAME') { $row.Detail = $d + " 同じ声が順番待ち" }
+            elseif ($item.State -cne 'DONE') { $item.Row = $row; return }
+            Add-GuardVoiceRow $row $item.Ok
+        } else {
+            Add-GuardVoiceRow $row $null
+        }
+    } catch { }
+}
+function Add-GuardVoiceRow($Row, $Ok) {
+    try {
+        Ensure-Csv $Row.Csv "captured_at,kind,detail,rows,voice_ok,price_source_mismatch"
+        $okText = $(if ($null -eq $Ok) { "" } else { [string][bool]$Ok })
+        Add-RecordLines $Row.Csv @(((Get-Date).ToString("yyyy-MM-dd HH:mm:ss.fff") + "," + $Row.Kind + "," + $Row.Detail + "," + [string]$Row.Rows + "," + $okText + "," + [string]$Row.Mismatch))
     } catch { }
 }
 function Get-RealPosNumber($Value) {
@@ -3105,17 +3122,147 @@ function Add-LoopMark([string]$Name) {
     $script:loopLastMs = $script:loopTimer.ElapsedMilliseconds
 }
 
-function Invoke-SerializedSpeak($speaker, [string]$text, [int]$timeoutMs = 30000) {
-    $script:lastSpeakOk = $null   # OWNER 2026-11-14: voice_guard.csv says whether the voice part answered (empty = not tried)
+# OWNER 2026-12-15 「声を出す処理で記録が止まる問題を、次の版で直して。声は別に動かして、記録と画面の更新を止めない。損切りの声は必ず鳴らし、
+# 案内が先の順番は変えない。注文・合図の中身は変えない」: on 12/15 the loop waited for the voices about 26 minutes in the session (up to 38 s
+# at once) and nothing was recorded meanwhile. The loop now only puts the text in this queue; one background runspace sends it to
+# the bridge and waits there. Rules:
+#  - one request at a time, as before: the bridge speaks in the order it is asked, so a 案内 voice sent by another program
+#    before ours is still spoken to its end first
+#  - the guard voices ($VoiceGuardTexts) go to the front of the voices waiting HERE (a voice being read is never cut), are
+#    asked again when the reply proves nothing was played, and are never dropped. The same guard text is not stacked while it
+#    is waiting or being read: the one in the queue sounds
+#  - if the background part cannot be started the voice is spoken the old way (the loop waits), never silently lost
+$VoiceGuardTexts = @("損切り", "現物が読めていません", "損切りの見張りが動いていません", "口座が読めていません")
+$script:voiceWaiting = New-Object System.Collections.Generic.List[object]
+$script:voiceNow = $null
+$script:voiceRunspace = $null
+$script:lastSpeakItem = $null
+$VoiceSendScript = {
+    param([string[]]$chunks, [int]$tries)
+    $ProgressPreference = 'SilentlyContinue'
+    foreach ($chunk in $chunks) {
+        $played = $false
+        for ($try = 1; $try -le $tries; $try++) {
+            try {
+                # longer than the bridge's own worst case (20 s lock + 30 s engine + play) and a 案内 in front of it
+                $r = Invoke-WebRequest -UseBasicParsing -Uri ("http://127.0.0.1:28583/announce?level=WATCH&text=" + [Uri]::EscapeDataString($chunk)) -TimeoutSec 150
+                if ($r.StatusCode -eq 200) { $played = $true }
+                break
+            } catch [System.Net.WebException] {
+                $st = $_.Exception.Status
+                # only a refusal or an error reply proves that nothing was played
+                if ($st -ne [System.Net.WebExceptionStatus]::ProtocolError -and $st -ne [System.Net.WebExceptionStatus]::ConnectFailure) { break }
+                if ($try -lt $tries) { Start-Sleep -Seconds 3 }
+            } catch { break }
+        }
+        if (-not $played) { return "NG" }
+    }
+    return "OK"
+}
+function Complete-VoiceItem($Item, $Ok) {
+    $Item.Ok = $Ok
+    $Item.State = 'DONE'
+    if ($null -ne $Item.Row) { Add-GuardVoiceRow $Item.Row $Ok; $Item.Row = $null }
+    if ($Ok -eq $false) { Write-Host "[VOICE] V9 SBV2 bridge unavailable - no legacy fallback" -ForegroundColor Red }
+}
+# Looks at the voice being read and starts the next one. Never waits and never throws.
+function Step-VoiceQueue {
+    try {
+        $n = $script:voiceNow
+        if ($null -ne $n) {
+            if (-not $n.Handle.IsCompleted) {
+                if ((Get-Date) -lt $n.Until) { return }
+                # far beyond every time limit of the sender: leave it behind and go on with a new runspace
+                $script:voiceNow = $null
+                $script:voiceRunspace = $null
+                Complete-VoiceItem $n.Item $false
+                try { [void]$n.Shell.BeginStop($null, $null) } catch { }
+            } else {
+                $script:voiceNow = $null
+                $res = ""
+                try { $res = [string](@($n.Shell.EndInvoke($n.Handle)) | Select-Object -Last 1) } catch { $res = "" }
+                try { $n.Shell.Dispose() } catch { }
+                Complete-VoiceItem $n.Item ($res -ceq "OK")
+            }
+        }
+        while ($null -eq $script:voiceNow -and $script:voiceWaiting.Count -gt 0) {
+            $item = $script:voiceWaiting[0]
+            $script:voiceWaiting.RemoveAt(0)
+            # as before, nothing but a guard voice already accepted is spoken while the price source does not agree
+            if ($script:priceSourceMismatch -and -not $item.Guard) { Complete-VoiceItem $item $null; continue }
+            try {
+                if ($null -eq $script:voiceRunspace -or [string]$script:voiceRunspace.RunspaceStateInfo.State -cne 'Opened') {
+                    $script:voiceRunspace = [runspacefactory]::CreateRunspace()
+                    $script:voiceRunspace.Open()
+                }
+                $shell = [powershell]::Create()
+                $shell.Runspace = $script:voiceRunspace
+                [void]$shell.AddScript($VoiceSendScript.ToString()).AddArgument([string[]]$item.Chunks).AddArgument($(if ($item.Guard) { 3 } else { 1 }))
+                $handle = $shell.BeginInvoke()
+                $item.State = 'READING'
+                $script:voiceNow = @{ Item = $item; Shell = $shell; Handle = $handle; Until = (Get-Date).AddSeconds(30 + 160 * @($item.Chunks).Count) }
+            } catch {
+                $script:voiceRunspace = $null
+                Write-Host ("[VOICE] background voice not started, spoken in the loop: " + $_.Exception.GetType().Name) -ForegroundColor Yellow
+                Complete-VoiceItem $item ([bool](Invoke-SbV2Speak $item.Text))
+            }
+        }
+    } catch { }
+}
+# True while a voice other than a guard voice is waiting or being read. The loop used to stand still during a voice, so a
+# signal was always checked right before it was read out; the signal voices are therefore asked for only when this is false.
+function Test-VoiceBacklog {
+    if ($null -ne $script:voiceNow -and -not $script:voiceNow.Item.Guard) { return $true }
+    foreach ($w in $script:voiceWaiting) { if (-not $w.Guard) { return $true } }
+    return $false
+}
+# Only for the end of the day, when nothing is recorded any more.
+function Wait-VoiceQueue([int]$Seconds) {
+    $until = (Get-Date).AddSeconds($Seconds)
+    Step-VoiceQueue
+    while (($null -ne $script:voiceNow -or $script:voiceWaiting.Count -gt 0) -and (Get-Date) -lt $until) {
+        Start-Sleep -Milliseconds 200
+        Step-VoiceQueue
+    }
+}
+function Close-VoiceQueue {
+    try {
+        $left = $script:voiceWaiting.ToArray()
+        if ($null -ne $script:voiceNow) { $left = @($script:voiceNow.Item) + $left; try { [void]$script:voiceNow.Shell.BeginStop($null, $null) } catch { } }
+        $script:voiceNow = $null
+        $script:voiceWaiting.Clear()
+        foreach ($w in $left) { Complete-VoiceItem $w $null }
+    } catch { }
+}
+
+function Invoke-SerializedSpeak($speaker, [string]$text) {
+    $script:lastSpeakOk = $null   # empty = not tried; true = handed to the voice queue (whether it answered is in voice_guard.csv)
+    $script:lastSpeakItem = $null
     if ($script:priceSourceMismatch) { return }
     if ([string]::IsNullOrWhiteSpace($text)) { return }
     # V9 VoiceBridge owns Global\KioxiaVoiceMutex. Do not acquire that
     # mutex here before making the HTTP call or caller/bridge would deadlock.
-    $ok = Invoke-SbV2Speak $text
-    $script:lastSpeakOk = [bool]$ok
-    if (-not $ok) {
-        Write-Host "[VOICE] V9 SBV2 bridge unavailable - no legacy fallback" -ForegroundColor Red
+    $guard = $VoiceGuardTexts -ccontains $text
+    $item = [pscustomobject]@{ Text = $text; Guard = $guard; Chunks = @(); State = 'WAITING'; Ok = $null; Row = $null }
+    Step-VoiceQueue
+    if ($guard) {
+        $same = ($null -ne $script:voiceNow -and $script:voiceNow.Item.Text -ceq $text)
+        foreach ($w in $script:voiceWaiting) { if ($w.Text -ceq $text) { $same = $true } }
+        if ($same) {
+            $item.State = 'SAME'
+            $script:lastSpeakItem = $item
+            $script:lastSpeakOk = $true
+            return
+        }
     }
+    $item.Chunks = @(Split-CockpitSpeechText (Convert-ToCockpitSpeechText $text))
+    if ($item.Chunks.Count -eq 0) { return }
+    $at = $script:voiceWaiting.Count
+    if ($guard) { $at = 0; while ($at -lt $script:voiceWaiting.Count -and $script:voiceWaiting[$at].Guard) { $at++ } }
+    $script:voiceWaiting.Insert($at, $item)
+    $script:lastSpeakItem = $item
+    $script:lastSpeakOk = $true
+    Step-VoiceQueue
 }
 # OWNER 2026-10-22 「音声は①②④⑤だけ」: signal voices come only from the Brain
 # observer's rule matches in brain_pick_v1.json (same folder, at most 30 s old,
@@ -3253,7 +3400,7 @@ function Test-RuleSignalStillListed([string]$Path, [string]$Key) {
     }
     return $false
 }
-$MaxRuleVoicesPerCycle = 1   # each read-out blocks until played; one per cycle keeps the Collector on time
+$MaxRuleVoicesPerCycle = 1   # one per cycle; the next is asked for after the one before has been read (Test-VoiceBacklog)
 $PreopenVoiceFrom = [TimeSpan]::Parse("08:55:00")
 $PreopenVoiceUntil = [TimeSpan]::Parse("08:59:30")   # audit 6326225807: never spoken at or after the open
 $preopenSkipLoggedAt = Get-Date "2000-01-01"
@@ -3397,6 +3544,7 @@ try {
         # 強制再計算するとRSS更新と衝突し、Excel固有の0x800AC472が発生する。
         $now = Get-Date
         $loopJst = Get-JstNow
+        Step-VoiceQueue
         $script:loopTimer = [Diagnostics.Stopwatch]::StartNew(); $script:loopLastMs = 0; $script:loopMarks = New-Object System.Collections.Generic.List[string]
         if ($StopAfterClose -and $now.TimeOfDay -ge [TimeSpan]::Parse("23:59:00")) {
             if (Test-Path $statsScript) {
@@ -3404,6 +3552,7 @@ try {
                 catch { Write-Host "[STATS] 引け後統計: 保留" -ForegroundColor DarkYellow }
             }
             Invoke-SerializedSpeak $speaker "東証と夜間PTSの記録を終了し、キオクシアの時間帯統計を更新しました。"
+            Wait-VoiceQueue 120   # the records are closed: let the last voice finish
             break
         }
         if ($now.ToString("yyyy-MM-dd") -ne $activeDay) {
@@ -3556,9 +3705,11 @@ try {
             Write-AtomicUtf8 $jsonPath $failText
             if (Test-Path (Join-Path (Split-Path $PSScriptRoot -Parent) "index.html")) { $null = Publish-OptionalCockpitMirror $cockpitJsonPath $failText }
             if ($valueRead.error_class -ceq "OTHER") { throw ("リアルタイム値取得：Excel COM エラー " + $script:excelComTelemetry.last_event.code) }
+            Step-VoiceQueue
             Start-Sleep -Seconds $IntervalSeconds
             continue
         }
+        Step-VoiceQueue
         Add-LoopMark 'excel_read'
         $script:excelComTelemetry.consecutive_failed_loops = 0
         $values = $valueRead.value.Data
@@ -4374,6 +4525,7 @@ try {
             }
             $previous[$ticker]=[pscustomobject]@{Price=$price;Volume=$volume;UnderRatio=$underRatio}
         }
+        Step-VoiceQueue
         Add-LoopMark 'rows_read'
         $preopenRecordingStatus=if($now.TimeOfDay -ge [TimeSpan]::Parse("08:00:00") -and $now.TimeOfDay -lt [TimeSpan]::Parse("09:00:00")){
             if($preopenQuoteCount -gt 0){"記録中 $preopenQuoteCount/100"}else{"RSS気配未取得"}
@@ -4410,6 +4562,7 @@ try {
         $identityReason = Get-IdentitySourceReason $identityQuote
         if (-not [string]::IsNullOrEmpty($identityReason) -and $codeRead.ok -eq $true) { [void]$sourceReasons.Add($identityReason) }
         if ($symbolMismatchCount -gt 0 -and $codeRead.ok -eq $true) { [void]$sourceReasons.Add("WRONG_SYMBOL_MAPPING") }
+        Step-VoiceQueue
         Add-LoopMark 'identity'
         $collectorProcessCount = Get-ScriptProcessCount "MS2_RSS_100_Collector.ps1"
         $watcherProcessCount = Get-ScriptProcessCount "Kioxia_RSS_Live_Watcher.ps1"
@@ -4418,6 +4571,7 @@ try {
         elseif ($collectorProcessCount -lt 1) { [void]$sourceReasons.Add("COLLECTOR_PROCESS_UNVERIFIED") }
         if ($null -eq $watcherProcessCount) { [void]$sourceReasons.Add("DUPLICATE_PROCESS_CHECK_UNAVAILABLE") }
         elseif ($watcherProcessCount -gt 1) { [void]$sourceReasons.Add("DUPLICATE_WATCHER") }
+        Step-VoiceQueue
         Add-LoopMark 'process_check'
         $script:priceSourceMismatch = ($sourceReasons.Count -gt 0)
         $priceSourceReason = ($sourceReasons -join ",")
@@ -4475,6 +4629,7 @@ try {
             $kioxia | Add-Member -NotePropertyName bars_5m -NotePropertyValue @(Convert-LiveBars $kioxiaBars 5 ([double]$kioxia.vwap)) -Force
             $kioxia | Add-Member -NotePropertyName bars_15m -NotePropertyValue @(Convert-LiveBars $kioxiaBars 15 ([double]$kioxia.vwap)) -Force
         }
+        Step-VoiceQueue
         Add-LoopMark 'kioxia'
         $inPts = Test-JnxSession $now
         $tseIndex=@{}
@@ -4642,6 +4797,7 @@ try {
         # 地合い・業種強度・TOP5は、気配時刻が新しい銘柄（FRESH）だけで計算する
         # （P0-V10-INTEGRATION-AND-LIVE-START-20261020）。判定はGatewayと同じ
         # Get-RowQuoteFreshness。古い・時刻不明の銘柄はサインを止め、集計に入れない。
+        Step-VoiceQueue
         Add-LoopMark 'pts_ir_signal'
         $aggregateNow=Get-JstNow
         $aggregateBoardQuoteAt=$null
@@ -4658,6 +4814,7 @@ try {
         $breadthBase=@($aggregateRows|Where-Object{$_.vwap -gt 0})
         $breadthPct=if($breadthBase.Count -ge 20){[Math]::Round((@($breadthBase|Where-Object{$_.price -gt $_.vwap}).Count/$breadthBase.Count)*100,1)}else{$null}
         $marketState=if($null -eq $breadthPct){"地合い確認待ち"}elseif($breadthPct -ge 60){"地合い強い"}elseif($breadthPct -le 40){"地合い弱い"}else{"地合い中立"}
+        Step-VoiceQueue
         Add-LoopMark 'aggregate'
         $sectorBreadth=@{}
         foreach($sectorGroup in @($aggregateRows|Where-Object{$_.vwap -gt 0}|Group-Object sector)){
@@ -4773,6 +4930,7 @@ try {
             }
         }
         $kioxia=$results|Where-Object{$_.ticker -eq "285A.T"}|Select-Object -First 1
+        Step-VoiceQueue
         Add-LoopMark 'rows_decide'
         $provisionalHoldTop5=@($results|Where-Object{$validCount -ge 90 -and $_.special_quote -eq "なし" -and $_.hold_signal -in @("持ち越しロング候補","持ち越しショート候補")}|Sort-Object hold_score -Descending|Select-Object -First 5)
         if(-not $holdFinalized -and $now.TimeOfDay -ge [TimeSpan]::Parse("15:25:00") -and $now.TimeOfDay -lt [TimeSpan]::Parse("15:26:00")){
@@ -4875,6 +5033,7 @@ try {
         }
         $holdStats=Get-OvernightHoldStats $holdHistory
         Write-AtomicUtf8 $holdStatsPath (($holdStats|ConvertTo-Json -Depth 6))
+        Step-VoiceQueue
         Add-LoopMark 'hold'
         $qualified=@($results|Where-Object{$_.signal -in @("買いサイン","空売りサイン","OR5上抜け・地合待ち","OR5下抜け・地合待ち","OR15利確警戒","OR15戻り警戒","押し目待ち","戻り待ち","初動買い候補","初動ショート候補","買い準備","ショート準備","監視")}|Sort-Object @{Expression={if($_.signal -in @("買いサイン","空売りサイン")){0}elseif($_.signal -in @("OR5上抜け・地合待ち","OR5下抜け・地合待ち","OR15利確警戒","OR15戻り警戒","押し目待ち","戻り待ち")){1}elseif($_.signal -in @("初動買い候補","初動ショート候補")){2}elseif($_.signal -in @("買い準備","ショート準備")){3}else{4}}},@{Expression={[Math]::Abs($_.score)};Descending=$true}|Select-Object -First 5)
         $accountGate=Get-MS2SafetyGate -DataFresh ($validCount -ge 90) -OpenOrders $null -MarginBuyingPower $null -MarginRate $null -ShortableQuantity $null -AutoOrderEnabled $AutoOrderEnabled
@@ -4907,10 +5066,12 @@ try {
         # first, outside the literal (this crashed every Collector cycle).
         $missingRowArray = [object[]]$missingRows.ToArray()
         $missingRowCount = [int]$missingRows.Count
+        Step-VoiceQueue
         Add-LoopMark 'prepare'
         $payload=[ordered]@{schema_version='ms2-common-1.0';updated_at=$now.ToString("yyyy-MM-dd HH:mm:ss");observed_at_offset=$now.ToString("yyyy-MM-ddTHH:mm:sszzz");timestamp_timezone="Asia/Tokyo";source="MarketSpeed II RSS / local PC";source_mode=$livePriceDiagnostics.source_mode;universe=100;valid=$validCount;stale=(-not $publishLiveValues);stale_reason=$staleReason;data_conflict=[bool]$script:priceSourceMismatch;price_source_status=$livePriceDiagnostics.price_source_status;live_values_available=[bool]$publishLiveValues;real_submit_allowed=$false;live_price_diagnostics=$livePriceDiagnostics;preopen_quote_count=$preopenQuoteCount;preopen_recording_status=$preopenRecordingStatus;market_state=$marketState;breadth_pct=$breadthPct;aggregate_basis='FRESH_ROWS_ONLY';aggregate_fresh_count=$aggregateFreshCount;aggregate_row_count=@($results).Count;notice="共通判定は取得確認済みデータだけを使用。未取得は未確認、注文は既定で無効です。";capabilities=$capabilities;account_gate=$accountGate;tdnet_status=$tdnetStatus;jnx_status=$jnxStatus;stats_status=$statsStatus;kioxia_stats_meta=$statsMeta;kioxia=$kioxia;kioxia_pts=$kioxiaPts;pts_top5=$ptsTop5;ir_pts_top5=$irPtsTop5;hold_top5=$holdTop5;hold_finalized=$holdFinalized;hold_finalized_at=$holdFinalizedAt;hold_stats=$holdStats;top5=$qualified;all_targets=$results;missing_row_count=$missingRowCount;missing_rows=$missingRowArray}
         $jsonText=$payload|ConvertTo-Json -Depth 6 -Compress
         Write-AtomicUtf8 $jsonPath $jsonText
+        Step-VoiceQueue
         Add-LoopMark 'json_write'
         if (Test-Path (Join-Path (Split-Path $PSScriptRoot -Parent) "index.html")) { $null = Publish-OptionalCockpitMirror $cockpitJsonPath $jsonText }
 
@@ -4955,12 +5116,17 @@ try {
             $kioxiaCard='<section class="focus '+$kioxiaClass+'"><div class="focus-title"><span>キオクシア専用・常時監視</span><b>'+ (Escape-Html $kioxia.signal) +' / '+ (Escape-Html $kioxia.strategy) +'</b><strong>'+([string]$kioxia.score)+'</strong></div><div class="focus-body"><div class="price">'+("{0:N1}" -f $kioxia.price)+'円</div><div class="metrics"><span>注文目安<br><b>'+ (Escape-Html $entryText) +'</b></span><span>地合い<br><b>'+ (Escape-Html $kioxia.market_state) +' '+([string]$kioxia.breadth_pct)+'%</b></span><span>持ち越し<br><b>'+ (Escape-Html $kioxia.hold_signal) +' '+([string]$kioxia.hold_score)+'</b></span><span>8:55作戦<br><b>'+ (Escape-Html $kioxia.preopen_plan) +'</b></span><span>寄り前気配<br><b>'+([string]$kioxia.preopen_quote)+'円</b></span><span>GU/GD<br><b>'+([string]$kioxia.preopen_gap_pct)+'%</b></span><span>特別気配<br><b>'+ (Escape-Html $kioxia.special_quote) +'</b></span><span>VWAP<br><b>'+([string]$kioxia.vwap)+'</b></span><span>EMA9/20<br><b>'+([string]$kioxia.ema9)+' / '+([string]$kioxia.ema20)+'</b></span><span>UNDER<br><b>'+([string]$kioxia.under_ratio)+'%</b></span><span>歩み値偏り<br><b>'+([string]$kioxia.flow_bias)+'%</b></span><span>時間帯統計<br><b>'+ (Escape-Html $historyText) +'</b></span><span>JNX夜間PTS<br><b>'+ (Escape-Html $ptsPriceText) +'</b></span><span>東証終値比<br><b>'+ (Escape-Html $ptsGapText) +'</b></span><span>PTS判定<br><b>'+ (Escape-Html $ptsState) +'</b></span></div></div><small>'+ (Escape-Html $orText) +' / 確定1分足で判定 / PTSは参考 / 注文は武蔵で手動 / 成行禁止</small></section>'
         }
         $html='<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MS2 LIVE TOP5 Ver.1</title><style>body{margin:0;background:#05090d;color:#edf5fa;font-family:Segoe UI,Yu Gothic,sans-serif}main{max-width:1300px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #253541;padding-bottom:16px}h1{margin:0;font-size:29px}h2{margin:28px 0 2px;font-size:22px}.sub{margin:0;color:#8296a5;font-size:12px}header span,.note{color:#8296a5}.status{color:#4be0b6}.focus{margin-top:16px;padding:18px;background:linear-gradient(135deg,#102433,#0b151d);border:1px solid #39708e;border-left:6px solid #42b8f5;border-radius:14px}.focus.buy{border-left-color:#36dfa9}.focus.sell{border-left-color:#ff6370}.focus.block{border-left-color:#f5c451}.focus-title{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center}.focus-title span{font-size:20px;font-weight:800}.focus-title b{padding:7px 12px;border-radius:99px;background:#172630}.focus-title strong{font-size:26px}.focus-body{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:center}.focus small{display:block;color:#8eb3c8;margin-top:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}.pick{background:#0d161e;border:1px solid #253744;border-left:4px solid #789;border-radius:12px;padding:15px}.pick.buy{border-left-color:#36dfa9}.pick.sell{border-left-color:#ff6370}.pick.block{border-left-color:#f5c451}.head{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}.head span{font-size:11px;border-radius:99px;background:#172630;padding:5px 8px}.head b{font-size:16px}.head strong{font-size:22px}.price{font-size:29px;font-weight:800;margin:12px 0}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px}.metrics span{background:#111f29;border-radius:7px;padding:8px;color:#8296a5;font-size:10px}.metrics b{color:#e9f3f8;font-size:14px}.pick small{display:block;color:#758895;margin-top:12px}.pick a{color:#55c8ff}.note{margin-top:18px;padding:12px;background:#10171d;border-radius:8px}.empty{padding:50px;text-align:center;color:#8ca0ae}@media(max-width:650px){header{align-items:start;flex-direction:column}.focus-body{grid-template-columns:1fr}.focus-title{grid-template-columns:1fr auto}.metrics{grid-template-columns:1fr 1fr}}</style></head><body><main><header><div><span>MARKETSPEED II RSS・試運転 Ver.1</span><h1>デイトレ100銘柄 LIVE TOP5</h1></div><div><b class="status">'+ (Escape-Html $marketState) +' / VWAP上 '+([string]$breadthPct)+'%</b><br>有効 '+$validCount+'/100<br>'+ (Escape-Html $now.ToString("yyyy-MM-dd HH:mm:ss")) +'</div></header>'+$kioxiaCard+'<section class="grid">'+$cards+'</section>'+$holdSection+$ptsSection+$irPtsSection+'<p class="note">確定1分足だけを使用。OR5は初動、OR15は地合いが弱ければ利確警戒、押し戻りは反転足を確認します。UNDER/OVER単独では売買しません。注文は武蔵で手動、特別気配・往復ピンタ・データ不足時は売買禁止です。</p></main></body></html>'
+        Step-VoiceQueue
         Add-LoopMark 'html_build'
         Write-AtomicUtf8 $htmlPath $html
         # Browser launch intentionally disabled here; one-click launcher opens localhost:28581 only.
 
+        # OWNER 2026-12-15: while a voice is still being read, the voices below wait for a later cycle and are checked again there
+        # (the loop used to stand still here until the voice ended). The guard voices do not go through this.
+        $voiceTailOpen = -not (Test-VoiceBacklog)
         if($inPts){
             foreach($ir in @($irPtsTop5|Select-Object -First 3)){
+                if(-not $voiceTailOpen){ break }
                 $irVoiceKey=[string]$ir.code+'|'+[string]$ir.disclosure_time+'|'+[string]$ir.title
                 if(-not $lastIrVoiceCodes.ContainsKey($irVoiceKey)){
                     # OWNER 2026-11-11 「音声 こうより警戒ってなんかわかりにくい」: the voice says the judgement in plain words (the screen and the CSV keep the short label); 「高寄り警戒の言い方を、あすは高く始まりそう・押し目待ちに変えて」
@@ -4983,6 +5149,7 @@ try {
             # cycle just published, so its generated_at is normally later than the cycle start;
             # the current clock is the reference, not $now.
             foreach ($x in (Get-BrainRuleSignals $brainPickPath (Get-Date))) {
+                if (-not $voiceTailOpen) { break }
                 if ($ruleVoices -ge $MaxRuleVoicesPerCycle) { break }
                 $key=[string]$x.ticker+'|'+[string]$x.strategy+'|'+[string]$x.signal+'|'+[string]$x.signal_bar+'|'+[string]$x.rule
                 if ($spokenRuleSignals.ContainsKey($key)) { continue }
@@ -5006,14 +5173,14 @@ try {
         # only). Not tied to live prices (before the open none are published); the pick file must
         # be fresh. A window without a valid file stays silent and is retried next cycle.
         $clockNow = (Get-Date).TimeOfDay
-        if (-not $holdingVoiceMorningDone -and $clockNow -ge $HoldingVoiceMorningFrom -and $clockNow -lt $HoldingVoiceMorningUntil) {
+        if (-not $holdingVoiceMorningDone -and $clockNow -ge $HoldingVoiceMorningFrom -and $clockNow -lt $HoldingVoiceMorningUntil -and $voiceTailOpen) {
             $positions = Get-BrainPositions $brainPickPath (Get-Date)
             if ($null -ne $positions) {
                 $holdingVoiceMorningDone = $true
                 Invoke-SerializedSpeak $speaker (Format-HoldingVoice $positions "朝")
             }
         }
-        if (-not $holdingVoiceCloseDone -and $clockNow -ge $HoldingVoiceCloseFrom -and $clockNow -lt $HoldingVoiceCloseUntil) {
+        if (-not $holdingVoiceCloseDone -and $clockNow -ge $HoldingVoiceCloseFrom -and $clockNow -lt $HoldingVoiceCloseUntil -and $voiceTailOpen) {
             $positions = Get-BrainPositions $brainPickPath (Get-Date)
             if ($null -ne $positions) {
                 $holdingVoiceCloseDone = $true
@@ -5026,6 +5193,7 @@ try {
         # OWNER has already heard it: marked as told, not read again.
         if ($publishLiveValues) {
             foreach ($x in (Get-BrainNewPicks $brainPickPath (Get-Date))) {
+                if (-not $voiceTailOpen) { break }
                 if ($ruleVoices -ge $MaxRuleVoicesPerCycle) { break }
                 $key=[string]$x.ticker
                 if ($spokenNewPicks.ContainsKey($key)) { continue }
@@ -5053,7 +5221,7 @@ try {
         # Inside the window it retries every cycle until the gates pass; a skip is logged
         # once a minute with the reason. With 80-99 covered issues the voice says so.
         $gapVoiceDoneBeforeCycle=$preopenGapSpoken
-        $inPreopenWindow=($now.TimeOfDay -ge $PreopenVoiceFrom -and $now.TimeOfDay -lt $PreopenVoiceUntil)
+        $inPreopenWindow=($voiceTailOpen -and $now.TimeOfDay -ge $PreopenVoiceFrom -and $now.TimeOfDay -lt $PreopenVoiceUntil)
         if (-not $preopenGapSpoken -and $inPreopenWindow) {
             $preopenReady=($preopenCovered -ge $PreopenMinCoverage -and -not $script:priceSourceMismatch -and $publishLiveValues)
             if (-not $preopenReady) {
@@ -5077,7 +5245,7 @@ try {
                 }
             }
         }
-        # OWNER 2026-10-30: the PTS badge voice, once, in a cycle after the 08:55 gap voice (one blocking
+        # OWNER 2026-10-30: the PTS badge voice, once, in a cycle after the 08:55 gap voice (one
         # read-out per cycle) and still before 08:59:30. Silent when no badge row matches its gap band.
         if (-not $ptsBadgeSpoken -and $gapVoiceDoneBeforeCycle -and $inPreopenWindow) {
             $ptsBadgeSpoken=$true
@@ -5138,6 +5306,7 @@ try {
             }
         }
         Test-StartupVoiceJob   # OWNER 2026-11-24: only looks at the startup voice job's state (no wait)
+        Step-VoiceQueue
         Add-LoopMark 'voice_tail'
         Write-Host ('[TIMING] ' + $now.ToString('HH:mm:ss') + ' total=' + $script:loopTimer.ElapsedMilliseconds + ' ' + ($script:loopMarks -join ' '))
         # OWNER 2026-11-08 「1周の内訳の記録」: the same line goes to records/<day>/collector_timing.csv (measurement only).
@@ -5153,6 +5322,7 @@ try {
             if ($null -ne $script:themeOut.StepMs) { $loopMarkText = $loopMarkText + ' theme_out=' + [string][int]$script:themeOut.StepMs }
         } catch { }
         while ((Get-Date) -lt $waitUntil) {
+            Step-VoiceQueue
             if ($null -ne $scalp8ReadBlock -and ((Get-Date) - $scalp8LastReadAt).TotalMilliseconds -ge $Scalp8ReadEveryMs) {
                 $beforeRead = $scalp8LastReadAt
                 . $scalp8ReadBlock
@@ -5169,6 +5339,7 @@ try {
     }
 } finally {
     if ($null -ne $bridgeJob) { Stop-Job $bridgeJob -ErrorAction SilentlyContinue; Remove-Job $bridgeJob -Force -ErrorAction SilentlyContinue }
+    Close-VoiceQueue
     if ($null -ne $script:startupVoiceJob) { Stop-Job $script:startupVoiceJob -ErrorAction SilentlyContinue; Remove-Job $script:startupVoiceJob -Force -ErrorAction SilentlyContinue }
     Write-Host "監視を停止しました。日別CSVは records フォルダーに残っています。" -ForegroundColor Yellow
 }
