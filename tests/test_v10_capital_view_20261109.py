@@ -204,7 +204,7 @@ class Sizing(unittest.TestCase):
         # OWNER 2026-11-10 「タブは毎日使う5つ（トレード中・板・FOCUS・OVERNIGHT 5・AIトレード日記）を1段目、ほかは2段目に小さく、今見るタブに緑の点」
         # OWNER 2026-12-10 「これを別のタブで作成して当日の手法・シナリオをもっとわかりやすくまとめて」: 今日の作戦 right after 手法
         # OWNER 2026-12-11 「BRAINタブと下ヒゲタブを「参考」から外して、上の段（トレード中・手法・今日の作戦…の並び）に出して」
-        self.assertIn('const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal","brain","wick"];', HTML)
+        self.assertIn('const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal","brain","wick","theme-heatmap"];', HTML)
         # OWNER 2026-11-19 「手法タブをつくって」: the 手法 tab sits in row 2 right after アナリスト (nothing else moved)
         # OWNER 2026-12-11: BRAIN and 下ヒゲ left row 2 for row 1
         self.assertIn('const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","control"];', HTML)

@@ -1337,6 +1337,53 @@ function Get-RotationView([string]$RuntimeDir) {
     }
 }
 
+# OWNER 2026-12-15 "theme heatmap tab" (display only, no signal, no voice, no order card): RuntimeDir\theme_heatmap_v1.json, written on
+# this PC every 5 minutes by theme_heatmap_feed.py (never in the repo): the themes, the usual turnover by time and the delayed prices.
+function Get-ThemeHeatmapView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'theme_heatmap_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'THEME_HEATMAP_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 524288) {
+            return (& $fail 'THEME_HEATMAP_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-theme-heatmap-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'THEME_HEATMAP_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'THEME_HEATMAP_UNREADABLE')
+    }
+}
+
+# OWNER 2026-12-15: the prices of the theme stocks outside the 100, read by the Collector from one extra sheet of the same workbook.
+function Get-ThemeOutsideView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'theme_outside_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'THEME_OUTSIDE_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 131072) {
+            return (& $fail 'THEME_OUTSIDE_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-theme-outside-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'THEME_OUTSIDE_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'THEME_OUTSIDE_UNREADABLE')
+    }
+}
+
 # OWNER 2026-12-14 "IPO tab" (display only, no signal, no voice, no order card): RuntimeDir\ipo_v1.json, written on this PC once a day
 # after the close by the research script ipo_daily.py (JPX new listings + the JPX outline PDFs + Yahoo daily closes; never in the repo,
 # OWNER 2026-12-14 "PC no naka no gamen dake, 1 nichi 1 kai, koukai repo ni irenai"). Served as-is when its flags are safe.
@@ -3729,6 +3776,16 @@ try {
             if ($path -eq '/rotation.json') {
                 $rotView = Get-RotationView $RuntimeDir
                 Send-Response $stream $rotView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$rotView.body))
+                continue
+            }
+            if ($path -eq '/theme_heatmap.json') {
+                $heatView = Get-ThemeHeatmapView $RuntimeDir
+                Send-Response $stream $heatView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$heatView.body))
+                continue
+            }
+            if ($path -eq '/theme_outside.json') {
+                $outView = Get-ThemeOutsideView $RuntimeDir
+                Send-Response $stream $outView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$outView.body))
                 continue
             }
             if ($path -eq '/ipo.json') {

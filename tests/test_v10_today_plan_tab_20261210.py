@@ -95,7 +95,7 @@ class TodayPlanTab(unittest.TestCase):
         # the order is kept on the screen only; the list shows even before the answers come
         self.assertIn("if(t&&Object.prototype.hasOwnProperty.call(RANKS,t.dataset.rk)){rankBy=t.dataset.rk;paint();}", w)
         self.assertEqual(w.count("+rankBox(day);return;}"), 2)
-        self.assertIn("box.innerHTML=head+top+methods+rank+scen+raw+", w)
+        self.assertIn("box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+raw+", w)
 
     def test_analyst_totals(self):
         # OWNER 2026-12-10 「アナリストの向きには通算の当たりも並べる」

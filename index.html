@@ -873,7 +873,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   // OWNER 2026-11-10 「タブは毎日使う5つ（トレード中・板・FOCUS・OVERNIGHT 5・AIトレード日記）を1段目、ほかは2段目に小さく、今見るタブに緑の点」
   // OWNER 2026-11-20 「トレード中のタブの隣に手法タブうつして、ここでAIの戦略を確認したあと、おれもトレードするから」
   // OWNER 2026-12-11 「BRAINタブと下ヒゲタブを「参考」から外して、上の段（トレード中・手法・今日の作戦…の並び）に出して」
-  const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal","brain","wick"];
+  // OWNER 2026-12-15: the テーマ別ヒートマップ tab at the end of row 1
+  const ROW1=["scalp","methods","today-plan","board","focus-owner","overnight","ai-journal","brain","wick","theme-heatmap"];
     const ROW2=["pre-next","pts","analysts","kioxia-calendar","events","swing","value","control"];
   // the tab to look at now (Tokyo): weekdays トレード中 until 14:00, OVERNIGHT 5 14:00-15:30, AIトレード日記 after; weekends AIトレード日記
   function nowTab(){const d=new Date(Date.now()+9*3600e3),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();
@@ -3858,6 +3859,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 .sp8-card{border:1px solid #22252A;border-left:4px solid #9AA0AA;border-radius:8px;background:#0E1013;padding:8px 12px;font-size:13px}
 .sp8-card.up{border-left-color:#3DBE7A}.sp8-card.down{border-left-color:#E0566B}
 .sp8-hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.sp8-hd b{font-size:14px}.sp8-mv.up{color:#3DBE7A;font-weight:700}.sp8-mv.down{color:#E0566B;font-weight:700}
+.sp8-after{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:4px;font-size:12.5px}.sp8-after small{color:#9AA0AA}.sp8-after b.up{color:#3DBE7A}.sp8-after b.down{color:#E0566B}
 .sp8-hd small{color:#9AA0AA}.sp8-why{margin:6px 0 0;padding-left:18px;color:#E8EAED}.sp8-why li{margin:2px 0}.sp8-why .q{color:#9AA0AA}
 .sp8-links{margin-top:6px;display:flex;gap:12px;font-size:12px}.sp8-links a{color:#5aa9ff}.sp8-none{color:#9AA0AA;font-size:12px}</style>
 <script>
@@ -3922,6 +3924,30 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(said.length)out.push({k:"朝",t:"朝のアナリスト："+said.slice(0,2).join("／")});
     return {list:out,recent:recent[0]||null,tdBad:!tdOk};
   }
+  // OWNER 2026-12-15 「急変カードに「その後」の行を足す」: the move from the signal's price after 5/15/30/60 minutes, at the morning close, the
+  // afternoon open and the close, read from the same 1-minute bars and kept in the card. A time that crosses the lunch break is not shown;
+  // one that passed while this screen was closed stays —. Display only.
+  const STEPS=[["5",5],["15",15],["30",30],["60",60]];
+  const toMin=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
+  const crosses=(at,h)=>(at<=690&&at+h>690)||at+h>930;
+  function after(st,rows,now){
+    for(const c of st.cards||[]){
+      const row=rows.find(r=>codeOf(r.ticker)===c.code),p0=Number(c.price);if(!row||!(p0>0))continue;
+      const bars=(Array.isArray(row.bars_1m)?row.bars_1m:[]).filter(b=>String(b.ts||"").slice(0,10)===now.day&&Number(b.c)>0).map(b=>({m:toMin(b.t),o:Number(b.o),c:Number(b.c)}));
+      const a=c.after&&typeof c.after==="object"?c.after:(c.after={}),at=toMin(c.at),mv=p=>Math.round((p/p0-1)*10000)/100;
+      const closeAt=t=>{const b=bars.filter(x=>x.m<=t&&x.m>=t-2).at(-1);return b?b.c:null;};
+      const put=(k,p)=>{if(a[k]===undefined&&p>0)a[k]=mv(p);};
+      for(const [k,h] of STEPS){if(now.min>at+h&&!crosses(at,h))put(k,closeAt(at+h));}
+      if(at<690&&now.min>=750)put("am",closeAt(690));
+      if(at<690&&now.min>=752){const b=bars.find(x=>x.m>=750&&x.m<=755);put("pm",b?(b.o>0?b.o:b.c):null);}
+      if(Number(row.price)>0){a.now=mv(Number(row.price));if(now.min>=930)a.cl=a.now;}
+    }
+  }
+  function afterLine(c){
+    const a=c.after||{},at=toMin(c.at),cell=(l,v)=>'<span>'+esc(l)+' <b class="'+(v>0?"up":v<0?"down":"")+'">'+(Number.isFinite(v)?esc(pct(v)):"—")+'</b></span>';
+    return '<div class="sp8-after"><small>その後（合図の値段から）</small>'+STEPS.filter(([,h])=>!crosses(at,h)).map(([k])=>cell(k+"分",a[k])).join("")+
+      (at<690?cell("前引け",a.am)+cell("後場寄り",a.pm):"")+(a.cl!==undefined?cell("引け",a.cl):cell("今",a.now))+'</div>';
+  }
   function mount(){
     if(sec)return sec;
     const pane=document.querySelector('.tab-pane[data-pane="scalp"]');if(!pane)return null;
@@ -3932,7 +3958,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   function render(st){
     const s=mount();if(!s)return;const box=s.querySelector(".sp8-list");
     const cards=(st.cards||[]);
-    box.innerHTML=cards.length?cards.map(c=>'<div class="sp8-card '+(c.chg>0?"up":"down")+'"><div class="sp8-hd"><b>'+esc(c.at)+' '+esc(c.name)+'('+esc(c.code)+')</b><span class="sp8-mv '+(c.chg>0?"up":"down")+'">5分で '+esc(pct(c.chg))+'</span><small>'+(c.volx?'出来高 ふだんの'+esc(c.volx.toFixed(1))+'倍':'出来高の比べ 不明')+'・'+esc(String(c.price||""))+'円</small></div>'+
+    box.innerHTML=cards.length?cards.map(c=>'<div class="sp8-card '+(c.chg>0?"up":"down")+'"><div class="sp8-hd"><b>'+esc(c.at)+' '+esc(c.name)+'('+esc(c.code)+')</b><span class="sp8-mv '+(c.chg>0?"up":"down")+'">5分で '+esc(pct(c.chg))+'</span><small>'+(c.volx?'出来高 ふだんの'+esc(c.volx.toFixed(1))+'倍':'出来高の比べ 不明')+'・'+esc(String(c.price||""))+'円</small></div>'+afterLine(c)+
       '<ul class="sp8-why">'+c.why.map(w=>'<li'+(w.q?' class="q"':'')+'>'+esc(w.t)+'</li>').join("")+'</ul>'+
       '<div class="sp8-links">'+(c.url?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener">開示を見る（TDnet）</a>':'')+'<a href="https://kabutan.jp/stock/news?code='+encodeURIComponent(c.code)+'" target="_blank" rel="noopener">ニュースを見る（株探）</a></div></div>').join(""):'<div class="sp8-none">今日はまだ急変はありません</div>';
   }
@@ -3950,6 +3976,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!inSession(now.min))return;
     const d=e.detail||{};if(window.cockpitMs2ScreenReady?.(d)!==true)return;
     const rows=(Array.isArray(d.all_targets)?d.all_targets:[]).filter(x=>window.cockpitMs2RowReady?.(x)===true);
+    after(st,rows,now);write(st);render(st);
     const ms=new Map();rows.forEach(r=>{const m=measure(r,now.day);if(m)ms.set(r,m);});
     const hits=rows.filter(r=>{const m=ms.get(r);return m&&(Math.abs(m.chg)>=MOVE||(m.volx!=null&&m.volx>=VOLX&&Math.abs(m.chg)>=MOVE_V));});
     if(!hits.length){speakPending();return;}
@@ -6456,6 +6483,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     main.append(pane);
     // the order buttons of 手法の順位 (kept only on this screen, nothing stored)
     pane.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target.closest("[data-rk]"):null;if(t&&Object.prototype.hasOwnProperty.call(RANKS,t.dataset.rk)){rankBy=t.dataset.rk;paint();}});
+    pane.addEventListener("toggle",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("tp-slots"))slotsOpen=e.target.open;},true);
     const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="today-plan";b.type="button";b.textContent="今日の作戦";
     const after=nav.querySelector('.cockpit-tab[data-tab="methods"]')||nav.querySelector('.cockpit-tab[data-tab="scalp"]');
     if(after&&after.nextSibling)nav.insertBefore(b,after.nextSibling);else nav.append(b);
@@ -6539,6 +6567,53 @@ document.addEventListener("DOMContentLoaded",()=>{
       :'<p class="tp-g">手法の一覧が読めません。</p>')+
       '<p class="tp-g">数字は費用込み。上位3日抜き＝一番もうかった3日の売買を全部外した1回平均。最近20回＝一覧を作った時点までの新しい方から20回と、その日数（日数が少ないと1日の値動きで決まります）。1回平均は朝に固めた数字なので、時点が違います。</p></section>';
   }
+  // OWNER 2026-12-15 「今日の作戦タブは、一番上が時間帯ごとに変わり、時間帯ごとの手法の成績（費用込み・回数・30回未満は検証中）を出す版を」:
+  // the first box follows the Tokyo clock. Its figures are cat.time_slots (methods_slots.py: the trades split by the time of entry, after
+  // cost). It says only what time it is, what the メル plan and the analyst wrote, and those figures: no judgement whether a sign came.
+  const jstNow=()=>{const d=new Date(Date.now()+9*3600e3);return {hm:d.toISOString().slice(11,16),off:d.getUTCDay()===0||d.getUTCDay()===6};};
+  const PHASES=[["00:00","09:00","寄り前","今日の見立てと、使う手法を確かめる時間です。"],
+    ["09:00","09:15","寄り直後","コクピットの手法は、9:15まで新しく入りません。"],
+    ["09:15","10:00","朝の手法の時間","手法A・Bが新しく入るのは、10:00までです。"],
+    ["10:00","11:30","前場の後半","手法A・Bの、新しく入る時間は終わりました。"],
+    ["11:30","12:30","昼休み","昼の見立て（11:35ごろ）と、後場のシナリオを確かめる時間です。"],
+    ["12:30","15:00","後場","手法A・Bの、新しく入る時間は終わっています。"],
+    ["15:00","15:30","手じまい","コクピットの手法は15:20までに手じまい。持ち越しは15:25に決まります。"],
+    ["15:30","24:00","引け後","次の営業日の見立てを確かめる時間です。"]];
+  const phaseAt=hm=>PHASES.find(p=>p[0]<=hm&&hm<p[1])||PHASES[7];
+  let slotsOpen=false,phaseShown="";
+  function phaseBox(day,main,u){
+    const now=jstNow(),ph=now.off?["","","休みの日","次の営業日の見立てを確かめる時間です。"]:phaseAt(now.hm);phaseShown=ph[2];
+    const planToday=!!cat&&String(cat.date||"")===day,tp=planToday&&cat.today_plan||{},used=planToday&&Array.isArray(tp.methods)?tp.methods:[];
+    const forToday=!!main&&String(main.target_day||day)===day,stop=forToday&&u&&u.stop!==null?codesIn(u.stop):[];
+    const use='<div class="tp-ph-l"><small>メルが今日使う</small>'+(used.length?used.map(c=>mchip(c,"tp-use")).join(""):'<span class="tp-g">'+(planToday?esc(tp.state||"なし"):"今日の分はまだありません")+'</span>')+'</div>'+
+      (stop.length?'<div class="tp-ph-l"><small>アナリストが止める</small>'+mlist(u.stop,"tp-stop")+'</div>':'');
+    const times=[];
+    if(forToday&&!now.off)(Array.isArray(main.scenarios)?main.scenarios:[]).slice(0,3).map(scenario).forEach(s=>{if(s.raw===undefined)timesIn(s.sign).forEach(t=>times.push([t.padStart(5,"0"),s.label,s.what]));});
+    times.sort((a,b)=>a[0].localeCompare(b[0]));
+    const left=times.filter(x=>x[0]>=now.hm&&x[0]>="09:00"&&x[0]<="15:30");
+    const next=left.length?'<div class="tp-ph-l"><small>次に見る時刻</small>'+left.slice(0,3).map(x=>'<span class="tp-tl"><b>'+esc(x[0])+'</b>'+esc(x[1])+'（'+esc(x[2])+'）の合図</span>').join("")+'</div>':'';
+    const ts=cat&&cat.time_slots&&typeof cat.time_slots==="object"?cat.time_slots:null,slots=ts&&Array.isArray(ts.slots)?ts.slots:[],ms=ts&&ts.methods&&typeof ts.methods==="object"?ts.methods:{};
+    let table='<p class="tp-g">時間帯ごとの成績は、まだ読めません。</p>';
+    if(slots.length){
+      // the slot now; in a break the next one; after the close none
+      const i=now.off?-1:slots.findIndex(s=>String(s.to)>now.hm),cell=(c,k)=>Array.isArray(ms[c])&&ms[c][k]||{},info=c=>cat.methods.find(x=>x&&x.code===c)||{};
+      const codes=Object.keys(ms).filter(c=>/^R\d{1,2}$/.test(c));
+      const wip=x=>num(x.n)>0&&num(x.n)<MIN_N?' <span class="tp-tag tp-wip">検証中</span>':'';
+      table="";
+      if(i>=0){
+        const rows=codes.map(c=>({c,x:cell(c,i),m:info(c)})).filter(r=>num(r.x.n)>0).sort((a,b)=>(num(a.x.n)<MIN_N)-(num(b.x.n)<MIN_N)||num(b.x.mean_pct)-num(a.x.mean_pct));
+        table='<div class="tp-ph-t">'+esc(slots[i].label)+'に入った売買の成績'+(now.hm<String(slots[i].from)?'（次の時間帯）':'')+'</div>'+(rows.length?
+          '<table class="tp-rank"><tr><th>手法</th><th>向き</th><th>回数</th><th>勝率</th><th>1回平均</th><th>上位3日抜き</th></tr>'+rows.map(r=>'<tr'+(num(r.x.n)<MIN_N?' class="tp-few"':'')+'><td><b>'+esc(r.c)+'</b> '+esc(r.m.name||"")+
+            (used.includes(r.c)?' <span class="tp-tag tp-use">メルが今日使う</span>':'')+(stop.includes(r.c)?' <span class="tp-tag">止める</span>':'')+'</td>'+
+            '<td class="'+(r.m.side==="買い"?"tp-up":r.m.side==="空売り"?"tp-dn":"tp-n")+'">'+esc(r.m.side||"")+'</td><td>'+esc(num(r.x.n))+wip(r.x)+'</td><td>'+(num(r.x.win_pct)===null?"—":esc(num(r.x.win_pct).toFixed(0))+'%')+'</td>'+
+            '<td class="tp-key '+cls(r.x.mean_pct)+'">'+pct(r.x.mean_pct)+'</td><td class="'+cls(r.x.ex3)+'">'+pct(r.x.ex3)+'</td></tr>').join("")+'</table>':'<p class="tp-g">この時間帯に入った売買の記録はありません。</p>');
+      }
+      table+='<details class="tp-raw tp-slots"'+(slotsOpen?" open":"")+'><summary>全部の時間帯を見る</summary><table class="tp-rank"><tr><th>手法</th>'+slots.map((s,k)=>'<th'+(k===i?' class="tp-key"':'')+'>'+esc(s.label)+'</th>').join("")+'</tr>'+
+        codes.map(c=>'<tr><td><b>'+esc(c)+'</b> '+esc(info(c).name||"")+'</td>'+slots.map((s,k)=>{const x=cell(c,k);return '<td class="'+(num(x.n)>0?cls(x.mean_pct):"")+(k===i?" tp-key":"")+'">'+(num(x.n)>0?pct(x.mean_pct)+'<small>'+esc(num(x.n))+'回</small>'+wip(x):"—")+'</td>';}).join("")+'</tr>').join("")+'</table></details>'+
+        '<p class="tp-g">'+esc(ts.note||"")+'（'+esc(ts.last_day||"")+'まで）30回以上でも、合格の印や売買の合図ではありません。</p>';
+    }
+    return '<section class="tp-box tp-phase"><h3>いま：'+esc(ph[2])+'<small>'+esc(now.hm)+'・'+esc(ph[3])+'</small></h3>'+use+next+table+'</section>';
+  }
   function paint(){const box=document.getElementById("tp-body");if(!box)return;
     try{draw(box);}catch(_){box.innerHTML='<p class="tp-g">今日の作戦を表示できません（答えの形が違います）。トレード中のタブの「今日の予測シナリオ」を見てください。</p>';}
   }
@@ -6549,8 +6624,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     const techs=items.filter(x=>x.kind==="tech"),pres=items.filter(x=>x.kind==="pre");
     const main=techs[techs.length-1]||items[items.length-1]||null,pre=pres[pres.length-1]||null;
     const head='<div class="tp-title"><h2>今日の作戦</h2><small>'+esc(day)+'・アナリストの答えを並べ直したもの・研究のみ・売買の合図ではありません</small></div>';
-    if(!scn){box.innerHTML=head+'<p class="tp-g">予測シナリオをまだ読めません（PCの today_scenario_v1.json）。</p>'+rankBox(day);return;}
-    if(!main){box.innerHTML=head+'<p class="tp-g">今日の答えはまだありません（朝8:15ごろに出ます）。</p>'+rankBox(day);return;}
+    if(!scn){box.innerHTML=head+'<p class="tp-g">予測シナリオをまだ読めません（PCの today_scenario_v1.json）。</p>'+phaseBox(day,null,null)+rankBox(day);return;}
+    if(!main){box.innerHTML=head+'<p class="tp-g">今日の答えはまだありません（朝8:15ごろに出ます）。</p>'+phaseBox(day,null,null)+rankBox(day);return;}
     const next=String(main.target_day||"")>day;
     // 1. the verdict now, and how it changed through the day
     const vp=verdictParts(main.verdict);
@@ -6596,7 +6671,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const raw='<details class="tp-raw"><summary>元の文（'+esc(items.length)+'つの答え）</summary>'+items.map(o=>'<div class="tp-rawi"><b>'+esc(o.who||"")+'・'+esc(String(o.made_at||"").slice(11,16))+'</b>　'+esc(o.verdict||"")+
       '<ol>'+(Array.isArray(o.lines)?o.lines:[]).map(l=>'<li>'+esc(l)+'</li>').join("")+'</ol></div>').join("")+'</details>';
     const rank=rankBox(day);
-    box.innerHTML=head+top+methods+rank+scen+raw+'<p class="tp-note">'+esc(scn.note||"")+'</p>';
+    box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+raw+'<p class="tp-note">'+esc(scn.note||"")+'</p>';
   }
   const css=document.createElement("style");
   css.textContent='#tp-body{grid-column:1/-1;width:100%;display:flex;flex-direction:column;gap:12px;padding:0 4px 16px;color:#E8EAED;font-size:13px;line-height:1.6}'+
@@ -6621,10 +6696,125 @@ document.addEventListener("DOMContentLoaded",()=>{
     '.tp-time{padding:0 8px;border-radius:6px;background:#2a2d33;color:#E8EAED;font-weight:700}.tp-scn-t{font-size:13px;color:#d6d8dc}.tp-scn-t .tp-m{margin:2px 4px 2px 0}'+
     '.tp-miss{margin-top:10px;padding:6px 10px;border-radius:8px;background:#1c1c1e;color:#d6d8dc}.tp-miss b{margin-right:10px;color:#ffb74d}'+
     '.tp-rank{width:100%;border-collapse:collapse;font-size:12px}.tp-rank th{text-align:left;color:#9aa0a6;font-weight:400;padding:3px 6px;border-bottom:1px solid #303033}.tp-rank td{padding:4px 6px;border-bottom:1px solid #222225;vertical-align:top}.tp-rank td.tp-rk-v{color:#b8bcc2;text-align:left}.tp-rank td small{display:block;color:#80868b;font-size:11px}.tp-rank td.tp-key{font-weight:700;background:#17191c}.tp-rank td.tp-rk-s{color:#9aa0a6;white-space:nowrap}.tp-rank tr.tp-few td{opacity:.75}.tp-rank tr.tp-few td:first-child{color:#9aa0a6;font-size:11px}.tp-rk-btns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.tp-rk-b{padding:3px 12px;border-radius:14px;border:1px solid #33373D;background:#141518;color:#d6d8dc;font-size:12px;cursor:pointer}.tp-rk-b.tp-on{border-color:#4285f4;background:#1a2a44;color:#fff}.tp-tag.tp-wip{margin:0 0 2px;color:#ffb74d;border-color:#5a4a2f}.tp-rank tr.tp-few-h td{padding-top:10px;color:#9aa0a6;font-size:11px;border-bottom:1px solid #303033}.tp-hit{margin-left:4px;color:#9aa0a6;font-size:11px}.tp-an-note{display:block;width:100%;font-size:11px}.tp-rank td.tp-rk-v small{display:block;color:#80868b}.tp-tag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;border:1px solid #33373D;font-size:11px;color:#9aa0a6}.tp-tag.tp-use{color:#81c995;border-color:#2f5a3a}'+
+    '.tp-phase{border-color:#4285f4}.tp-ph-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}.tp-ph-l>small{color:#9aa0a6;font-size:12px;min-width:96px}.tp-ph-t{margin:10px 0 4px;font-weight:700}.tp-slots{margin-top:8px}.tp-rank th.tp-key{color:#E8EAED;font-weight:700;background:#17191c}'+
     '.tp-raw>summary{cursor:pointer;color:#9aa0a6;font-size:12px}.tp-rawi{margin:6px 0;font-size:12px;color:#b5b5ba}.tp-rawi ol{margin:2px 0 0;padding-left:20px}';
   document.head.appendChild(css);
   mount();load();
   setInterval(()=>{if(pane&&pane.classList.contains("active"))load();},120000);
+  setInterval(()=>{const n=jstNow();if(pane&&pane.classList.contains("active")&&phaseShown&&!n.off&&phaseAt(n.hm)[2]!==phaseShown)paint();},15000);
 });
+</script>
+<script>
+// OWNER 2026-12-15 「テーマ別のヒートマップのタブを作って。囲みはテーマタブのテーマ（Grok1号のテーマ・セキュリティ・Anthropic関連・宇宙・ゲーム・IPO・業種の上位）、
+// 四角の大きさは今日の売買代金、色は前日比、出来高がふだんの同じ時刻の3倍以上は太い枠、テーマの見出しに売買代金・上げた数・平均の前日比、売買代金の多い順。…
+// 監視100の外の銘柄は…取れなければ遅れのある値段で「◯分前」と出す。…表示だけで注文はしない」
+// The 100 rows come with every ms2RssUpdate (volume x VWAP). The others: /theme_outside.json (the Collector's extra sheet in the same
+// workbook) when it is fresh, else the delayed price of /theme_heatmap.json with its age. Display only: no voice, no signal, no order card.
+(()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const num=v=>{const x=Number(v);return v===null||v===undefined||v===""||!Number.isFinite(x)?null:x;};
+  const pc=v=>v===null?"—":(v>0?"+":"")+v.toFixed(1)+"%";
+  const oku=v=>v>=100?Math.round(v).toLocaleString()+"億":v>=10?v.toFixed(0)+"億":v.toFixed(1)+"億";
+  const jst=()=>{const d=new Date(Date.now()+9*3600e3);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60};};
+  const toMin=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
+  const HOT=3,W=540,H=300;
+  let pane=null,feed=null,out=null,rows=new Map(),rowsAt=0,rowsTime="",drawnAt=0;
+  const active=()=>!!pane&&pane.classList.contains("active");
+  const outLive=day=>!!out&&out.day===day&&out.state==="READY"&&Date.now()-Date.parse(out.read_at)<90000;
+  async function get(u){try{const r=await fetch(u+"?t="+Date.now(),{cache:"no-store"});return r.ok?await r.json():null;}catch(_){return null;}}
+  async function loadFeed(){const v=await get("/theme_heatmap.json");
+    feed=v&&v.schema_version==="100b-v10-theme-heatmap-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&Array.isArray(v.themes)&&v.stocks&&typeof v.stocks==="object"?v:null;draw();}
+  async function loadOut(){const v=await get("/theme_outside.json");
+    out=v&&v.schema_version==="100b-v10-theme-outside-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.quotes&&typeof v.quotes==="object"?v:null;}
+  // the usual turnover up to this minute: the slots are 5 minutes apart with the lunch break taken out
+  function usual(base,min){
+    if(!Array.isArray(base)||min<545)return null;
+    const m=min<=690?min:min<750?690:Math.min(min,930)-60,k=(m-545)/5,i=Math.floor(k),a=num(base[i]),b=num(base[Math.min(i+1,base.length-1)]);
+    return a===null?null:b===null?a:a+(b-a)*(k-i);
+  }
+  function value(code,now){
+    const s=feed.stocks[code];if(!s)return null;
+    const o={code,name:s.name||code,yen:null,chg:null,x:null,age:null,late:false};
+    if(s.in100===true){
+      const r=rows.get(code);if(!r)return o;
+      const p=num(r.price),v=num(r.volume),w=num(r.vwap);
+      if(String(r.source_timestamp_at||"").slice(0,10)!==now.day||!(p>0))return o;
+      o.chg=num(r.change_pct);o.yen=v>0&&w>0?v*w/1e8:null;
+      // after the close the day's recorded turnover is compared (the usual figures have no closing auction in them)
+      if(now.min>=930)o.x=num(s.x_close);else{const u=usual(s.base,now.min);if(u>0&&o.yen!==null)o.x=o.yen/u;}
+      return o;
+    }
+    const q=outLive(now.day)?out.quotes[code]:null,l=s.late&&typeof s.late==="object"?s.late:null,prev=num(q&&q.prev)>0?num(q.prev):num(s.prev);
+    if(q&&num(q.price)>0&&num(q.volume)>0&&num(q.vwap)>0){o.yen=num(q.volume)*num(q.vwap)/1e8;o.chg=prev>0?(num(q.price)/prev-1)*100:null;}
+    else if(l&&num(l.price)>0){o.late=true;o.yen=num(l.yen);o.chg=prev>0?(num(l.price)/prev-1)*100:null;}
+    if(l){o.x=num(l.x);o.age=Math.max(0,Math.round(Math.min(now.min,930)-toMin(l.at)));}
+    return o;
+  }
+  function squarify(vals,w,h){
+    const sum=vals.reduce((a,b)=>a+b,0),v=vals.map(z=>z*w*h/sum),res=[];let x=0,y=0,i=0;
+    while(i<v.length){
+      const s=Math.min(w,h);let row=[],best=Infinity;
+      while(i<v.length){const r=row.concat(v[i]),a=r.reduce((p,q)=>p+q,0),worst=Math.max(...r.map(z=>Math.max(s*s*z/a/a,a*a/(s*s*z))));if(row.length&&worst>best)break;row=r;best=worst;i++;}
+      const a=row.reduce((p,q)=>p+q,0)/s;let p=0;
+      row.forEach(z=>{const L=z/a;res.push(w>=h?[x,y+p,a,L]:[x+p,y,L,a]);p+=L;});
+      if(w>=h){x+=a;w-=a;}else{y+=a;h-=a;}
+    }
+    return res;
+  }
+  function color(c){if(c===null)return "#2a2d33";const z=Math.max(-1,Math.min(1,c/4)),b=[44,46,52],t=z>0?[15,150,92]:[214,52,66];return "rgb("+b.map((v,i)=>Math.round(v+(t[i]-v)*Math.abs(z))).join(",")+")";}
+  function box(t,now){
+    const all=t.codes.map(c=>value(c,now)).filter(Boolean),v=all.filter(s=>s.yen>0).sort((a,b)=>b.yen-a.yen);
+    if(!v.length)return {yen:0,html:'<section class="hm-box"><h3>'+esc(t.theme)+'</h3><p class="hm-g">今日の売買はまだありません（'+esc(all.length)+'銘柄）。</p></section>'};
+    const yen=v.reduce((a,s)=>a+s.yen,0),ch=v.filter(s=>s.chg!==null),up=ch.filter(s=>s.chg>0).length,avg=ch.length?ch.reduce((a,s)=>a+s.chg,0)/ch.length:null;
+    const wx=v.filter(s=>s.x>0),x=wx.length?wx.reduce((a,s)=>a+s.yen,0)/wx.reduce((a,s)=>a+s.yen/s.x,0):null,pos=squarify(v.map(s=>s.yen),W,H);
+    const cells=v.map((s,i)=>{
+      const [a,b,w,h]=pos[i],hot=s.x>=HOT,ago=s.late&&now.min<930,fs=Math.min(17,h/(ago?5.4:4.4),w/6.4),full=fs>=8.5,small=!full&&w>=34&&h>=24;
+      const tip=s.name+"（"+s.code+"） "+pc(s.chg)+"・売買代金 "+oku(s.yen)+"・ふだんの "+(s.x===null?"—":s.x.toFixed(1)+"倍")+(ago?"・"+s.age+"分前の値":"");
+      return '<div class="hm-c'+(hot?" hm-hot":"")+'" title="'+esc(tip)+'" style="left:'+(a/W*100).toFixed(2)+'%;top:'+(b/H*100).toFixed(2)+'%;width:'+(w/W*100).toFixed(2)+'%;height:'+(h/H*100).toFixed(2)+'%;background:'+color(s.chg)+(full?';font-size:'+fs.toFixed(1)+'px':'')+'">'+
+        (full?'<b>'+esc(s.name)+'</b><i>'+esc(s.code)+'</i><span>'+esc(pc(s.chg))+(s.x===null?"":" "+esc(s.x.toFixed(1))+"倍")+'</span>'+(ago?'<i>'+esc(s.age)+'分前</i>':''):small?'<i class="hm-s">'+esc(s.code)+'<br>'+esc(pc(s.chg))+'</i>':'')+'</div>';}).join("");
+    const hot=v.filter(s=>s.x>=HOT).sort((a,b)=>b.x-a.x);
+    return {yen,html:'<section class="hm-box"><h3>'+esc(t.theme)+'</h3><div class="hm-h"><b>'+esc(oku(yen))+'</b><span>ふだんの '+(x===null?"—":esc(x.toFixed(1))+"倍")+'</span><span>上げ '+esc(up)+'/'+esc(ch.length)+'</span><span class="'+(avg>0?"hm-up":avg<0?"hm-dn":"")+'">平均 '+esc(pc(avg))+'</span></div><div class="hm-m">'+cells+'</div>'+
+      (hot.length?'<p class="hm-hotl">3倍以上：'+hot.slice(0,6).map(s=>esc(s.name)+'（'+esc(s.code)+'）'+esc(s.x.toFixed(1))+'倍 '+esc(pc(s.chg))).join("・")+'</p>':'')+'</section>'};
+  }
+  function draw(){
+    const b=document.getElementById("hm-body");if(!b||!active())return;drawnAt=Date.now();
+    try{
+      const now=jst(),head='<div class="hm-title"><h2>テーマ別ヒートマップ</h2><small>大きさ＝今日の売買代金・色＝前日比（緑 上げ／赤 下げ）・黄色い太い枠＝売買代金がふだんの同じ時刻の3倍以上・売買代金の多い順。表示だけで売買の合図ではありません</small></div>';
+      if(!feed){b.innerHTML=head+'<p class="hm-g">テーマの材料をまだ読めません（PCの theme_heatmap_v1.json）。</p>';return;}
+      if(feed.day!==now.day){b.innerHTML=head+'<p class="hm-g">今日の材料はまだありません（平日の朝8:50ごろから。最後は '+esc(feed.day)+'）。</p>';return;}
+      const old=now.min>=540&&now.min<930&&Date.now()-rowsAt>60000;
+      const bx=feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>box(t,now)).sort((p,q)=>q.yen-p.yen);
+      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（60秒以上止まっています）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍だけ、おくれた値から':now.min>=930?'引けまでのおくれた値（Yahoo）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p><div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
+    }catch(_){b.innerHTML='<p class="hm-g">ヒートマップを表示できません（材料の形が違います）。</p>';}
+  }
+  function mount(){
+    const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;
+    if(!nav||!main||document.querySelector('.cockpit-tab[data-tab="theme-heatmap"]'))return;
+    pane=document.createElement("div");pane.className="tab-pane";pane.dataset.pane="theme-heatmap";pane.style.gridColumn="1/-1";
+    pane.innerHTML='<div id="hm-body"><p class="hm-g">読み込み中…</p></div>';main.append(pane);
+    const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="theme-heatmap";b.type="button";b.textContent="ヒートマップ";
+    const after=nav.querySelector('.cockpit-tab[data-tab="today-plan"]')||nav.querySelector('.cockpit-tab[data-tab="scalp"]');
+    if(after&&after.nextSibling)nav.insertBefore(b,after.nextSibling);else nav.append(b);
+    b.onclick=()=>{document.querySelectorAll(".cockpit-tabs .cockpit-tab[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
+      document.querySelectorAll(".tab-pane").forEach(x=>x.classList.toggle("active",x===pane));try{localStorage.setItem("cockpitTabV5","theme-heatmap");}catch(_){}loadOut().then(loadFeed);};
+    try{if(localStorage.getItem("cockpitTabV5")==="theme-heatmap")b.click();}catch(_){}
+    setInterval(()=>{if(active())loadFeed();},60000);
+    setInterval(()=>{if(active())loadOut();},15000);
+  }
+  document.addEventListener("ms2RssUpdate",e=>{
+    const d=e.detail||{},a=Array.isArray(d.all_targets)?d.all_targets:[];if(!a.length)return;
+    rows=new Map(a.filter(Boolean).map(r=>[String(r.ticker||"").replace(/\.T$/,""),r]));rowsAt=Date.now();rowsTime=String(d.updated_at||"").slice(11,19);
+    if(active()&&Date.now()-drawnAt>=10000)draw();
+  });
+  const css=document.createElement("style");
+  css.textContent='#hm-body{grid-column:1/-1;width:100%;padding:0 4px 16px;color:#E8EAED;font-size:13px}.hm-title{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.hm-title h2{margin:0;font-size:18px}.hm-title small,.hm-g{color:#9aa0a6;font-size:12px}'+
+    '.hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:760px){.hm-grid{grid-template-columns:1fr}}.hm-box{border:1px solid #303033;border-radius:12px;background:#111113;padding:10px 12px;min-width:0}.hm-box h3{margin:0;font-size:14px;line-height:1.4}'+
+    '.hm-h{display:flex;flex-wrap:wrap;gap:2px 14px;margin:2px 0 6px;font-size:13px;color:#c8ccd2}.hm-h b{color:#fff}.hm-up{color:#5cddb0!important}.hm-dn{color:#f0616c!important}'+
+    '.hm-m{position:relative;width:100%;aspect-ratio:540/300;background:#0c0d0f;overflow:hidden}.hm-c{position:absolute;box-sizing:border-box;border:1px solid #0c0d0f;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2;color:#fff;overflow:hidden}'+
+    '.hm-c span{white-space:nowrap}.hm-c b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-c i{font-style:normal;font-size:.8em;color:#dfe3e8}.hm-c i.hm-s{font-size:9px;line-height:1.15}.hm-c.hm-hot{border:3px solid #ffd166;z-index:1}.hm-hotl{margin:6px 0 0;font-size:12px;color:#ffd166}';
+  document.head.appendChild(css);
+  // after the 今日の作戦 tab mounts (it is the anchor for the button's place)
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,60));else setTimeout(mount,60);
+})();
 </script>
 </body></html>

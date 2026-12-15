@@ -2489,6 +2489,134 @@ if ($null -eq $scalp8StartConfig) {
     Initialize-Scalp8
 }
 
+# OWNER 2026-12-15 「テーマ別のヒートマップ…監視100の外の銘柄は、まず今のExcelの中で値段が取れるか…別のExcelは立ち上げない」:
+# one extra hidden sheet THEME_OUT in the SAME workbook for the theme stocks outside the 100 (at most 120; 5 RssMarket items each),
+# written to RuntimeDir\theme_outside_v1.json for the heatmap tab. Display only: nothing here feeds a signal, gate, freshness, Brain,
+# voice or order, and the sheet of the 100 is not touched.
+# It runs only in the wait at the end of the loop (all decisions and voices of the loop are done), with short Excel waits: 10 rows of
+# formulas a pass from 08:50, then one range read every 15 s. 5 failures, or a loop that became slow (the middle of the last 20 busy
+# times over 8 s), clear the formulas and stop it until the Collector restarts; the screen then shows the delayed prices.
+# Local switch: theme_outside_config.json next to this script, {"schema":"100b-theme-outside-config-v1","enabled":true}. Missing -> OFF.
+$script:themeOut = @{ State = 'WAIT'; Sheet = $null; Codes = @(); Next = 0; Fails = 0; RetryAt = [datetime]::MinValue; ReadAt = [datetime]::MinValue
+    RecordAt = [datetime]::MinValue; Busy = (New-Object System.Collections.Generic.List[double]); Reason = '' }
+$themeOutMax = 120
+$themeOutItems = @("現在値", "現在値詳細時刻", "前日終値", "出来高", "出来高加重平均")
+function Test-ThemeOutEnabled([string]$Dir) {
+    try {
+        $f = Join-Path $Dir "theme_outside_config.json"
+        if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { return $false }
+        $cfg = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        return ($null -ne $cfg -and [string]$cfg.schema -ceq "100b-theme-outside-config-v1" -and $cfg.enabled -eq $true)
+    } catch { return $false }
+}
+function Get-ThemeOutCodes([string]$Dir, [string]$Today) {
+    # the stocks outside the 100 of today's theme_heatmap_v1.json; another day's file or a bad flag gives none
+    try {
+        $v = [IO.File]::ReadAllText((Join-Path $Dir "theme_heatmap_v1.json"), [Text.Encoding]::UTF8) | ConvertFrom-Json
+        if ([string]$v.schema_version -cne "100b-v10-theme-heatmap-v1" -or $v.real_submit_allowed -ne $false -or [string]$v.day -cne $Today) { return @() }
+        return @($v.stocks.PSObject.Properties | Where-Object { $_.Value.in100 -eq $false -and (Test-Scalp8Code ([string]$_.Name)) } | ForEach-Object { [string]$_.Name } | Select-Object -First $themeOutMax)
+    } catch { return @() }
+}
+function New-ThemeOutFormulas([string[]]$Codes) {
+    $cells = New-Object 'object[,]' $Codes.Count, 6
+    for ($r = 0; $r -lt $Codes.Count; $r++) {
+        $cells[$r, 0] = $Codes[$r] + ".T"
+        for ($c = 0; $c -lt 5; $c++) { $cells[$r, ($c + 1)] = '=RssMarket("' + $Codes[$r] + '.T","' + $themeOutItems[$c] + '")' }
+    }
+    return , $cells
+}
+function ConvertTo-ThemeOutQuotes($Data, [string[]]$Codes) {
+    # Value2 is 1-based; an Excel error comes as a negative integer and a waiting cell as text: only a price above 0 in its own row counts
+    $quotes = [ordered]@{}
+    for ($i = 0; $i -lt $Codes.Count; $i++) {
+        if ([string]$Data[($i + 1), 1] -cne ($Codes[$i] + ".T")) { continue }
+        $n = @($null, $null, $null, $null)
+        $cols = @(2, 4, 5, 6)
+        for ($k = 0; $k -lt 4; $k++) {
+            $x = 0.0
+            $col = $cols[$k]
+            $cellText = [string]$Data[($i + 1), $col]
+            if ([double]::TryParse($cellText, [ref]$x) -and $x -gt 0) { $n[$k] = $x }
+        }
+        if ($null -eq $n[0]) { continue }
+        $quotes[$Codes[$i]] = [ordered]@{ price = $n[0]; prev = $n[1]; volume = $n[2]; vwap = $n[3]; time = ([string]$Data[($i + 1), 3]) }
+    }
+    return $quotes
+}
+function Write-ThemeOutFile([string]$Dir, [datetime]$Now, [string]$State, $Quotes) {
+    $text = ([ordered]@{ schema_version = "100b-v10-theme-outside-v1"; real_submit_allowed = $false; trade_instruction = $false; day = $Now.ToString("yyyy-MM-dd");
+        read_at = $Now.ToString("yyyy-MM-ddTHH:mm:ss+09:00"); state = $State; reason = [string]$script:themeOut.Reason; quotes = $Quotes }) | ConvertTo-Json -Compress -Depth 4
+    Write-AtomicUtf8 (Join-Path $Dir "theme_outside_v1.json") $text
+}
+function Stop-ThemeOutside([string]$Dir, [datetime]$Now, [string]$Reason) {
+    $script:themeOut.State = 'OFF'
+    $script:themeOut.Reason = ($Reason -replace '[\r\n,"]', ' ')
+    Write-Host ("[THEME_OUT] OFF - " + $script:themeOut.Reason) -ForegroundColor DarkYellow
+    try { if ($null -ne $script:themeOut.Sheet) { Invoke-ExcelCom -Retries 4 -Label "テーマ外シート片付け" -Action { $script:themeOut.Sheet.Range("A1:F" + [string]$themeOutMax).ClearContents() } | Out-Null } } catch { }
+    try { Write-ThemeOutFile $Dir $Now 'STOPPED' ([ordered]@{}) } catch { }
+}
+function Invoke-ThemeOutsideStep([string]$Dir, [string]$DayDir, [double]$LoopBusyMs) {
+    $o = $script:themeOut
+    $at = Get-Date
+    if ($o.State -eq 'OFF' -or $at -lt $o.RetryAt) { return }
+    $hm = $at.ToString("HH:mm")
+    if ($at.DayOfWeek -in @([DayOfWeek]::Saturday, [DayOfWeek]::Sunday) -or $hm -lt "08:50" -or $hm -gt "15:40") { return }
+    try {
+        if ($o.State -eq 'WAIT') {
+            if (-not (Test-ThemeOutEnabled $Dir)) { $o.RetryAt = $at.AddSeconds(60); return }
+            $codes = @(Get-ThemeOutCodes $Dir $at.ToString("yyyy-MM-dd"))
+            if ($codes.Count -lt 1) { $o.RetryAt = $at.AddSeconds(60); return }
+            $sheet = $null
+            try { $sheet = Invoke-ExcelCom -Retries 2 -Label "テーマ外シート確認" -Action { $book.Worksheets.Item("THEME_OUT") } } catch { $sheet = $null }
+            if ($null -eq $sheet) {
+                # Added for this session only (Safe Stop closes the workbook without saving).
+                $sheet = Invoke-ExcelCom -Retries 4 -Label "テーマ外シート作成" -Action { $book.Worksheets.Add() }
+                if ($null -eq $sheet) { throw "THEME_OUT_ADD_RETURNED_NULL" }
+                try { Invoke-ExcelCom -Retries 4 -Label "テーマ外シート命名" -Action { $sheet.Name = "THEME_OUT" } | Out-Null }
+                catch { try { $sheet.Delete() | Out-Null } catch { }; throw }
+            } else {
+                Invoke-ExcelCom -Retries 4 -Label "テーマ外シート空に" -Action { $sheet.Range("A1:F" + [string]$themeOutMax).ClearContents() } | Out-Null
+            }
+            Invoke-ExcelCom -Retries 4 -Label "テーマ外シート非表示" -Action { $sheet.Visible = 0 } | Out-Null
+            $o.Sheet = $sheet; $o.Codes = $codes; $o.Next = 0; $o.State = 'SETUP'
+            return
+        }
+        if ($o.State -eq 'SETUP') {
+            $part = @($o.Codes | Select-Object -Skip $o.Next -First 10)
+            $cells = New-ThemeOutFormulas $part
+            $address = "A" + [string]($o.Next + 1) + ":F" + [string]($o.Next + $part.Count)
+            Invoke-ExcelCom -Retries 4 -Label "テーマ外の式設定" -Action { $o.Sheet.Range($address).FormulaLocal = $cells } | Out-Null
+            $o.Next += $part.Count
+            if ($o.Next -ge $o.Codes.Count) { $o.State = 'READY'; $o.Busy.Clear(); Write-Host ("[THEME_OUT] READY (display only) " + [string]$o.Codes.Count) -ForegroundColor Green }
+            return
+        }
+        $o.Busy.Add($LoopBusyMs)
+        if ($o.Busy.Count -gt 20) { $o.Busy.RemoveAt(0) }
+        if ($o.Busy.Count -eq 20 -and (@($o.Busy | Sort-Object)[10]) -gt 8000) { Stop-ThemeOutside $Dir $at "COLLECTOR_SLOW"; return }
+        if (($at - $o.ReadAt).TotalSeconds -lt 15) { return }
+        if (-not (Test-ThemeOutEnabled $Dir)) { Stop-ThemeOutside $Dir $at "SWITCHED_OFF"; return }
+        $o.ReadAt = $at
+        $address = "A1:F" + [string]$o.Codes.Count
+        $packet = Invoke-ExcelCom -Retries 2 -Label "テーマ外の値取得" -Action { [pscustomobject]@{ Data = $o.Sheet.Range($address).Value2 } }
+        $quotes = ConvertTo-ThemeOutQuotes $packet.Data $o.Codes
+        Write-ThemeOutFile $Dir $at 'READY' $quotes
+        $o.Fails = 0
+        if (($at - $o.RecordAt).TotalSeconds -ge 60 -and $hm -ge "09:00" -and $hm -le "15:30" -and $quotes.Count -gt 0) {
+            $o.RecordAt = $at
+            $csv = Join-Path $DayDir "theme_outside.csv"
+            Ensure-Csv $csv "captured_at,code,price,prev_close,volume,vwap,quote_time"
+            $stamp = $at.ToString("yyyy-MM-dd HH:mm:ss")
+            Add-RecordLines $csv @($quotes.Keys | ForEach-Object { $q = $quotes[$_]; (@($stamp, $_, $q.price, $q.prev, $q.volume, $q.vwap, $q.time) | ForEach-Object { ([string]$_) -replace '[\r\n,"]', ' ' }) -join "," })
+        }
+    } catch {
+        $o.Fails++
+        $o.RetryAt = (Get-Date).AddSeconds(30)
+        $why = [string]$_.Exception.Message
+        Write-Host ("[THEME_OUT] WARN " + [string]$o.Fails + " " + $o.State + ": " + $why) -ForegroundColor DarkYellow
+        if ($o.Fails -ge 5) { Stop-ThemeOutside $Dir (Get-Date) ("FAILED_" + $o.State + " " + $why.Substring(0, [Math]::Min(120, $why.Length))) }
+    }
+}
+
 # OWNER 2026-10-23 夜 「コントロールに保有株をカード表示追加、場中、売買したら保有中」「両方 ただし分けて表示」:
 # the OWNER's real holdings are read with the RSS list functions that only READ the account
 # (RssMarginPositionList = 信用建玉一覧, RssPositionList = 現物保有一覧, RssExecutionList = 約定一覧 for the
@@ -4882,6 +5010,8 @@ try {
         $waitStarted = Get-Date
         $waitUntil = $waitStarted.AddSeconds($IntervalSeconds)
         $waitReads = 0
+        # OWNER 2026-12-15: the theme stocks outside the 100 (display only, see THEME_OUT above), inside the wait; no error leaves it
+        try { Invoke-ThemeOutsideStep $PSScriptRoot $dayDir $loopBusyMs } catch { }
         while ((Get-Date) -lt $waitUntil) {
             if ($null -ne $scalp8ReadBlock -and ((Get-Date) - $scalp8LastReadAt).TotalMilliseconds -ge $Scalp8ReadEveryMs) {
                 $beforeRead = $scalp8LastReadAt
