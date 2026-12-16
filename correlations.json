@@ -1,6 +1,92 @@
 {
-  "updated_at": "2026-12-17 02:32:04 JST",
+  "updated_at": "2026-12-17 07:50:58 JST",
   "relationships": [
+    {
+      "anchor": "キオクシアHD（285A）",
+      "anchor_ticker": "285A.T",
+      "peer": "MU",
+      "peer_ticker": "MU",
+      "relation": "米国前日→日本の寄り（窓）",
+      "expected": "正相関",
+      "reason": "DRAM/NANDを含む米国メモリ地合い",
+      "corr20": 0.63,
+      "corr60": 0.67,
+      "sample20": 20,
+      "sample60": 60,
+      "intraday_corr": null,
+      "lead_bars": null,
+      "bars": 0,
+      "gap_test": {
+        "days": 483,
+        "corr_all": 0.55,
+        "corr_first_half": 0.58,
+        "corr_second_half": 0.53,
+        "corr_after_open": -0.06,
+        "big_days": 303,
+        "big_same_dir_pct": 77.6,
+        "corr20": 0.63,
+        "corr60": 0.67,
+        "since": "2024-12-19"
+      },
+      "state": "確認",
+      "confidence": 78,
+      "anchor_today": {
+        "ret": 4.73,
+        "or15": "上抜け",
+        "vwap": "上",
+        "ema": "上向き"
+      },
+      "peer_today": {
+        "ret": null,
+        "or15": "—",
+        "vwap": "—",
+        "ema": "—"
+      },
+      "decision": "寄りの窓の向きの確認に使う（寄った後の方向には使わない）"
+    },
+    {
+      "anchor": "キオクシアHD（285A）",
+      "anchor_ticker": "285A.T",
+      "peer": "SNDK",
+      "peer_ticker": "SNDK",
+      "relation": "米国前日→日本の寄り（窓）",
+      "expected": "正相関",
+      "reason": "NAND・SSD価格と米国メモリ株",
+      "corr20": 0.7,
+      "corr60": 0.74,
+      "sample20": 20,
+      "sample60": 60,
+      "intraday_corr": null,
+      "lead_bars": null,
+      "bars": 0,
+      "gap_test": {
+        "days": 447,
+        "corr_all": 0.62,
+        "corr_first_half": 0.63,
+        "corr_second_half": 0.61,
+        "corr_after_open": -0.03,
+        "big_days": 308,
+        "big_same_dir_pct": 74.7,
+        "corr20": 0.7,
+        "corr60": 0.74,
+        "since": "2025-02-17"
+      },
+      "state": "確認",
+      "confidence": 75,
+      "anchor_today": {
+        "ret": 4.73,
+        "or15": "上抜け",
+        "vwap": "上",
+        "ema": "上向き"
+      },
+      "peer_today": {
+        "ret": null,
+        "or15": "—",
+        "vwap": "—",
+        "ema": "—"
+      },
+      "decision": "寄りの窓の向きの確認に使う（寄った後の方向には使わない）"
+    },
     {
       "anchor": "SCREEN HD（7735）",
       "anchor_ticker": "7735.T",
@@ -21,12 +107,12 @@
         "corr_all": 0.66,
         "corr_first_half": 0.6,
         "corr_second_half": 0.69,
-        "corr_after_open": -0.1,
+        "corr_after_open": -0.11,
         "big_days": 196,
         "big_same_dir_pct": 88.8,
         "corr20": 0.79,
         "corr60": 0.76,
-        "since": "2024-12-18"
+        "since": "2024-12-19"
       },
       "state": "確認",
       "confidence": 89,
@@ -52,7 +138,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.77,
+      "corr20": 0.76,
       "corr60": 0.76,
       "sample20": 20,
       "sample60": 60,
@@ -67,9 +153,9 @@
         "corr_after_open": -0.08,
         "big_days": 196,
         "big_same_dir_pct": 86.7,
-        "corr20": 0.77,
+        "corr20": 0.76,
         "corr60": 0.76,
-        "since": "2024-12-18"
+        "since": "2024-12-19"
       },
       "state": "確認",
       "confidence": 87,
@@ -95,7 +181,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.79,
+      "corr20": 0.8,
       "corr60": 0.77,
       "sample20": 20,
       "sample60": 60,
@@ -110,9 +196,9 @@
         "corr_after_open": -0.09,
         "big_days": 196,
         "big_same_dir_pct": 87.2,
-        "corr20": 0.79,
+        "corr20": 0.8,
         "corr60": 0.77,
-        "since": "2024-12-18"
+        "since": "2024-12-19"
       },
       "state": "確認",
       "confidence": 87,
@@ -138,7 +224,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.73,
+      "corr20": 0.74,
       "corr60": 0.72,
       "sample20": 20,
       "sample60": 60,
@@ -153,9 +239,9 @@
         "corr_after_open": -0.12,
         "big_days": 196,
         "big_same_dir_pct": 85.7,
-        "corr20": 0.73,
+        "corr20": 0.74,
         "corr60": 0.72,
-        "since": "2024-12-18"
+        "since": "2024-12-19"
       },
       "state": "確認",
       "confidence": 86,
@@ -182,7 +268,7 @@
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
       "corr20": 0.76,
-      "corr60": 0.76,
+      "corr60": 0.75,
       "sample20": 20,
       "sample60": 60,
       "intraday_corr": null,
@@ -197,8 +283,8 @@
         "big_days": 196,
         "big_same_dir_pct": 84.7,
         "corr20": 0.76,
-        "corr60": 0.76,
-        "since": "2024-12-18"
+        "corr60": 0.75,
+        "since": "2024-12-19"
       },
       "state": "確認",
       "confidence": 85,
