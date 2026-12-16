@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T01:14:14.534368+09:00",
+  "updated_at": "2026-12-16T12:57:34.555766+09:00",
   "calendar": [
     {
       "code": "2217",
@@ -4770,10 +4770,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1248.0,
-        "return_5d_pct": 1.46,
-        "return_20d_pct": -1.19,
-        "momentum_direction": "中立"
+        "last_close": 1194.0,
+        "return_5d_pct": -2.29,
+        "return_20d_pct": -5.39,
+        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -4800,9 +4800,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 121600.0,
-        "return_5d_pct": 3.05,
-        "return_20d_pct": 0.66,
+        "last_close": 121400.0,
+        "return_5d_pct": 2.45,
+        "return_20d_pct": 0.75,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -4830,9 +4830,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 137100.0,
-        "return_5d_pct": 4.42,
-        "return_20d_pct": 0.37,
+        "last_close": 136500.0,
+        "return_5d_pct": 3.33,
+        "return_20d_pct": -0.8,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -14504,6 +14504,20 @@
   ],
   "catalysts": [
     {
+      "code": "624A",
+      "name": "かがやきＨＤ",
+      "title": "2027年６月期配当予想の修正に関するお知らせ",
+      "published_at": "2026-12-16T12:00:00+09:00",
+      "date": "2026-12-16",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261215597298.pdf",
+      "tags": [
+        "配当変更・内容要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "4847",
       "name": "ＩＷＩ",
       "title": "2027年６月期配当予想の修正（無配）に関するお知らせ",
@@ -17244,7 +17258,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-17",
   "momentum_validation": {
-    "resolved_n": 3418,
+    "resolved_n": 3463,
     "hit_rate_pct": 35.0,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
