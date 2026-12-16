@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-16 21:13:47 JST",
+  "updated_at": "2026-12-16 22:46:02 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -4656,22 +4656,6 @@
       "already_watched": true
     },
     {
-      "code": "3861",
-      "name": "Oji Holdings Corp.",
-      "exchange": "TSE",
-      "price": 841.4,
-      "change_pct": -1.4638716477339266,
-      "volume": 2875800,
-      "relative_volume": 1.0048042487028528,
-      "atr_pct": 1.66,
-      "vwap": 845.3,
-      "high": 853.1,
-      "low": 841.4,
-      "market_cap": 725161878961,
-      "sector": "Process Industries",
-      "already_watched": false
-    },
-    {
       "code": "7777",
       "name": "3-D Matrix, Ltd.",
       "exchange": "TSE",
@@ -4685,6 +4669,22 @@
       "low": 352,
       "market_cap": 47359237823,
       "sector": "Health Technology",
+      "already_watched": false
+    },
+    {
+      "code": "3861",
+      "name": "Oji Holdings Corp.",
+      "exchange": "TSE",
+      "price": 841.4,
+      "change_pct": -1.4638716477339266,
+      "volume": 2875800,
+      "relative_volume": 1.0048042487028528,
+      "atr_pct": 1.66,
+      "vwap": 845.3,
+      "high": 853.1,
+      "low": 841.4,
+      "market_cap": 725161878961,
+      "sector": "Process Industries",
       "already_watched": false
     },
     {
@@ -5147,7 +5147,7 @@
       "vwap": 207.63333333333333,
       "high": 209.7,
       "low": 204.8,
-      "market_cap": 48453671448,
+      "market_cap": 49086593136,
       "sector": "Process Industries",
       "already_watched": false
     },
