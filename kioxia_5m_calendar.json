@@ -1,7 +1,7 @@
 {
   "name": "キオクシアHD（285A）",
   "ticker": "285A.T",
-  "updated_at": "2026-12-16 15:36:04 JST",
+  "updated_at": "2026-12-16 19:05:58 JST",
   "source": "Yahoo Finance 285A.T 5分足（取得可能な直近60日）",
   "calendar": [
     {
@@ -3214,7 +3214,7 @@
     },
     {
       "date": "2026-12-16",
-      "ret": 4.38,
+      "ret": 4.73,
       "high": 7.34,
       "low": -2.58,
       "type": "上昇トレンド",
@@ -3280,7 +3280,7 @@
         4.595,
         4.082,
         4.332,
-        4.38
+        4.726
       ],
       "volume_path": [
         3326000.0,
@@ -3343,13 +3343,13 @@
         150598900.0,
         152415900.0,
         154108200.0,
-        154312100.0
+        155490300.0
       ]
     }
   ],
   "current": {
     "date": "2026-12-16",
-    "ret": 4.38,
+    "ret": 4.73,
     "high": 7.34,
     "low": -2.58,
     "type": "上昇トレンド",
@@ -3415,7 +3415,7 @@
       4.595,
       4.082,
       4.332,
-      4.38
+      4.726
     ],
     "volume_path": [
       3326000.0,
@@ -3478,7 +3478,7 @@
       150598900.0,
       152415900.0,
       154108200.0,
-      154312100.0
+      155490300.0
     ]
   },
   "current_1m": [
@@ -6343,20 +6343,56 @@
       "c": 4.38,
       "price": 8746.0,
       "v": 203900
+    },
+    {
+      "t": "15:21",
+      "o": 4.3919,
+      "h": 4.5829,
+      "l": 4.38,
+      "c": 4.5829,
+      "price": 8763.0,
+      "v": 261300
+    },
+    {
+      "t": "15:22",
+      "o": 4.5829,
+      "h": 4.6545,
+      "l": 4.5471,
+      "c": 4.6426,
+      "price": 8768.0,
+      "v": 197200
+    },
+    {
+      "t": "15:23",
+      "o": 4.6306,
+      "h": 4.8932,
+      "l": 4.6306,
+      "c": 4.7738,
+      "price": 8779.0,
+      "v": 418400
+    },
+    {
+      "t": "15:24",
+      "o": 4.7738,
+      "h": 4.8454,
+      "l": 4.7022,
+      "c": 4.7261,
+      "price": 8775.0,
+      "v": 301300
     }
   ],
   "one_minute_source": "Yahoo Finance 285A.T 1分足",
   "one_minute_verified": true,
   "technical_levels": {
     "session_open": 8379.0,
-    "daily_ma5": 8922.8,
+    "daily_ma5": 8928.6,
     "pivot_p": 8801.0,
     "pivot_r1": 9077.0,
     "pivot_s1": 8448.0,
     "or15_high": 8436.0,
     "or15_low": 8236.0,
     "return_pct": {
-      "daily_ma5": 6.49,
+      "daily_ma5": 6.5593,
       "pivot_p": 5.0364,
       "pivot_r1": 8.3303,
       "pivot_s1": 0.8235,
@@ -6503,12 +6539,12 @@
         148220100.0,
         151237900.0
       ],
-      "similarity": 78.6,
+      "similarity": 78.7,
       "after_ret": 0.0,
       "max_up_after": 0.13,
       "max_down_after": -0.69,
       "score_components": {
-        "five_minute": 71.0,
+        "five_minute": 71.1,
         "us_market": 89.7,
         "credit_supply": 100.0
       },
@@ -6674,12 +6710,12 @@
         30743400.0,
         31110400.0
       ],
-      "similarity": 74.1,
+      "similarity": 73.9,
       "after_ret": 0.0,
       "max_up_after": 0.11,
       "max_down_after": -0.17,
       "score_components": {
-        "five_minute": 72.0,
+        "five_minute": 71.8,
         "us_market": 79.4,
         "credit_supply": null
       },
@@ -6833,12 +6869,12 @@
         131468600.0,
         131469200.0
       ],
-      "similarity": 71.5,
+      "similarity": 71.7,
       "after_ret": 0.0,
       "max_up_after": 0.0,
       "max_down_after": -0.82,
       "score_components": {
-        "five_minute": 60.6,
+        "five_minute": 61.0,
         "us_market": 88.3,
         "credit_supply": 100.0
       },
@@ -7004,12 +7040,12 @@
         79154500.0,
         79154600.0
       ],
-      "similarity": 62.5,
+      "similarity": 62.8,
       "after_ret": -0.04,
       "max_up_after": 0.59,
       "max_down_after": -0.55,
       "score_components": {
-        "five_minute": 62.3,
+        "five_minute": 62.7,
         "us_market": 62.9,
         "credit_supply": null
       },
@@ -7163,12 +7199,12 @@
         213964500.0,
         213964600.0
       ],
-      "similarity": 61.6,
+      "similarity": 61.7,
       "after_ret": 0.0,
       "max_up_after": 0.0,
       "max_down_after": 0.0,
       "score_components": {
-        "five_minute": 43.2,
+        "five_minute": 43.4,
         "us_market": 94.0,
         "credit_supply": 100.0
       },
@@ -7335,12 +7371,12 @@
       148220100.0,
       151237900.0
     ],
-    "similarity": 78.6,
+    "similarity": 78.7,
     "after_ret": 0.0,
     "max_up_after": 0.13,
     "max_down_after": -0.69,
     "score_components": {
-      "five_minute": 71.0,
+      "five_minute": 71.1,
       "us_market": 89.7,
       "credit_supply": 100.0
     },
@@ -7426,80 +7462,87 @@
   "gap_studies": [
     {
       "bucket": "GD 5%以上",
-      "sample": 7,
+      "sample": 10,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 14.3,
-      "gap_fill_rate": 0.0,
-      "median_day_ret": -2.78,
-      "median_max_up": 2.78,
-      "median_max_down": -4.58
+      "or15_up_rate": 50.0,
+      "close_up_rate": 30.0,
+      "gap_fill_rate": 10.0,
+      "median_day_ret": -2.92,
+      "median_max_up": 2.48,
+      "median_max_down": -4.66,
+      "median_or15_range": 3.91
     },
     {
       "bucket": "GD 3–5%",
-      "sample": 4,
+      "sample": 7,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 50.0,
-      "gap_fill_rate": 25.0,
-      "median_day_ret": 0.46,
-      "median_max_up": 1.87,
-      "median_max_down": -3.72
+      "or15_up_rate": 42.9,
+      "close_up_rate": 57.1,
+      "gap_fill_rate": 42.9,
+      "median_day_ret": 1.43,
+      "median_max_up": 3.44,
+      "median_max_down": -2.58,
+      "median_or15_range": 2.63
     },
     {
       "bucket": "GD 1–3%",
-      "sample": 6,
+      "sample": 5,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 66.7,
-      "gap_fill_rate": 83.3,
-      "median_day_ret": 2.59,
-      "median_max_up": 4.87,
-      "median_max_down": -2.02
+      "or15_up_rate": 20.0,
+      "close_up_rate": 80.0,
+      "gap_fill_rate": 80.0,
+      "median_day_ret": 1.46,
+      "median_max_up": 4.03,
+      "median_max_down": -1.88,
+      "median_or15_range": 2.17
     },
     {
       "bucket": "±1%以内",
-      "sample": 4,
+      "sample": 11,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 0.0,
-      "gap_fill_rate": 100.0,
-      "median_day_ret": -1.85,
-      "median_max_up": 3.31,
-      "median_max_down": -4.05
+      "or15_up_rate": 54.5,
+      "close_up_rate": 27.3,
+      "gap_fill_rate": 90.9,
+      "median_day_ret": -1.42,
+      "median_max_up": 1.94,
+      "median_max_down": -3.98,
+      "median_or15_range": 2.68
     },
     {
       "bucket": "GU 1–3%",
-      "sample": 4,
+      "sample": 11,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 25.0,
-      "gap_fill_rate": 75.0,
-      "median_day_ret": -2.33,
-      "median_max_up": 2.18,
-      "median_max_down": -4.96
+      "or15_up_rate": 45.5,
+      "close_up_rate": 45.5,
+      "gap_fill_rate": 54.5,
+      "median_day_ret": -0.35,
+      "median_max_up": 1.69,
+      "median_max_down": -2.43,
+      "median_or15_range": 2.15
     },
     {
       "bucket": "GU 3–5%",
-      "sample": 5,
+      "sample": 3,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 40.0,
-      "gap_fill_rate": 20.0,
-      "median_day_ret": -1.67,
-      "median_max_up": 5.05,
-      "median_max_down": -2.66
+      "or15_up_rate": 100.0,
+      "close_up_rate": 100.0,
+      "gap_fill_rate": 0.0,
+      "median_day_ret": 6.31,
+      "median_max_up": 7.03,
+      "median_max_down": -0.72,
+      "median_or15_range": 4.08
     },
     {
       "bucket": "GU 5%以上",
-      "sample": 9,
+      "sample": 12,
       "usable": true,
-      "source": "検証済み日足OHLC",
-      "close_up_rate": 33.3,
-      "gap_fill_rate": 44.4,
-      "median_day_ret": -3.56,
-      "median_max_up": 3.3,
-      "median_max_down": -5.18
+      "or15_up_rate": 50.0,
+      "close_up_rate": 25.0,
+      "gap_fill_rate": 33.3,
+      "median_day_ret": -3.29,
+      "median_max_up": 2.76,
+      "median_max_down": -4.77,
+      "median_or15_range": 3.72
     }
   ],
   "forecast_turns": [
