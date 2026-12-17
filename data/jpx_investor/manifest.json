@@ -449,5 +449,27 @@
     "sha256": "f3629eed7331a1ccea46b1b9cec653eeb42c0c43df6e9dab300253345b1224f1",
     "source_url": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/t13vrt000002r88x-att/Tousi_DV_W_20261130_20261204.csv",
     "local_file": "data/jpx_investor/derivative_2026-12-04_f3629eed7331.csv"
+  },
+  {
+    "dataset": "equity",
+    "period_start": "2026-12-07",
+    "period_end": "2026-12-11",
+    "retrieved_at": "2026-12-17T15:35:39+09:00",
+    "published_confirmed_at": "2026-12-17T15:35:39+09:00",
+    "revision": 1,
+    "sha256": "94713d82237fbb62ea389f4bb290c35d3a53cddc8f062660b4cf9d54c93087b2",
+    "source_url": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/e89ag20000002wlb-att/stock_1_w_20261207_20261211.xlsx",
+    "local_file": "data/jpx_investor/equity_2026-12-11_94713d82237f.xlsx"
+  },
+  {
+    "dataset": "derivative",
+    "period_start": "2026-12-07",
+    "period_end": "2026-12-11",
+    "retrieved_at": "2026-12-17T15:35:39+09:00",
+    "published_confirmed_at": "2026-12-17T15:35:39+09:00",
+    "revision": 1,
+    "sha256": "ac77bf0e80398f9a9208f69e23cffd3762395e9c87acdbcffacf0dd2cabc850e",
+    "source_url": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/e89ag20000002wca-att/Tousi_DV_W_20261207_20261211.csv",
+    "local_file": "data/jpx_investor/derivative_2026-12-11_ac77bf0e8039.csv"
   }
 ]
