@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-17T04:08:39.712835+09:00",
+  "updated_at": "2026-12-17T11:48:39.291600+09:00",
   "calendar": [
     {
       "code": "1433",
@@ -4669,10 +4669,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 48.0,
-        "return_5d_pct": 2.13,
-        "return_20d_pct": -4.0,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 47.0,
+        "return_5d_pct": 0.0,
+        "return_20d_pct": -4.08,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -4699,9 +4699,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 37600.0,
-        "return_5d_pct": 4.74,
-        "return_20d_pct": 3.01,
+        "last_close": 37150.0,
+        "return_5d_pct": 2.48,
+        "return_20d_pct": 3.19,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -4729,10 +4729,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1190.0,
-        "return_5d_pct": -0.5,
-        "return_20d_pct": -1.08,
-        "momentum_direction": "中立"
+        "last_close": 1250.0,
+        "return_5d_pct": 4.6,
+        "return_20d_pct": 4.08,
+        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -14334,6 +14334,49 @@
   ],
   "catalysts": [
     {
+      "code": "1897",
+      "name": "金下建設",
+      "title": "業績予想および配当予想の修正（特別配当）に関するお知らせ",
+      "published_at": "2026-12-17T11:30:00+09:00",
+      "date": "2026-12-17",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261211595560.pdf",
+      "tags": [
+        "業績修正・方向要確認",
+        "配当変更・内容要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "153A",
+      "name": "Ｇ－カウリス",
+      "title": "2026年12月期 配当予想の修正（増配）に関するお知らせ",
+      "published_at": "2026-12-17T08:40:00+09:00",
+      "date": "2026-12-17",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261217598072.pdf",
+      "tags": [
+        "増配"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "4462",
+      "name": "石原ケミカル",
+      "title": "（訂正）「自己株式立会外買付取引（ToSTNeT-3）による自己株式の買付けに関するお知らせ」の一部訂正について",
+      "published_at": "2026-12-17T07:45:00+09:00",
+      "date": "2026-12-17",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261217597868.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "6659",
       "name": "メディアリンクス",
       "title": "（訂正・数値データ訂正）「2023年３月期　第１四半期決算短信〔日本基準〕（連結）」の一部訂正について",
@@ -17643,7 +17686,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-18",
   "momentum_validation": {
-    "resolved_n": 3466,
+    "resolved_n": 3468,
     "hit_rate_pct": 35.0,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
