@@ -55,7 +55,7 @@ def rows_of(doc):
 
 def violations(doc: dict) -> list:
     """Look-ahead checks of one decision. Anything here keeps the decision out of the test."""
-    at, out = _time(doc["decision_at"]), [f for f in doc["flags"] if f.endswith("NOT_BEFORE_TODAY")]
+    at, out = _time(doc["decision_at"]), [f for f in doc["flags"] if f.endswith(("NOT_BEFORE_TODAY", "DATES_UNREADABLE"))]
     live = _time(doc["live_updated_at"])
     if live is None or live > at:
         out.append("LIVE_TIME_AFTER_DECISION")
@@ -115,10 +115,11 @@ class Tape:
             return {"state": "UNKNOWN_NO_FILL" if self.seen(start, until) else "UNKNOWN_GAP"}
         main = self._leave(ticker, side, i, HOLD, cost)
         main["exploratory"] = {str(h // 60): self._leave(ticker, side, i, h, cost) for h in EXPLORE}
-        if main["state"] == "FILLED_CLOSED":   # the best and the worst price on the way, before cost
+        if main["state"] == "FILLED_CLOSED":   # the best and the worst trade SEEN on the way, before cost; the true ones are not known
             a, j = rows[i][2], bisect.bisect_right(times, times[i] + HOLD)
             way = [side * (x[2] / a - 1) * 100 for x in rows[i:j]]
-            main["exploratory"].update(max_gain_pct=max(way), max_loss_pct=min(way))
+            main["exploratory"].update(way_basis="OBSERVED_TRADES", true_path="UNKNOWN", observed_max_gain_pct=max(way),
+                                       observed_max_loss_pct=min(way))
         return main
 
     def _leave(self, ticker: str, side: int, i: int, hold: int, cost) -> dict:
@@ -128,7 +129,7 @@ class Tape:
             return {"state": "NOT_APPLICABLE", "why": "SESSION_ENDS_FIRST"}
         j = bisect.bisect_right(times, leave) - 1
         if j <= i or leave - times[j] > MAX_AGE:
-            return {"state": "UNKNOWN_EXIT" if self.seen(leave - MAX_AGE, leave) else "UNKNOWN_GAP", "entry_time": rows[i][0]}
+            return {"state": "UNKNOWN_EXIT" if self.seen(max(leave - MAX_AGE, times[i] + 1), leave) else "UNKNOWN_GAP", "entry_time": rows[i][0]}
         a, b = rows[i][2], rows[j][2]
         gross, c = side * (b / a - 1) * 100, cost(side, a, b, ticker)
         return {"state": "FILLED_CLOSED", "entry_time": rows[i][0], "exit_time": rows[j][0], "entry_price": a, "exit_price": b,
@@ -175,6 +176,7 @@ class Volumes:
 
     def __init__(self, records: Path, day: str, *, no_market):
         """no_market(day): v10_positions_live._no_market, so the folders of weekends and holidays (the last day's values) are left out."""
+        self.day = day
         self.days = [p for p in sorted(Path(records).iterdir()) if p.name < day and len(p.name) == 10 and not no_market(p.name)
                      and (p / "market_snapshots.csv").is_file()][-VOL_DAYS:]
         self.opened, self.data = [p.name for p in self.days], []
@@ -213,18 +215,24 @@ class Volumes:
 
 
 def spread(row: dict, at: datetime) -> dict:
-    """From the record's own quote only; a quote that is not older than the decision is not used."""
+    """From the record's own quote only; a quote after the decision, on a row that was not fresh, or older than MAX_AGE is not used."""
     t = _time(row["source_timestamp_at"]) if row["source_timestamp_at"] else None
     if t is None or t > at:
         return {"value": None, "why": "NO_QUOTE_TIME" if t is None else "QUOTE_AFTER_DECISION"}
+    if row.get("row_fresh") is not True:
+        return {"value": None, "why": "ROW_NOT_FRESH"}
+    if (at - t).total_seconds() > MAX_AGE:
+        return {"value": None, "why": "QUOTE_TOO_OLD"}
     a, b = row["ask"], row["bid"]
     if not a or not b or a < b:
         return {"value": None, "why": "NO_QUOTE"}
     return {"value": (a - b) / ((a + b) / 2) * 100, "quote_time": t.isoformat()}
 
 
-def outcomes(docs: list, ticks: dict, ev, volumes: Volumes | None = None) -> dict:
-    """Every stock of every event, with P1 and P2."""
+def outcomes(docs: list, ticks: dict, ev, volumes: Volumes | None = None, *, ticks_day: str) -> dict:
+    """Every stock of every event of ONE day, with P1 and P2. ticks_day = the day the ticks were read from; another day is refused."""
+    if {d["decision_at"][:10] for d in docs} - {ticks_day} or (volumes is not None and volumes.day != ticks_day):
+        raise ValueError("NOT_THE_SAME_DAY")
     tape, rows, refused = Tape(ticks), [], []
     for doc in events(docs):
         bad = violations(doc)

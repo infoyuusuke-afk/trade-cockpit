@@ -95,11 +95,35 @@ def short_info(side: int, ticker: str, kinds: dict | None, quantity=None) -> dic
             "why": NOT_RECORDED}
 
 
-def path(tape: oc.Tape, quotes: Quotes, ticker: str, side: int, at: float, ev, *, kinds: dict | None = None, held_until: float | None = None) -> dict:
-    """at = the decision in clock seconds; held_until = the exit of the rule itself (clock seconds), when there is one."""
+def held(tape: oc.Tape, ticker: str, side: int, p1: dict) -> dict:
+    """The way of the rule's OWN trade (Tape.p1): from its own fill price and time to its own exit. The trades of the fill's second are left
+    out (they may be from before it), and the exit is the rule's exit price."""
+    if p1.get("state") != "FILLED_CLOSED":
+        return {"state": p1.get("state"), "why": p1.get("why")}
+    f, e, a = (oc.trading(oc.sec(p1["entry_time"])), oc.trading(oc.sec(p1["exit_time"])), p1["entry_price"])
+    pts = [(f, p1["entry_time"], a)] + [(t, r[0], r[2]) for t, r in zip(tape.at.get(ticker, []), tape.ticks.get(ticker, [])) if f < t < e]
+    pts.append((e, p1["exit_time"], p1["exit_price"]))
+    v = [side * (x[2] / a - 1) * 100 for x in pts]
+    best, worst = v.index(max(v)), v.index(min(v))
+    return {"state": "FILLED_CLOSED", "basis": "OBSERVED_TRADES", "true_path": "UNKNOWN", "entry_time": p1["entry_time"], "entry_price": a,
+            "exit_time": p1["exit_time"], "held_s": e - f, "trades_seen": len(pts) - 2,
+            "longest_silence_s": max(y[0] - x[0] for x, y in zip(pts, pts[1:])),
+            "mfe_observed_pct": v[best], "mfe_time": pts[best][1], "mfe_after_s": pts[best][0] - f,
+            "mae_observed_pct": v[worst], "mae_time": pts[worst][1], "mae_after_s": pts[worst][0] - f}
+
+
+def path(tape: oc.Tape, quotes: Quotes, ticker: str, side: int, at: float, ev, *, kinds: dict | None = None, p1: dict | None = None,
+         who: dict | None = None) -> dict:
+    """at = the decision in clock seconds; p1 = the rule's own trade (Tape.p1), kept apart under "held"; who = the decision record's
+    decision_id, candidate_id and selected. A selected one is SHADOW, any other BACKTEST (counterfactual); without who, selected is None."""
     t0 = oc.trading(at)
-    out = {"lane": "BACKTEST", "counterfactual": True, "real_submit_allowed": False, "ticker": ticker, "side": side, "decision_s": at,
+    who = who or {}
+    chosen = who.get("selected") is True
+    out = {"lane": "SHADOW" if chosen else "BACKTEST", "counterfactual": not chosen, "real_submit_allowed": False, "ticker": ticker,
+           "decision_id": who.get("decision_id"), "candidate_id": who.get("candidate_id"), "selected": who.get("selected"), "side": side, "decision_s": at,
            "order_assumed_s": oc.clock(t0 + oc.ENTRY_DELAY), "short": short_info(side, ticker, kinds)}
+    if p1 is not None:
+        out["held"] = held(tape, ticker, side, p1)
     main = tape.p2(ticker, side, at, ev.strict_cost_pct)
     if main["state"] == "NOT_APPLICABLE" and main.get("why") == "ENTRY_AFTER_15:20":
         return dict(out, entry_state="NOT_APPLICABLE", why=main["why"])
@@ -119,10 +143,8 @@ def path(tape: oc.Tape, quotes: Quotes, ticker: str, side: int, at: float, ev, *
                        exit_tick=ev.tick_size(g["exit_price"], ticker), exit_board=quotes.last(ticker, end), gross_pct=g["gross_pct"],
                        net_pct=g["net_pct"], cost=costs(side, price, g["exit_price"], ticker, ev), way=way(tape, ticker, side, i, end))
         elif g["state"].startswith("UNKNOWN"):
-            one["why"] = why_unknown(g["state"], quotes, ticker, end - oc.MAX_AGE, end)
+            one["why"] = why_unknown(g["state"], quotes, ticker, max(end - oc.MAX_AGE, f + 1), end)
         else:
             one["why"] = g.get("why")
         out["after"][str(h // 60)] = one
-    if held_until is not None and oc.trading(held_until) >= f:
-        out["held"] = way(tape, ticker, side, i, oc.trading(held_until))
     return out

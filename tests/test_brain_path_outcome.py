@@ -111,7 +111,7 @@ class Path(unittest.TestCase):
                 a, b = t.p2(T, side, AT, ev.strict_cost_pct), self.run_path(p, side=side)
                 if a["state"] == "FILLED_CLOSED":
                     self.assertEqual((a["net_pct"], a["exit_time"]), (b["after"]["30"]["net_pct"], b["after"]["30"]["exit_time"]))
-                    self.assertAlmostEqual(a["exploratory"]["max_gain_pct"], b["after"]["30"]["way"]["mfe_observed_pct"])
+                    self.assertAlmostEqual(a["exploratory"]["observed_max_gain_pct"], b["after"]["30"]["way"]["mfe_observed_pct"])
                 else:
                     self.assertNotEqual((b.get("after") or {}).get("30", {}).get("state"), "FILLED_CLOSED")
 
@@ -146,10 +146,31 @@ class Path(unittest.TestCase):
         self.assertEqual((s["margin_class"], s["could_borrow"], s["shortable_quantity"], s["checked_at"]), ("貸借銘柄", "UNKNOWN", None, None))
         self.assertEqual(self.run_path(EVERY, kinds=k)["short"], {"needed": False})
 
-    def test_held_until_the_rule_s_own_exit(self):
-        p = dict(EVERY)
-        p[AT + 100], p[AT + 200] = 1030, 1050
-        self.assertAlmostEqual(self.run_path(p, held_until=AT + 150)["held"]["mfe_observed_pct"], 3)
+    def test_held_is_the_rule_s_own_trade(self):
+        """The rule went in at 9:40 at 1010 and out at 9:50 at 1015: not counted from the 9:30:10 at 1000 of the fixed 30 minutes."""
+        a, p = AT + 600, dict(EVERY)
+        p.update({t: 1010 for t in EVERY if a <= t < a + 600})
+        p[a], p[a + 100], p[a + 700] = 2000, 1005, 3000   # a trade of the very second of the fill, the worst, and one after the exit
+        trade = {"state": "FILLED_CLOSED", "entry_time": hms(a), "exit_time": hms(a + 600), "entry_price": 1010.0, "exit_price": 1015.0}
+        h = self.run_path(p, p1=trade)["held"]
+        self.assertAlmostEqual(h["mfe_observed_pct"], 5 / 1010 * 100)
+        self.assertAlmostEqual(h["mae_observed_pct"], -5 / 1010 * 100)
+        self.assertEqual((h["mfe_after_s"], h["mae_after_s"], h["held_s"], h["true_path"]), (600, 100, 600, "UNKNOWN"))
+        s = self.run_path(p, side=-1, p1=trade)["held"]
+        self.assertAlmostEqual(s["mfe_observed_pct"], 5 / 1010 * 100)
+        self.assertEqual(self.run_path(p, p1={"state": "NOT_FILLED"})["held"], {"state": "NOT_FILLED", "why": None})
+
+    def test_a_blind_minute_right_after_the_fill_is_a_hole(self):
+        t = {T: [(hms(AT + 10), 0, 1000.0), (hms(AT + 700), 1, 1000.0)],
+             "9999.T": [(hms(s), 0, 500.0) for s in range(AT - 600, AT + 4000, 10) if not AT + 10 < s < AT + 610]}
+        q = board([s for s in range(AT - 60, AT + 4000, 10) if not AT + 10 < s < AT + 610])
+        got = bp.path(oc.Tape(t), q, T, 1, AT, ev)["after"]
+        self.assertEqual((got["1"]["why"], got["5"]["why"]), ("OBSERVATION_GAP", "OBSERVATION_GAP"))
+
+    def test_selected_and_not_selected_are_kept_apart(self):
+        w = {"decision_id": "d", "candidate_id": "d#1", "selected": True}
+        a, b = self.run_path(EVERY, who=w), self.run_path(EVERY, who=dict(w, selected=False))
+        self.assertEqual([(x["lane"], x["counterfactual"], x["candidate_id"]) for x in (a, b)], [("SHADOW", False, "d#1"), ("BACKTEST", True, "d#1")])
 
     def test_nothing_is_real(self):
         r = self.run_path(EVERY)

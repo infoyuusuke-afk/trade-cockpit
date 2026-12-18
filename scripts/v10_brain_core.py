@@ -454,9 +454,12 @@ def _read_json(path: Path, schema: str, meta: dict | None = None):
     if data.get("schema_version") != schema or data.get("real_submit_allowed") is not False:
         return None
     if meta is not None:
-        days = data.get("days") or []
-        meta[Path(path).name] = {"sha256": hashlib.sha256(raw).hexdigest(), "generated_at": data.get("generated_at"),
-                                 "last_day": days[-1] if days else None, "as_of": data.get("as_of_date")}
+        try:   # for the record only: whatever is wrong here, the data goes to the Brain as without a record
+            days = data.get("days") or []
+            meta[Path(path).name] = {"sha256": hashlib.sha256(raw).hexdigest(), "generated_at": data.get("generated_at"),
+                                     "last_day": days[-1] if days else None, "as_of": data.get("as_of_date")}
+        except Exception as exc:
+            meta[Path(path).name] = {"dates_unreadable": type(exc).__name__}
     return data
 
 

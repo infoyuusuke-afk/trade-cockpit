@@ -105,10 +105,10 @@ MANUAL_SCORE_AFTER_JST = (15, 35)
 # every 15 s into RuntimeDir/positions_live_v1.json and the Brain pick file. Display only.
 POSITIONS_MODULE = ("v10_positions_live", "53459a90c46418bfd0cb691e2ad1bf74d1653555")
 POSITIONS_INTERVAL = timedelta(seconds=15)
-BRAIN_CORE_MODULE = ("v10_brain_core", "e1a16f30cdd6e3e1df165f10ad3194c2ca9bf0c3")
+BRAIN_CORE_MODULE = ("v10_brain_core", "85420406863828a8e455809577a0da3748af049c")
 # OWNER 2026-12-18 BRAIN-DATA-005: what the Brain saw and decided, every stock, into records/<day>/brain_decisions_v1.jsonl.gz.
 # OFF unless RuntimeDir/brain_decision_log_v1.json turns it on. Record only: no pick, voice, card or order reads it.
-DECISION_LOG_MODULE = ("v10_decision_log", "fb6526c44c9ea80b4bf23ef9a21e15644e924414")
+DECISION_LOG_MODULE = ("v10_decision_log", "e3ac7d2de41be4b403bc6de0a676ecc02a684262")
 
 
 def _aware(value):
@@ -603,7 +603,11 @@ def _decision_log(state: dict, runtime: Path, *, now, script_dir=None):
             state["decision_log_stopped"] = stopped
             print(json.dumps({"decision_log": "STOPPED:" + stopped, "real_submit_allowed": False}, sort_keys=True), flush=True)
         return state["decision_log"] if state["decision_log"].wants(now) else None
-    except Exception:
+    except Exception as exc:
+        why = type(exc).__name__
+        if state.get("decision_log_blocked") != why:   # switched on but not recording: said once
+            state["decision_log_blocked"] = why
+            print(json.dumps({"decision_log": "BLOCKED:" + why, "real_submit_allowed": False}, sort_keys=True), flush=True)
         return None
 
 

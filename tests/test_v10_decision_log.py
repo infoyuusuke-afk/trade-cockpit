@@ -40,7 +40,7 @@ def row(i, signal="監視", strategy="条件待ち", *, price=1000.0, fresh=True
     r = {"ticker": f"{1000 + i}.T", "name": f"作り物{i}", "sector": "作り物", "price": price, "bid": price - 1, "ask": price + 1, "bid_qty": 100,
          "ask_qty": 200, "vwap": price, "volume": 50000, "volume_burst": 1.2, "open_price": price * 0.99, "reference_price": price,
          "source_timestamp_at": "2026-12-21T09:30:00+09:00", "aggregate_row_fresh": fresh, "sector_breadth_pct": 40, "change_pct": 0.5,
-         "under_ratio": 0.5, "flow_bias": 0, "signal": signal, "strategy": strategy, "signal_bar_time": bar, "credit_ratio": ratio,
+         "under_ratio": 0.5, "flow_bias": 0, "buy_flow": 100, "sell_flow": 100, "signal": signal, "strategy": strategy, "signal_bar_time": bar, "credit_ratio": ratio,
          "market_state": market, "entry_price": None, "stop_price": None, "target1": None}
     if side and entry:
         r.update(entry_price=price, stop_price=price * (1 - side * 0.005), target1=price * (1 + side * 0.005))
@@ -161,6 +161,35 @@ class A1SameOutput(Base):
                 self.assertEqual((r["pct"], r["lines"] > 5), (100.0, True))
         self.assertEqual(got[False], got[True])
 
+    def test_odd_dates_in_an_input_do_not_change_the_pick(self):
+        """The record reads the dates of the input files; a shape it does not know must not reach the Brain."""
+        obs, got = self.observer(), {}
+        for on in (False, True):
+            d = self.folder()
+            p = d / "signal_ev_table_v1.json"
+            p.write_text(json.dumps(dict(json.loads(p.read_text(encoding="utf-8")), days={"a": 1}), ensure_ascii=False), encoding="utf-8")
+            (d / "records" / "2026-12-21").mkdir(parents=True)
+            if on:
+                self.switch(d)
+            (d / "live_ms2.json").write_text(json.dumps(live_of(rich()), ensure_ascii=False), encoding="utf-8")
+            state = {}
+            self.assertEqual(obs.brain_core_pass(state, d / "live_ms2.json", now=NOW)["brain_core"], "PICK")
+            got[on] = (d / "brain_pick_v1.json").read_bytes()
+        self.assertEqual(got[False], got[True])
+        self.assertTrue(state["decision_log"].drain())
+        doc = dl.read_day(d / "records" / "2026-12-21")[0][0]
+        self.assertIn("EV_TABLE_DATES_UNREADABLE", oc.violations(doc))
+
+    def test_on_but_not_recording_is_said_once(self):
+        obs, d, state = self.observer(), self.folder(), {}
+        self.switch(d)
+        obs.DECISION_LOG_MODULE = ("v10_decision_log", "0" * 40)
+        (d / "live_ms2.json").write_text(json.dumps(live_of(rich()), ensure_ascii=False), encoding="utf-8")
+        with mock.patch("builtins.print") as said:
+            for _ in range(3):
+                obs.brain_core_pass(state, d / "live_ms2.json", now=NOW)
+        self.assertEqual(sum('"decision_log": "BLOCKED:' in str(c) for c in said.call_args_list), 1)
+
     def test_observer_goes_on_when_the_writer_is_not_the_pinned_one(self):
         obs, d = self.observer(), self.folder()
         self.switch(d)
@@ -190,6 +219,14 @@ class A2Counts(Base):
         self.assertEqual((r["bid"], r["vwap"], r["bid_qty"], r["under_ratio"]), (None, None, 0, None))
         self.assertEqual(r["missing"], {"bid": "ZERO_MEANS_UNREAD", "vwap": "ZERO_MEANS_UNREAD", "bid_qty": "ZERO_OR_UNREAD",
                                         "sector_breadth_pct": "NO_FIELD", "under_ratio": "NOT_PROVIDED"})
+
+    def test_a_number_the_collector_writes_for_nothing_is_marked(self):
+        rows = rich()
+        rows[50].update(volume_burst=0, flow_bias=0, buy_flow=0, sell_flow=0, under_ratio=50.0, over=0, under=0)
+        rows[51].update(flow_bias=0, under_ratio=50.0, over=300, under=300)
+        r = dl.rows_of(self.doc(live_of(rows))[0])
+        self.assertEqual(r[50]["missing"], {"volume_burst": "ZERO_OR_UNREAD", "flow_bias": "ZERO_OR_UNREAD", "under_ratio": "DEFAULT_OR_UNREAD"})
+        self.assertIsNone(r[51]["missing"])
 
     def test_a_pass_that_could_not_decide_is_kept_with_its_reason(self):
         doc, _ = self.doc(live_of(rich(), at="2026-12-21 09:20:00", stale=True))
@@ -236,7 +273,7 @@ class A4LookAhead(Base):
             tables(d, last=last)
             doc = self.doc(folder=d)[0]
             self.assertEqual(oc.violations(doc), ["EV_TABLE_NOT_BEFORE_TODAY", "RULE_SHADOW_NOT_BEFORE_TODAY"])
-            got = oc.outcomes([doc], {}, ev)
+            got = oc.outcomes([doc], {}, ev, ticks_day="2026-12-21")
             self.assertEqual((got["rows"], len(got["refused"])), ([], 1))
 
     def test_entry_is_after_the_decision(self):
@@ -369,7 +406,7 @@ class A6Unknown(Base):
         self.assertEqual(done["net_pct"], same["return_pct"])   # the cockpit's own cost and exits
 
     def test_unknown_has_no_result_and_is_counted_by_group(self):
-        got = oc.outcomes([self.doc()[0]], {"B.T": [("09:30:10", 0, 1.0)]}, ev)
+        got = oc.outcomes([self.doc()[0]], {"B.T": [("09:30:10", 0, 1.0)]}, ev, ticks_day="2026-12-21")
         self.assertEqual(len(got["rows"]), 100)
         self.assertTrue(all(r["p2"]["state"] == "UNKNOWN_NO_FILL" and "net_pct" not in r["p2"] for r in got["rows"]))
         self.assertEqual({r["lane"] for r in got["rows"] if r["group"] == "SELECTED"}, {"SHADOW"})
@@ -497,11 +534,21 @@ class R1AfterClose(Base):
         self.assertIsNone(self.relative(self.records([(x, [("09:27:50", 100)]) for x in self.days(12)]))["value"])
 
     def test_spread(self):
-        r = {"source_timestamp_at": "2026-12-21T09:30:00+09:00", "bid": 999.0, "ask": 1001.0}
+        r = {"source_timestamp_at": "2026-12-21T09:30:00+09:00", "bid": 999.0, "ask": 1001.0, "row_fresh": True}
         self.assertAlmostEqual(oc.spread(r, NOW)["value"], 0.2)
         self.assertEqual(oc.spread(dict(r, source_timestamp_at="2026-12-21T09:30:03+09:00"), NOW)["why"], "QUOTE_AFTER_DECISION")
         self.assertEqual(oc.spread(dict(r, source_timestamp_at=None), NOW)["why"], "NO_QUOTE_TIME")
         self.assertEqual(oc.spread(dict(r, bid=None), NOW)["why"], "NO_QUOTE")
+        self.assertEqual(oc.spread(dict(r, row_fresh=False), NOW)["why"], "ROW_NOT_FRESH")
+        self.assertEqual(oc.spread(dict(r, source_timestamp_at="2026-12-18T15:24:00+09:00"), NOW)["why"], "QUOTE_TOO_OLD")
+
+    def test_another_day_is_refused(self):
+        records, doc = self.records([(x, [("09:29:50", 100)]) for x in self.days(12)]), self.doc()[0]
+        good = oc.Volumes(records, "2026-12-21", no_market=pos._no_market)
+        self.assertEqual(len(oc.outcomes([doc], {}, ev, good, ticks_day="2026-12-21")["rows"]), 100)
+        for volumes, day in ((oc.Volumes(records, "2026-12-25", no_market=pos._no_market), "2026-12-21"), (good, "2026-12-22"), (None, "2026-12-18")):
+            with self.assertRaises(ValueError):
+                oc.outcomes([doc], {}, ev, volumes, ticks_day=day)
 
 
 def groups(diff, days=40, per=3, spread=0.1, seed=1):
@@ -592,7 +639,7 @@ class R3Random(Base):
     def test_ties_at_the_cut_and_small_sets_are_left_out(self):
         tied, few = self.doc(shorts(5))[0], self.doc(shorts(3, at="2026-12-21 09:30:00"))[0]
         ticks = {f"{1000 + i}.T": [("09:30:10", 0, 1000.0), ("10:00:00", 1, 990.0)] for i in range(100)}
-        got = oc.compare([r for x in (tied, few) for r in oc.outcomes([x], ticks, ev)["rows"]])
+        got = oc.compare([r for x in (tied, few) for r in oc.outcomes([x], ticks, ev, ticks_day="2026-12-21")["rows"]])
         self.assertEqual((got["groups"], got["left_out"]["TIE_AT_CUT"], got["left_out"]["FEWER_THAN_4"]), ([], 1, 1))
 
 
@@ -783,9 +830,10 @@ class B3Horizons(Base):
         e = got["exploratory"]
         self.assertEqual([round(e[k]["gross_pct"], 6) for k in ("1", "5", "15", "60")], [1.0, -3.0, 4.0, 3.0])
         self.assertEqual((round(got["net_pct"], 6), round(got["net_cost2_pct"], 6)), (1.5, 1.0))
-        self.assertEqual((round(e["max_gain_pct"], 6), round(e["max_loss_pct"], 6)), (4.0, -3.0))   # 10:01 is after the 30 minutes
+        self.assertEqual((e["way_basis"], e["true_path"]), ("OBSERVED_TRADES", "UNKNOWN"))
+        self.assertEqual((round(e["observed_max_gain_pct"], 6), round(e["observed_max_loss_pct"], 6)), (4.0, -3.0))   # 10:01 is after the 30 minutes
         short = self.tape(rows).p2("A.T", -1, oc.sec("09:30:02"), lambda *a: 0.5)["exploratory"]
-        self.assertEqual((round(short["max_gain_pct"], 6), round(short["max_loss_pct"], 6)), (3.0, -4.0))
+        self.assertEqual((round(short["observed_max_gain_pct"], 6), round(short["observed_max_loss_pct"], 6)), (3.0, -4.0))
 
     def test_each_time_is_judged_on_its_own(self):
         rows = [("14:40:08", 0, 100.0), ("14:41:00", 1, 101.0), ("14:45:00", 2, 97.0), ("14:54:30", 3, 99.0), ("15:09:30", 3, 99.0)]
@@ -794,7 +842,7 @@ class B3Horizons(Base):
 
     def test_a_halt_is_unknown_and_the_price_after_it_is_not_used(self):
         got = self.tape([("09:30:08", 0, 100.0), ("09:40:00", 1, 101.0), ("10:20:00", 2, 70.0)]).p2("A.T", 1, oc.sec("09:30:02"), lambda *a: 0.0)
-        self.assertEqual((got["state"], "max_gain_pct" in got["exploratory"], got["exploratory"]["60"]["state"]), ("UNKNOWN_EXIT", False, "UNKNOWN_EXIT"))
+        self.assertEqual((got["state"], "observed_max_gain_pct" in got["exploratory"], got["exploratory"]["60"]["state"]), ("UNKNOWN_EXIT", False, "UNKNOWN_EXIT"))
 
     def test_lunch_is_marked(self):
         rows = [("11:20:08", 0, 100.0), ("12:49:30", 1, 101.0)]

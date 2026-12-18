@@ -50,7 +50,7 @@ FEATURES = (("sector", "sector"), ("price", "price"), ("bid", "bid"), ("ask", "a
             ("flow_bias", "flow_bias"), ("signal", "signal"), ("strategy", "strategy"), ("signal_bar", "signal_bar_time"),
             ("entry", "entry_price"), ("stop", "stop_price"), ("target", "target1"))
 ZERO_IS_MISSING = {"price", "bid", "ask", "vwap", "open", "reference_price"}
-ZERO_IS_UNSURE = {"bid_qty", "ask_qty", "volume"}
+ZERO_IS_UNSURE = {"bid_qty", "ask_qty", "volume", "volume_burst", "flow_bias"}
 ONLY_WITH_SIGNAL = {"entry", "stop", "target", "signal_bar"}
 DECISION = ("input_order", "reason_code", "selected", "rank", "place", "tie_group", "rule", "matched_rules", "source", "ev_pct", "n_eff",
             "forward_n", "forward_ev", "score_raw", "score_4dp", "credit_ratio_used", "checks")
@@ -61,6 +61,10 @@ def _sha(value) -> str:
     raw = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                                                             default=str).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
+
+
+def _sum(live_row: dict, *keys) -> float:
+    return sum(v for v in (live_row.get(k) for k in keys) if isinstance(v, (int, float)))
 
 
 def _row(live_row: dict, note: dict) -> list:
@@ -75,7 +79,10 @@ def _row(live_row: dict, note: dict) -> list:
         elif col in ZERO_IS_MISSING and v == 0:
             v, missing[col] = None, "ZERO_MEANS_UNREAD"
         elif col in ZERO_IS_UNSURE and v == 0:
-            missing[col] = "ZERO_OR_UNREAD"   # the 0 is kept and marked: the source cannot tell the two apart
+            if col != "flow_bias" or not _sum(live_row, "buy_flow", "sell_flow"):   # trades on both sides in balance are a real 0
+                missing[col] = "ZERO_OR_UNREAD"   # the 0 is kept and marked: the source cannot tell the two apart
+        elif col == "under_ratio" and v == 50 and not _sum(live_row, "over", "under"):
+            missing[col] = "DEFAULT_OR_UNREAD"   # the Collector writes 50.0 when it read no board
         out.append(v)
     return out + [note.get(k) for k in DECISION] + [missing or None]
 
@@ -104,6 +111,8 @@ def build(trace: dict, live: dict, view: dict, *, now: datetime, core_pin: str, 
     today = local.date().isoformat()
     flags = [f for f, bad in (("EV_TABLE_NOT_BEFORE_TODAY", ev.get("last_day") is not None and str(ev["last_day"]) >= today),
                               ("RULE_SHADOW_NOT_BEFORE_TODAY", rs.get("last_day") is not None and str(rs["last_day"]) >= today),
+                              ("EV_TABLE_DATES_UNREADABLE", "dates_unreadable" in ev),
+                              ("RULE_SHADOW_DATES_UNREADABLE", "dates_unreadable" in rs),
                               ("EV_TABLE_MISSING", not ev), ("RULE_SHADOW_MISSING", not rs)) if bad]
     doc = {"schema": SCHEMA, "lane": "SHADOW", "real_submit_allowed": False, "trade_instruction": False, "decision_at": local.isoformat(),
            "live_updated_at": view.get("live_updated_at"), "state": view.get("state"), "not_live_reason": trace.get("not_live"),
@@ -183,8 +192,9 @@ class DecisionLog:
         return folder
 
     def record(self, trace: dict, live: dict, view: dict, *, now: datetime) -> str:
-        """One pass of the Brain. With background=True the disk is only touched by the writer thread: a disk that hangs fills the
-        queue and stops this record, never the Brain."""
+        """One pass of the Brain. With background=True the records are written by the writer thread only: a write that hangs fills the
+        queue and stops this record, never the Brain. Still on the Brain's side, on the disk the Brain itself reads and writes at every
+        pass: the switch, "is the day's folder there", the index once a day, and the status file after 5 errors."""
         try:
             if not self.wants(now):
                 return "OFF" if self.stopped is None else "STOPPED:" + self.stopped
