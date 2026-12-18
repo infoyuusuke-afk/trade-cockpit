@@ -108,7 +108,7 @@ POSITIONS_INTERVAL = timedelta(seconds=15)
 BRAIN_CORE_MODULE = ("v10_brain_core", "e1a16f30cdd6e3e1df165f10ad3194c2ca9bf0c3")
 # OWNER 2026-12-18 BRAIN-DATA-005: what the Brain saw and decided, every stock, into records/<day>/brain_decisions_v1.jsonl.gz.
 # OFF unless RuntimeDir/brain_decision_log_v1.json turns it on. Record only: no pick, voice, card or order reads it.
-DECISION_LOG_MODULE = ("v10_decision_log", "1149261fed8e3cb6984bd6babe024e236239d327")
+DECISION_LOG_MODULE = ("v10_decision_log", "fb6526c44c9ea80b4bf23ef9a21e15644e924414")
 
 
 def _aware(value):
@@ -597,7 +597,11 @@ def _decision_log(state: dict, runtime: Path, *, now, script_dir=None):
             if not (runtime / "brain_decision_log_v1.json").is_file():
                 return None
             module = load_pinned_module(Path(script_dir or Path(__file__).resolve().parent), *DECISION_LOG_MODULE)
-            state["decision_log"] = module.DecisionLog(runtime, core_pin=BRAIN_CORE_MODULE[1])
+            state["decision_log"] = module.DecisionLog(runtime, core_pin=BRAIN_CORE_MODULE[1], background=True)
+        stopped = state["decision_log"].stopped
+        if stopped and stopped != state.get("decision_log_stopped"):   # the writer thread stopped it: said once
+            state["decision_log_stopped"] = stopped
+            print(json.dumps({"decision_log": "STOPPED:" + stopped, "real_submit_allowed": False}, sort_keys=True), flush=True)
         return state["decision_log"] if state["decision_log"].wants(now) else None
     except Exception:
         return None
@@ -667,8 +671,11 @@ def brain_core_pass(state: dict, live_path: Path, *, now=None, script_dir=None):
                                  attention=attention, logged_rules=state.setdefault("logged_rules", set()), grok=grok,
                                  positions=positions, manual_analysts=analysts, **({"trace": trace} if decision_log else {}))
         if decision_log:
-            got = decision_log.record(trace, live, view, now=now)   # never raises; the picks are already written
-            if got != state.get("decision_log_last") and got.startswith(("ERROR", "STOPPED")):
+            try:   # the picks are already written; nothing of the record may change this pass
+                got = str(decision_log.record(trace, live, view, now=now))
+            except Exception as exc:
+                got = "ERROR:" + type(exc).__name__
+            if got != state.get("decision_log_last") and got.startswith("ERROR"):
                 print(json.dumps({"decision_log": got, "real_submit_allowed": False}, sort_keys=True), flush=True)
             state["decision_log_last"] = got
         summary = {"brain_core": view["state"], "picks": len(view["picks"]), "logged_new": view["logged_new"]}

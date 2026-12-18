@@ -1,6 +1,6 @@
 """After the close: the outcome of every candidate of the decision record, selected or not, on the same terms (research, NO orders).
 
-Rules fixed before any result: 04_検査の決まり_v2 (2026-12-18T16:57 JST). Reads records/ only; writes to a folder of its own.
+Rules fixed before any result: 04_検査の決まり_v2 (2026-12-18T16:57 JST) and 01_検査の決まり_v3 (17:12 JST). Reads records/ only; writes to a folder of its own.
 P1 = the rule's own exits with v10_signal_ev_table.replay; P2 = the same fixed 30 minutes for everyone.
 Selected rows are SHADOW; the others are what would have happened (lane BACKTEST, counterfactual) and are never added to them.
 """
@@ -23,7 +23,9 @@ ENTRY_DELAY, ENTRY_WINDOW, HOLD, MAX_AGE = 5, 60, 1800, 120
 LAST_ENTRY, LAST_EXIT = 15 * 3600 + 1200, 15 * 3600 + 1500   # 15:20, and the end of the continuous session 15:25
 VOL_DAYS, VOL_MIN_DAYS, VOL_MAX_AGE = 20, 10, 120
 MIN_DAYS, MIN_TIMES, DRAWS, SEED, PASS_SHARE, TOP_DAYS = 30, 100, 2000, 20261218, 0.95, 3
-RULES_FILE = "04_検査の決まり_v2.md"
+RULES_FILE = "01_検査の決まり_v3.md"
+EXPLORE = (60, 300, 900, 3600)   # 1, 5, 15, 60 minutes: looked at, never a pass line
+FLIPS, ALPHA = 10000, 0.05
 
 
 def sec(hms: str) -> float:
@@ -111,16 +113,27 @@ class Tape:
         until = trading(at) + ENTRY_WINDOW
         if i == len(times) or times[i] > until:
             return {"state": "UNKNOWN_NO_FILL" if self.seen(start, until) else "UNKNOWN_GAP"}
-        leave = times[i] + HOLD
+        main = self._leave(ticker, side, i, HOLD, cost)
+        main["exploratory"] = {str(h // 60): self._leave(ticker, side, i, h, cost) for h in EXPLORE}
+        if main["state"] == "FILLED_CLOSED":   # the best and the worst price on the way, before cost
+            a, j = rows[i][2], bisect.bisect_right(times, times[i] + HOLD)
+            way = [side * (x[2] / a - 1) * 100 for x in rows[i:j]]
+            main["exploratory"].update(max_gain_pct=max(way), max_loss_pct=min(way))
+        return main
+
+    def _leave(self, ticker: str, side: int, i: int, hold: int, cost) -> dict:
+        times, rows = self.at[ticker], self.ticks[ticker]
+        leave = times[i] + hold
         if clock(leave) > LAST_EXIT:
-            return {"state": "NOT_APPLICABLE", "why": "NO_30_MINUTES_LEFT"}
+            return {"state": "NOT_APPLICABLE", "why": "SESSION_ENDS_FIRST"}
         j = bisect.bisect_right(times, leave) - 1
         if j <= i or leave - times[j] > MAX_AGE:
             return {"state": "UNKNOWN_EXIT" if self.seen(leave - MAX_AGE, leave) else "UNKNOWN_GAP", "entry_time": rows[i][0]}
         a, b = rows[i][2], rows[j][2]
-        gross = side * (b / a - 1) * 100
+        gross, c = side * (b / a - 1) * 100, cost(side, a, b, ticker)
         return {"state": "FILLED_CLOSED", "entry_time": rows[i][0], "exit_time": rows[j][0], "entry_price": a, "exit_price": b,
-                "gross_pct": gross, "net_pct": gross - cost(side, a, b, ticker)}
+                "crosses_lunch": sec(rows[i][0]) <= AM_END and clock(leave) > AM_END, "gross_pct": gross, "net_pct": gross - c,
+                "net_cost2_pct": gross - 2 * c}
 
     def p1(self, row: dict, doc: dict, ev) -> dict:
         if row["signal"] not in SIDES:
@@ -153,7 +166,8 @@ class Tape:
                 end = trading(limit)
                 return {"state": "UNKNOWN_EXIT" if self.seen(end - MAX_AGE, end) else "UNKNOWN_GAP", "entry_time": got["fill_time"]}
         return {"state": "FILLED_CLOSED", "entry_time": got["fill_time"], "exit_time": got["exit_time"], "entry_price": got["fill_price"],
-                "exit_price": got["exit_price"], "exit": got["exit"], "gross_pct": got["gross_pct"], "net_pct": got["return_pct"]}
+                "exit_price": got["exit_price"], "exit": got["exit"], "gross_pct": got["gross_pct"], "net_pct": got["return_pct"],
+                "net_cost2_pct": 2 * got["return_pct"] - got["gross_pct"]}
 
 
 class Volumes:
@@ -225,9 +239,10 @@ def outcomes(docs: list, ticks: dict, ev, volumes: Volumes | None = None) -> dic
             side = SIDES.get(r["signal"], 1)
             turnover = r["volume"] * r["vwap"] if r["volume"] and r["vwap"] else None
             rows.append({"lane": "SHADOW" if r["selected"] else "BACKTEST", "counterfactual": not r["selected"], "real_submit_allowed": False,
-                         "decision_id": doc["decision_id"], "day": at.date().isoformat(), "time": at.strftime("%H:%M:%S"), "ticker": r["ticker"],
+                         "decision_id": doc["decision_id"], "candidate_id": f"{doc['decision_id']}#{r['input_order']}", "day": at.date().isoformat(), "time": at.strftime("%H:%M:%S"), "ticker": r["ticker"],
                          "group": group, "reason_code": r["reason_code"], "side": side, "rule": r["rule"], "strategy": r["strategy"],
                          "score": r["score_4dp"], "tie_at_cut": tie_at_cut(doc), "candidates": len(lit_stocks(doc)),
+                         "computed_after_close": ["spread_pct", "turnover_approx", "relative_volume", "p1", "p2"],
                          "spread_pct": spread(r, at), "turnover_approx": turnover,
                          "relative_volume": volumes.relative(r["ticker"], t, r["volume"] if r["row_fresh"] else None) if volumes else None,
                          "p1": tape.p1(r, doc, ev), "p2": tape.p2(r["ticker"], side, t, ev.strict_cost_pct)})
@@ -235,7 +250,8 @@ def outcomes(docs: list, ticks: dict, ev, volumes: Volumes | None = None) -> dic
 
 
 def compare(rows: list, lane: str = "p2") -> dict:
-    """{(decision, side): {sel: [...], non: [...]}} of the decisions that can be compared, and why the others cannot."""
+    """Question A, the selection: {(decision, side): sel, non}. groups = what the pass lines use; a decision settled by a tie or with
+    fewer than four candidates is never dropped but kept apart in tie_groups / small_groups."""
     by, left_out, unknown = {}, {"FEWER_THAN_4": 0, "TIE_AT_CUT": 0, "ONE_SIDE_EMPTY": 0}, {}
     for r in rows:
         if r["group"] not in ("SELECTED", "NON_SELECTED"):
@@ -244,14 +260,15 @@ def compare(rows: list, lane: str = "p2") -> dict:
         u = unknown.setdefault(r["group"], {"n": 0, "unknown": 0})
         u["n"] += 1
         u["unknown"] += r[lane]["state"].startswith("UNKNOWN")
-    out = []
+    main, ties, small = [], [], []
     for did, rs in by.items():
+        out = main
         if rs[0]["candidates"] < 4:
             left_out["FEWER_THAN_4"] += 1
-            continue
-        if rs[0]["tie_at_cut"]:
+            out = small
+        elif rs[0]["tie_at_cut"]:
             left_out["TIE_AT_CUT"] += 1
-            continue
+            out = ties
         used = False
         for side in (1, -1):
             ok = [r for r in rs if r["side"] == side and r[lane]["state"] == "FILLED_CLOSED"]
@@ -260,9 +277,80 @@ def compare(rows: list, lane: str = "p2") -> dict:
                 used = True
                 same = bool({(r["rule"], r["strategy"]) for r in sel} & {(r["rule"], r["strategy"]) for r in non})
                 out.append({"decision_id": did, "day": rs[0]["day"], "side": side, "sel": [r[lane]["net_pct"] for r in sel],
-                            "non": [r[lane]["net_pct"] for r in non], "same_method": same})
+                            "non": [r[lane]["net_pct"] for r in non], "same_method": same,
+                            "sel2": [r[lane].get("net_cost2_pct") for r in sel]})
         left_out["ONE_SIDE_EMPTY"] += not used
-    return {"groups": out, "left_out": left_out, "unknown": unknown}
+    return {"groups": main, "tie_groups": ties, "small_groups": small, "left_out": left_out, "unknown": unknown}
+
+
+def champion_identity(rows: list, lane: str = "p2") -> dict:
+    """Question A inside one method: does the Brain tell one stock from another? Only a method whose stocks had different scores was
+    told apart; the others are counted as NOT_TOLD_APART (the list order chose)."""
+    by, groups, same = {}, [], 0
+    for r in rows:
+        if r["group"] in ("SELECTED", "NON_SELECTED"):
+            by.setdefault((r["decision_id"], r["side"], r["rule"] or "", r["strategy"]), []).append(r)
+    for (did, side, _, _), rs in sorted(by.items()):
+        if {r["group"] for r in rs} != {"SELECTED", "NON_SELECTED"}:
+            continue
+        worst_in, best_out = min(r["score"] for r in rs if r["group"] == "SELECTED"), max(r["score"] for r in rs if r["group"] != "SELECTED")
+        if worst_in == best_out:
+            same += 1
+            continue
+        ok = [r for r in rs if r[lane]["state"] == "FILLED_CLOSED"]
+        sel, non = [r for r in ok if r["group"] == "SELECTED"], [r for r in ok if r["group"] != "SELECTED"]
+        if sel and non:
+            groups.append({"decision_id": did, "day": rs[0]["day"], "side": side, "sel": [r[lane]["net_pct"] for r in sel],
+                           "non": [r[lane]["net_pct"] for r in non], "same_method": True, "sel2": [r[lane].get("net_cost2_pct") for r in sel]})
+    return {"groups": groups, "NOT_TOLD_APART": same}
+
+
+def improvement(rows: list, choice: dict, lane: str = "p2") -> dict:
+    """Question B: the Challenger against the Champion on the same decisions, the same candidates and the same number of picks.
+    choice = {decision_id: [candidate_id, ...]} of the Challenger (virtual only)."""
+    by, diffs, apart = {}, {}, {"CHAMPION_PICKED_NONE": 0, "NOT_THE_SAME_NUMBER": 0, "NOT_A_CANDIDATE": 0, "UNKNOWN_RESULT": 0, "NO_CHOICE": 0}
+    for r in rows:
+        if r["group"] in ("SELECTED", "NON_SELECTED"):
+            by.setdefault(r["decision_id"], {})[r["candidate_id"]] = r
+    for did, rs in by.items():
+        champion, mine = [r for r in rs.values() if r["group"] == "SELECTED"], choice.get(did)
+        if not champion:
+            apart["CHAMPION_PICKED_NONE"] += 1
+        elif mine is None:
+            apart["NO_CHOICE"] += 1
+        elif any(c not in rs for c in mine):
+            apart["NOT_A_CANDIDATE"] += 1
+        elif len(set(mine)) != len(champion) or len(mine) != len(champion):
+            apart["NOT_THE_SAME_NUMBER"] += 1
+        elif any(r[lane]["state"] != "FILLED_CLOSED" for r in champion + [rs[c] for c in mine]):
+            apart["UNKNOWN_RESULT"] += 1
+        else:
+            diffs.setdefault(champion[0]["day"], []).append(
+                sum(rs[c][lane]["net_pct"] for c in mine) / len(mine) - sum(r[lane]["net_pct"] for r in champion) / len(champion))
+    return {"by_day": diffs, "apart": apart, "times": sum(len(v) for v in diffs.values())}
+
+
+def day_test(by_day: dict, *, flips: int = FLIPS, seed: int = SEED) -> float | None:
+    """One-sided p of "the mean of the days is above zero": each day's mean is one value, its sign turned at random."""
+    v = [sum(x) / len(x) for x in by_day.values()]
+    if len(v) < MIN_DAYS:
+        return None
+    actual, rng, hits = sum(v), random.Random(seed), 0
+    for _ in range(flips):
+        hits += sum(x if rng.random() < 0.5 else -x for x in v) >= actual
+    return (hits + 1) / (flips + 1)
+
+
+def holm(p: dict) -> dict:
+    """Holm's correction over the tests named beforehand; a test without a p (too few days) still counts as one of them."""
+    out, worst, left = {}, 0.0, len(p)
+    for name in sorted(p, key=lambda k: (p[k] is None, p[k] if p[k] is not None else 0, k)):
+        if p[name] is None:
+            out[name] = None
+            continue
+        worst = max(worst, min(1.0, p[name] * left))
+        out[name], left = worst, left - 1
+    return out
 
 
 def _diffs(groups) -> dict:
@@ -282,12 +370,18 @@ def _day_mean(by):
     return sum(sum(d) / len(d) for d in by.values()) / len(by) if by else None
 
 
+def _mean2(groups):
+    v = [x for g in groups for x in g.get("sel2") or []]
+    return None if not v or None in v else sum(v) / len(v)
+
+
 def judge(groups: list, *, draws: int = DRAWS, seed: int = SEED) -> dict:
     """The locked pass lines of the selection skill. Every line must hold; too few days or times = cannot be judged."""
     by = _diffs(groups)
     days, times = sorted(by), len({g["decision_id"] for g in groups})
     out = {"days": len(days), "times": times, "trades": sum(len(v) for v in by.values()),
            "same_method_times": len({g["decision_id"] for g in groups if g["same_method"]}),
+           "selected_net_mean_cost2": _mean2(groups),
            "selected_net_mean": None if not groups else sum(x for g in groups for x in g["sel"]) / sum(len(g["sel"]) for g in groups)}
     if len(days) < MIN_DAYS or times < MIN_TIMES:
         return dict(out, verdict="判定できない", why="30営業日または100時点に届かない")   # no figure is shown on the way
@@ -313,7 +407,8 @@ def judge(groups: list, *, draws: int = DRAWS, seed: int = SEED) -> dict:
     share = wins / draws
     if share < PASS_SHARE:
         failed.append("random_share")
-    return dict(out, **lines, random_share=share, failed=failed, verdict="合格" if not failed else "不合格")
+    return dict(out, **lines, p_day=day_test(by), holds_at_double_cost=None if out["selected_net_mean_cost2"] is None
+                else out["selected_net_mean_cost2"] > 0, random_share=share, failed=failed, verdict="合格" if not failed else "不合格")
 
 
 def _file_sha(p: Path) -> str:
@@ -340,7 +435,8 @@ def locked_judge(target: Path, files: list, rows: list) -> dict:
     if not same:
         return {"verdict": "計算しない", "why": "固定した後に決まりか道具が変わった"}
     c = compare([r for r in rows if r["day"] > after])
-    return dict(judge(c["groups"]), left_out=c["left_out"], unknown=c["unknown"], counted_after=after)
+    return dict(judge(c["groups"]), left_out=c["left_out"], unknown=c["unknown"], counted_after=after, tie_groups=len(c["tie_groups"]),
+                small_groups=len(c["small_groups"]))
 
 
 def save(result: dict, out: Path, records: Path) -> Path:

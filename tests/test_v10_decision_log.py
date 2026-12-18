@@ -3,6 +3,7 @@
 A1..A8 are the acceptance lines of 03_検収基準; R1..R3 the points the OWNER added on 2026-12-18 16:56 JST.
 """
 import copy
+import csv
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
@@ -13,6 +14,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -77,6 +80,11 @@ def tables(folder, last="2026-12-18"):
          "forward_from": "2026-10-22", "rules": ev.RULES, "forward": {"R2": {"n": 300, "ev_pct": 0.07}}}, ensure_ascii=False), encoding="utf-8")
 
 
+def logs(day):
+    return [list(csv.DictReader((day / f).read_text(encoding="utf-8-sig").splitlines())) if (day / f).is_file() else []
+            for f in ("brain_picks.csv", "brain_rule_signals.csv")]
+
+
 class Base(unittest.TestCase):
     def folder(self):
         d = Path(tempfile.mkdtemp(prefix="v10-declog-"))
@@ -85,6 +93,7 @@ class Base(unittest.TestCase):
         return d
 
     def switch(self, folder, **kw):
+        (folder / "records" / "2026-12-21").mkdir(parents=True, exist_ok=True)   # as the Collector does
         (folder / dl.CONFIG_FILE).write_text(json.dumps(dict({"schema": dl.CONFIG_SCHEMA, "enabled": True}, **kw)), encoding="utf-8")
 
     def decide(self, folder, live, now=NOW, log=None):
@@ -140,11 +149,16 @@ class A1SameOutput(Base):
                 path.write_text(json.dumps(live_of(rows, at=stamp(now - timedelta(seconds=1))), ensure_ascii=False), encoding="utf-8")
                 self.assertEqual(obs.brain_core_pass(state, path, now=now)["brain_core"], "PICK")
             day = d / "records" / "2026-12-21"
+            if on:
+                self.assertTrue(state["decision_log"].drain())
             got[on] = {f: (p / f).read_bytes() for p, f in ((d, "brain_pick_v1.json"), (day, "brain_picks.csv"), (day, "brain_rule_signals.csv"))}
             self.assertEqual((day / dl.DATA_FILE).is_file(), on)
             if on:
                 docs, broken = dl.read_day(day)
                 self.assertEqual((len(docs), broken), (6, 0))
+                picks, rules = logs(day)
+                r = dl.reconcile(docs, picks, rules)
+                self.assertEqual((r["pct"], r["lines"] > 5), (100.0, True))
         self.assertEqual(got[False], got[True])
 
     def test_observer_goes_on_when_the_writer_is_not_the_pinned_one(self):
@@ -275,6 +289,15 @@ class A5Twice(Base):
             self.assertEqual(self.decide(d, live_of(rich(), at=stamp(later)), later, self.log(d))[2], "WRITTEN")
             docs, broken = dl.read_day(day)
             self.assertEqual((len(docs), broken), (3, 0), (a, b))
+
+    def test_what_is_read_is_what_was_decided(self):
+        d, now = self.folder(), NOW
+        log, live = self.log(d), live_of(rich())
+        trace, view, _ = self.decide(d, live, now, log)
+        want = json.loads(json.dumps(dl.build(trace, live, view, now=now, core_pin="x" * 40)))
+        got = dl.read_day(d / "records" / "2026-12-21")[0][0]
+        self.assertEqual(got.pop("journal")["seq"], 1)
+        self.assertEqual(got, want)
 
     def test_killed_in_the_middle(self):
         d = self.folder()
@@ -582,6 +605,264 @@ class Events(Base):
                 rows[20] = row(20, **SHORT)
             docs.append(self.doc(live_of(rows, at=stamp(now)), now)[0])
         self.assertEqual([d["decision_id"] for d in oc.events(docs)], [docs[0]["decision_id"], docs[3]["decision_id"]])
+
+
+class B1Missing(Base):
+    """006: a lost decision is found however short the hole."""
+
+    def day(self, skip=(), seconds=5, n=40, restart=None):
+        d = self.folder()
+        self.switch(d)
+        log, real = dl.DecisionLog(d, core_pin="x", free_bytes=BIG), dl.DecisionLog._append
+        for k in range(n):
+            if k == restart:
+                log = dl.DecisionLog(d, core_pin="x", free_bytes=BIG)
+            now = NOW + timedelta(seconds=seconds * k)
+            with mock.patch.object(dl.DecisionLog, "_append", (lambda *a: None) if k in skip else real):
+                self.decide(d, live_of(rich(), at=stamp(now)), now, log)
+        return d / "records" / "2026-12-21"
+
+    def holes(self, day):
+        docs = dl.read_day(day)[0]
+        return [(x["kind"], x.get("n")) for x in dl.missing(docs, start="09:30", end="09:33")]
+
+    def test_complete_day(self):
+        day = self.day()
+        self.assertEqual(self.holes(day), [])
+        self.assertEqual(dl.reconcile(dl.read_day(day)[0], *logs(day))["pct"], 100.0)
+
+    def test_one_lost_decision_of_five_seconds(self):
+        self.assertEqual(self.holes(self.day(skip=(20,))), [("LOST", 1)])
+        self.assertEqual(self.holes(self.day(skip=(0,))), [("LOST", 1)])
+        day = self.day(skip=(0,))   # the first one had the picks of the day: the Brain's own log has no partner
+        got = dl.reconcile(dl.read_day(day)[0], *logs(day))
+        self.assertLess(got["pct"], 100)
+        self.assertEqual(got["lines"] - got["found"], len(got["lost"]))
+        docs, (picks, rules) = dl.read_day(self.day())[0], logs(day)
+        self.assertEqual([len(dl.reconcile(docs, x, y)["lost"]) for x, y in (([dict(picks[0], ticker="9999.T")], []), ([], [dict(rules[0], rule="R9")]),
+                                                                             ([dict(picks[0], captured_at="2026-12-21 09:30:03")], []))], [1, 1, 1])
+
+    def test_a_deleted_line_a_restart_and_a_silence(self):
+        day = self.day()
+        lines = (day / dl.INDEX_FILE).read_bytes().split(b"\n")
+        (day / dl.INDEX_FILE).write_bytes(b"\n".join(lines[:10] + lines[12:]))
+        self.assertEqual(self.holes(day), [("LOST", 2)])
+        self.assertEqual(self.holes(self.day(restart=15)), [("RESTART", None)])
+        self.assertEqual({k for k, _ in self.holes(self.day(seconds=80, n=3))}, {"SILENCE", "PASS_GAP"})
+        self.assertEqual(dl.missing([]), [{"kind": "NO_RECORD"}])
+
+    def test_slow_passes_and_the_ends_of_the_day(self):
+        docs = dl.read_day(self.day(seconds=25, n=8))[0]
+        self.assertEqual({x["kind"] for x in dl.missing(docs, start="09:30", end="09:33")}, {"PASS_GAP"})
+        self.assertEqual({x["kind"] for x in dl.missing(docs)}, {"PASS_GAP", "LATE_START", "EARLY_END"})
+
+    def test_ids_and_status(self):
+        doc = self.doc(live_of(rich()))[0]
+        rows = dl.rows_of(doc)
+        self.assertEqual(len({r["candidate_id"] for r in rows}), 100)
+        self.assertEqual({r["status"] for r in rows}, {"SELECTED", "NON_SELECTED", "BELOW_SCORE", "EXCLUDED_SAFETY", "EXCLUDED_RECORD_ONLY", "NO_SIGNAL"})
+        noon = NOW.replace(hour=13)
+        unknown = dl.rows_of(self.doc(live_of(rich(), at=stamp(noon)), noon)[0])
+        self.assertIn("UNKNOWN", {r["status"] for r in unknown})
+
+
+class B2Faults(Base):
+    """006: no fault of the record reaches the Brain. The other programs never read it (A8)."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("obs_declog_f", ROOT / "scripts" / "ai_brain_observer.py")
+        self.obs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.obs)
+
+    def passes(self, d, n, state):
+        out, slowest = [], 0.0
+        for k in range(n):
+            now = NOW + timedelta(seconds=6 * k)
+            (d / "live_ms2.json").write_text(json.dumps(live_of(rich(), at=stamp(now)), ensure_ascii=False), encoding="utf-8")
+            a = time.perf_counter()
+            got = self.obs.brain_core_pass(state, d / "live_ms2.json", now=now)
+            self.assertEqual(got["brain_core"], "PICK", got)   # the reason is shown if it ever is not
+            slowest = max(slowest, time.perf_counter() - a)
+            out.append((d / "brain_pick_v1.json").read_bytes())
+        return out, slowest
+
+    def good(self, first=0):
+        """The same passes with the record off."""
+        d, state = self.folder(), {}
+        (d / "records" / "2026-12-21").mkdir(parents=True)
+        if first:
+            self.passes(d, first, state)
+        return self.passes(d, 20, state)[0]
+
+    def test_the_record_never_makes_the_day_folder(self):
+        d = self.folder()
+        self.switch(d)
+        (d / "records" / "2026-12-21").rmdir()
+        live, trace = shorts(0), {}
+        view = brain.pick(live, ev_table=None, rule_shadow=None, now=NOW, trace=trace)
+        self.assertEqual(dl.DecisionLog(d, core_pin="x", free_bytes=BIG).record(trace, live, view, now=NOW), "NO_DAY_FOLDER")
+        self.assertFalse((d / "records" / "2026-12-21").exists())
+
+    def test_a_disk_that_hangs_never_holds_the_brain(self):
+        d, state, gate = self.folder(), {}, threading.Event()
+        self.switch(d)
+        self.passes(d, 1, state)
+        state["decision_log"]._append = lambda *a: gate.wait(30)
+        got, slowest = self.passes(d, 20, state)
+        self.assertEqual(state["decision_log"].stopped, "QUEUE_FULL")
+        gate.set()
+        self.assertEqual(got, self.good(first=1))
+        self.assertLess(slowest, 2.0)
+
+    def test_faults_on_the_disk(self):
+        good = self.good()
+
+        def folder_is_a_file(d, day):
+            (day / dl.DATA_FILE).mkdir()
+
+        def index_is_a_folder(d, day):
+            (day / dl.INDEX_FILE).mkdir()
+
+        def rubbish(d, day):
+            (day / dl.DATA_FILE).write_bytes(os.urandom(5000))
+            (day / dl.INDEX_FILE).write_bytes(os.urandom(5000))
+
+        def status_blocked(d, day):
+            (day / dl.DATA_FILE).mkdir()
+            (d / dl.STATUS_FILE).mkdir()
+        for fault in (folder_is_a_file, index_is_a_folder, rubbish, status_blocked):
+            d, state = self.folder(), {}
+            self.switch(d)
+            fault(d, d / "records" / "2026-12-21")
+            self.assertEqual(self.passes(d, 20, state)[0], good, fault.__name__)
+
+    def test_locked_by_another_program(self):
+        d, state = self.folder(), {}
+        self.switch(d)
+        self.passes(d, 1, state)
+        state["decision_log"].drain()
+        f = d / "records" / "2026-12-21" / dl.DATA_FILE
+        if os.name != "nt":
+            self.skipTest("Windows lock")
+        import msvcrt
+        with open(f, "r+b") as h:
+            msvcrt.locking(h.fileno(), msvcrt.LK_NBLCK, 10 ** 6)
+            got = self.passes(d, 20, state)[0]
+            state["decision_log"].drain()
+            h.seek(0)
+            msvcrt.locking(h.fileno(), msvcrt.LK_UNLCK, 10 ** 6)
+        self.assertEqual(got, self.good(first=1))
+
+    def test_every_call_of_the_writer_may_fail(self):
+        good = self.good()
+        for name in ("wants", "record", "_open_day", "_work", "_append", "_error", "_stop"):
+            d, state = self.folder(), {}
+            self.switch(d)
+            with mock.patch.object(self.obs, "load_pinned_module", self.broken(name)):
+                self.assertEqual(self.passes(d, 20, state)[0], good, name)
+
+    def broken(self, name):
+        real = self.obs.load_pinned_module
+
+        def load(base, module, pin):
+            m = real(base, module, pin)
+            if module == "v10_decision_log":
+                setattr(m.DecisionLog, name, mock.Mock(side_effect=RuntimeError("broken")))
+            return m
+        return load
+
+
+class B3Horizons(Base):
+    def tape(self, rows):
+        return oc.Tape({"A.T": rows, "B.T": [(f"{h:02d}:{m:02d}:00", 0, 1.0) for h in (9, 10, 11, 13, 14) for m in range(60) if (h, m) < (11, 30) or h > 12]})
+
+    def test_exploratory_prices_and_the_way(self):
+        rows = [("09:30:08", 0, 100.0), ("09:31:00", 1, 101.0), ("09:35:00", 2, 97.0), ("09:45:00", 3, 104.0), ("10:00:00", 4, 102.0),
+                ("10:01:00", 5, 150.0), ("10:30:00", 6, 103.0)]
+        got = self.tape(rows).p2("A.T", 1, oc.sec("09:30:02"), lambda *a: 0.5)
+        e = got["exploratory"]
+        self.assertEqual([round(e[k]["gross_pct"], 6) for k in ("1", "5", "15", "60")], [1.0, -3.0, 4.0, 3.0])
+        self.assertEqual((round(got["net_pct"], 6), round(got["net_cost2_pct"], 6)), (1.5, 1.0))
+        self.assertEqual((round(e["max_gain_pct"], 6), round(e["max_loss_pct"], 6)), (4.0, -3.0))   # 10:01 is after the 30 minutes
+        short = self.tape(rows).p2("A.T", -1, oc.sec("09:30:02"), lambda *a: 0.5)["exploratory"]
+        self.assertEqual((round(short["max_gain_pct"], 6), round(short["max_loss_pct"], 6)), (3.0, -4.0))
+
+    def test_each_time_is_judged_on_its_own(self):
+        rows = [("14:40:08", 0, 100.0), ("14:41:00", 1, 101.0), ("14:45:00", 2, 97.0), ("14:54:30", 3, 99.0), ("15:09:30", 3, 99.0)]
+        got = self.tape(rows).p2("A.T", 1, oc.sec("14:40:02"), lambda *a: 0.0)
+        self.assertEqual((got["state"], got["exploratory"]["60"]["state"]), ("FILLED_CLOSED", "NOT_APPLICABLE"))
+
+    def test_a_halt_is_unknown_and_the_price_after_it_is_not_used(self):
+        got = self.tape([("09:30:08", 0, 100.0), ("09:40:00", 1, 101.0), ("10:20:00", 2, 70.0)]).p2("A.T", 1, oc.sec("09:30:02"), lambda *a: 0.0)
+        self.assertEqual((got["state"], "max_gain_pct" in got["exploratory"], got["exploratory"]["60"]["state"]), ("UNKNOWN_EXIT", False, "UNKNOWN_EXIT"))
+
+    def test_lunch_is_marked(self):
+        rows = [("11:20:08", 0, 100.0), ("12:49:30", 1, 101.0)]
+        got = self.tape(rows).p2("A.T", 1, oc.sec("11:20:02"), lambda *a: 0.0)
+        self.assertEqual((got["crosses_lunch"], got["exit_time"]), (True, "12:49:30"))
+
+
+class B4TwoQuestions(Base):
+    def rows(self, scores, nets, picked, did="D1", day="2027-01-05", rules=None):
+        return [{"decision_id": did, "candidate_id": f"{did}#{i}", "day": day, "group": "SELECTED" if i in picked else "NON_SELECTED", "side": 1,
+                 "rule": (rules or ["R"] * len(scores))[i], "strategy": "S", "score": s, "candidates": len(scores),
+                 "tie_at_cut": len(scores) > 3 and sorted(scores, reverse=True)[2] == sorted(scores, reverse=True)[3],
+                 "p2": {"state": "FILLED_CLOSED" if n is not None else "UNKNOWN_EXIT", **({} if n is None else {"net_pct": n, "net_cost2_pct": n - 1})}}
+                for i, (s, n) in enumerate(zip(scores, nets))]
+
+    def test_ties_are_kept_apart_not_deleted(self):
+        got = oc.compare(self.rows([1, 1, 1, 1, 1], [1, 2, 3, 4, 5], {0, 1, 2}))
+        self.assertEqual((got["groups"], len(got["tie_groups"]), got["tie_groups"][0]["sel"], got["tie_groups"][0]["non"]), ([], 1, [1, 2, 3], [4, 5]))
+        self.assertEqual(len(oc.compare(self.rows([3, 2], [1, 2], {0}))["small_groups"]), 1)
+
+    def test_question_a_needs_different_scores_inside_one_method(self):
+        same = self.rows([1, 1, 1, 1], [1, 1, 1, 9], {0, 1, 2})
+        told = self.rows([4, 3, 2, 1], [5, 5, 5, 1], {0, 1, 2}, did="D2")
+        methods = self.rows([4, 4, 4, 1], [5, 5, 5, 1], {0, 1, 2}, did="D3", rules=["R", "R", "R", "Q"])   # methods differ: not this question
+        got = oc.champion_identity(same + told + methods)
+        self.assertEqual((got["NOT_TOLD_APART"], [g["decision_id"] for g in got["groups"]]), (1, ["D2"]))
+
+    def test_question_b_same_decisions_same_number(self):
+        rows = self.rows([1, 1, 1, 1], [1, 1, 1, 4], {0, 1, 2})
+        good = oc.improvement(rows, {"D1": ["D1#1", "D1#2", "D1#3"]})
+        self.assertEqual((good["by_day"], good["times"]), ({"2027-01-05": [1.0]}, 1))
+        for choice, why in (({}, "NO_CHOICE"), ({"D1": ["D1#3"]}, "NOT_THE_SAME_NUMBER"), ({"D1": ["D1#3"] * 3}, "NOT_THE_SAME_NUMBER"),
+                            ({"D1": ["D1#1", "D1#2", "D9#3"]}, "NOT_A_CANDIDATE")):
+            got = oc.improvement(rows, choice)
+            self.assertEqual((got["times"], got["apart"][why]), (0, 1))
+        lost = self.rows([1, 1, 1, 1], [1, 1, 1, None], {0, 1, 2})
+        self.assertEqual(oc.improvement(lost, {"D1": ["D1#1", "D1#2", "D1#3"]})["apart"]["UNKNOWN_RESULT"], 1)
+        none = self.rows([1, 1, 1, 1], [1, 1, 1, 1], set())
+        self.assertEqual(oc.improvement(none, {"D1": []})["apart"]["CHAMPION_PICKED_NONE"], 1)
+
+    def test_double_cost_is_shown(self):
+        g = [dict(x, sel2=[v - 5 for v in x["sel"]]) for x in groups(lambda d: 0.3)]
+        self.assertIs(oc.judge(g, draws=20)["holds_at_double_cost"], False)
+        g = [dict(x, sel2=[9.0 for v in x["sel"]]) for x in g]
+        self.assertIs(oc.judge(g, draws=20)["holds_at_double_cost"], True)
+
+
+class B5Statistics(Base):
+    def test_the_day_is_the_unit(self):
+        rng = random.Random(4)
+        days = {f"d{i}": [rng.gauss(0.5, 1)] for i in range(40)}
+        a = oc.day_test(days, flips=2000)
+        self.assertLess(a, 0.05)
+        self.assertEqual(a, oc.day_test({k: v * 50 for k, v in days.items()}, flips=2000))   # more trades in a day are not more proof
+        self.assertIsNone(oc.day_test({f"d{i}": [1.0] for i in range(29)}))
+
+    def test_no_effect_is_rarely_found(self):
+        hits = 0
+        for s in range(200):
+            rng = random.Random(s)
+            hits += oc.day_test({str(i): [rng.gauss(0, 1)] for i in range(40)}, flips=300) < 0.05
+        print("B5: no effect, found", hits, "of 200")
+        self.assertTrue(2 <= hits <= 20)   # 5 % = 10
+
+    def test_holm(self):
+        got = oc.holm({"a": 0.01, "b": 0.04, "c": 0.03, "d": 0.005})
+        self.assertEqual({k: round(v, 6) for k, v in got.items()}, {"a": 0.03, "b": 0.06, "c": 0.06, "d": 0.02})
+        self.assertEqual(oc.holm({"a": 0.03, "b": None}), {"a": 0.06, "b": None})   # the one without a result still counts
 
 
 if __name__ == "__main__":

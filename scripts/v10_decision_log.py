@@ -17,8 +17,11 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import queue
 import shutil
+import threading
 import time
+import uuid
 
 SCHEMA = "BRAIN-DECISION-v1"
 CONFIG_SCHEMA = "100b-v10-brain-decision-log-config-v1"
@@ -32,6 +35,12 @@ SESSION = ("09:00", "15:30")
 HEARTBEAT_SECONDS = 60
 SLOW_MS, SLOW_TIMES, ERROR_TIMES = 200.0, 5, 5
 MIN_FREE_BYTES = 20 * 1024 ** 3
+QUEUE_MAX = 8
+MAX_SILENCE_SECONDS, MAX_PASS_GAP_SECONDS = 75, 20
+# what a reason means, kept apart: a safety exclusion, too low a score, a rule that is only recorded, and what could not be judged
+STATUS = {"SELECTED": "SELECTED", "OUTSIDE_TOP3": "NON_SELECTED", "BELOW_MIN_SCORE": "BELOW_SCORE", "STALE_ROW": "EXCLUDED_SAFETY",
+          "NO_ENTRY": "EXCLUDED_SAFETY", "SQUEEZE_RISK": "EXCLUDED_SAFETY", "RECORD_ONLY_RULE": "EXCLUDED_RECORD_ONLY",
+          "DUPLICATE_TICKER": "EXCLUDED_DUPLICATE", "NO_EVIDENCE": "UNKNOWN", "NO_SIGNAL": "NO_SIGNAL"}
 SIGNALS = ("買いサイン", "空売りサイン")
 # column -> key of the Collector's row. The Collector writes 0 for a price it could not read, so 0 is "no value" for ZERO_IS_MISSING.
 FEATURES = (("sector", "sector"), ("price", "price"), ("bid", "bid"), ("ask", "ask"), ("bid_qty", "bid_qty"), ("ask_qty", "ask_qty"),
@@ -124,13 +133,15 @@ def build(trace: dict, live: dict, view: dict, *, now: datetime, core_pin: str, 
 class DecisionLog:
     """One instance per observer process. clock / free_bytes are replaceable for the tests."""
 
-    def __init__(self, runtime: Path, *, core_pin: str, clock=time.perf_counter, free_bytes=None, sync: bool = False):
+    def __init__(self, runtime: Path, *, core_pin: str, clock=time.perf_counter, free_bytes=None, sync: bool = False,
+                 background: bool = False):
         self.runtime, self.core_pin, self.clock, self.sync = Path(runtime), core_pin, clock, sync
         self.free_bytes = free_bytes or (lambda p: shutil.disk_usage(p).free)
         self.on, self.config_at, self.stopped = False, None, None
         self.day, self.last_content, self.last_full_at, self.last_not_live = None, None, None, None
         self.slow = self.errors = self.written = 0
-        self.last_ms = None
+        self.last_ms, self.background, self.queue = None, background, None
+        self.session, self.seq, self.passes, self.max_gap, self.last_pass_at = uuid.uuid4().hex[:12], 0, 0, 0.0, None
 
     def enabled(self, now: datetime) -> bool:
         """The switch file, read at most once a minute. Anything unexpected in it means OFF."""
@@ -159,9 +170,9 @@ class DecisionLog:
 
     def _open_day(self, day: str) -> Path:
         folder = self.runtime / "records" / day
-        folder.mkdir(parents=True, exist_ok=True)
         if self.day != day:
             self.day, self.last_content, self.last_full_at, self.last_not_live = day, None, None, None
+            self.seq, self.passes, self.max_gap, self.last_pass_at = 0, 0, 0.0, None
             last = None
             for last in read_index(folder):
                 pass
@@ -172,47 +183,99 @@ class DecisionLog:
         return folder
 
     def record(self, trace: dict, live: dict, view: dict, *, now: datetime) -> str:
+        """One pass of the Brain. With background=True the disk is only touched by the writer thread: a disk that hangs fills the
+        queue and stops this record, never the Brain."""
         try:
             if not self.wants(now):
                 return "OFF" if self.stopped is None else "STOPPED:" + self.stopped
             local = now.astimezone(JST)
-            folder = self._open_day(local.date().isoformat())
+            if not (self.runtime / "records" / local.date().isoformat()).is_dir():
+                return "NO_DAY_FOLDER"   # the Collector makes it; made here, another reader could take the day as begun
+            self._open_day(local.date().isoformat())
+            self.passes += 1
+            if self.last_pass_at is not None:
+                self.max_gap = max(self.max_gap, (now - self.last_pass_at).total_seconds())
+            self.last_pass_at = now
             lit = sum(1 for r in live.get("all_targets") or [] if r.get("signal") in SIGNALS)
             due = self.last_full_at is None or not timedelta(0) <= now - self.last_full_at < timedelta(seconds=HEARTBEAT_SECONDS)
-            if view.get("state") == "NOT_LIVE":
+            not_live = view.get("state") == "NOT_LIVE"
+            if not_live:
                 key = json.dumps(trace.get("not_live"))
                 if self.last_not_live and self.last_not_live[0] == key and timedelta(0) <= now - self.last_not_live[1] < timedelta(
                         seconds=HEARTBEAT_SECONDS):
                     return "SAME"
             elif not lit and not due:
                 return "NOT_DUE"
-            doc = build(trace, live, view, now=now, core_pin=self.core_pin,
-                        seq_key=local.isoformat() if view.get("state") == "NOT_LIVE" else "")
-            if doc["content_sha256"] == self.last_content and doc["kind"] == "FULL":
+            doc = build(trace, live, view, now=now, core_pin=self.core_pin, seq_key=local.isoformat() if not_live else "")
+            if doc["content_sha256"] == self.last_content and not not_live:
                 return "SAME"
+            self.seq += 1
+            doc["journal"] = {"session": self.session, "seq": self.seq, "passes_since_last": self.passes,
+                              "max_pass_gap_s": round(self.max_gap, 3)}
+            self.passes, self.max_gap = 0, 0.0
+            self.last_content = doc["content_sha256"]
+            if not_live:
+                self.last_not_live = (key, now)
+            else:
+                self.last_full_at, self.last_not_live = now, None
+            if not self.background:
+                return self._work(doc, lit, now)
+            if self.queue is None:
+                self.queue = queue.Queue(QUEUE_MAX)
+                threading.Thread(target=self._writer, name="brain-decision-log", daemon=True).start()
+            try:
+                self.queue.put_nowait((doc, lit, now))
+            except queue.Full:
+                self.stopped = "QUEUE_FULL"   # no status file here: the disk is what hangs
+                return "STOPPED:QUEUE_FULL"
+            return "QUEUED"
+        except Exception as exc:   # the Brain goes on whatever happens here
+            return self._error(exc, now)
+
+    def _error(self, exc: Exception, now: datetime) -> str:
+        self.errors += 1
+        if self.errors >= ERROR_TIMES:
+            return self._stop("ERRORS_" + type(exc).__name__, now)
+        return "ERROR:" + type(exc).__name__
+
+    def _writer(self) -> None:
+        while True:
+            item = self.queue.get()
+            try:
+                if self.stopped is None:
+                    self._work(*item)
+            except Exception:
+                self.stopped = "WRITER_BROKEN"
+            finally:
+                self.queue.task_done()
+
+    def drain(self, seconds: float = 10.0) -> bool:
+        """Wait until the queue is written (tests and measurements only)."""
+        end = time.monotonic() + seconds
+        while self.queue is not None and self.queue.unfinished_tasks and time.monotonic() < end:
+            time.sleep(0.002)
+        return self.queue is None or not self.queue.unfinished_tasks
+
+    def _work(self, doc: dict, lit: int, now: datetime) -> str:
+        try:
+            folder = self.runtime / "records" / doc["decision_at"][:10]
             if self.free_bytes(folder) < MIN_FREE_BYTES:
                 return self._stop("DISK_LOW", now)
             start = self.clock()
             self._append(folder, doc, lit)
             self.last_ms = (self.clock() - start) * 1000
-            self.written, self.errors, self.last_content = self.written + 1, 0, doc["content_sha256"]
-            if doc["kind"] == "FULL":
-                self.last_full_at, self.last_not_live = now, None
-            else:
-                self.last_not_live = (json.dumps(trace.get("not_live")), now)
+            self.written, self.errors = self.written + 1, 0
             self.slow = self.slow + 1 if self.last_ms > SLOW_MS else 0
             if self.slow >= SLOW_TIMES:
                 return self._stop("SLOW_WRITES", now)
             return "WRITTEN"
-        except Exception as exc:   # the Brain goes on whatever happens here
-            self.errors += 1
-            if self.errors >= ERROR_TIMES:
-                return self._stop("ERRORS_" + type(exc).__name__, now)
-            return "ERROR:" + type(exc).__name__
+        except Exception as exc:
+            return self._error(exc, now)
 
     def _append(self, folder: Path, doc: dict, lit: int) -> None:
-        raw = (json.dumps(doc, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
-        member = gzip.compress(raw, 5, mtime=0)
+        packed = dict(doc, rows=[list(c) for c in zip(*doc["rows"])], layout="BY_COLUMN")   # the same values, smaller on the disk
+        raw = (json.dumps(packed, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+        member = gzip.compress(raw, 9, mtime=0)
         with open(folder / DATA_FILE, "ab") as f:
             offset = f.seek(0, 2)
             f.write(member)
@@ -262,7 +325,10 @@ def read_member(folder: Path, line: dict):
             member = f.read(line["length"])
         if hashlib.sha256(member).hexdigest() != line["sha256"]:
             return None
-        return json.loads(gzip.decompress(member).decode("utf-8"))
+        doc = json.loads(gzip.decompress(member).decode("utf-8"))
+        if doc.pop("layout", None) == "BY_COLUMN":
+            doc["rows"] = [list(r) for r in zip(*doc["rows"])]
+        return doc
     except (OSError, ValueError, EOFError):
         return None
 
@@ -280,7 +346,60 @@ def read_day(folder: Path):
 
 
 def rows_of(doc: dict) -> list:
-    return [dict(zip(doc["columns"], r)) for r in doc["rows"]]
+    """The rows as dicts, with the candidate's own id (decision id # its place in the list) and what its reason means."""
+    out = [dict(zip(doc["columns"], r)) for r in doc["rows"]]
+    for r in out:
+        r["candidate_id"], r["status"] = f"{doc['decision_id']}#{r['input_order']}", STATUS[r["reason_code"]]
+    return out
+
+
+def _clock(text: str) -> float:
+    t = datetime.fromisoformat(text).astimezone(JST)
+    return t.hour * 3600 + t.minute * 60 + t.second + t.microsecond / 1e6
+
+
+def missing(docs: list, *, start: str = SESSION[0], end: str = SESSION[1]) -> list:
+    """Every hole of one day's record, however short: lost numbers, silences, slow passes, restarts, a late start, an early end."""
+    out, last = [], None
+    hm = lambda x: int(x[:2]) * 3600 + int(x[3:5]) * 60
+    if not docs:
+        return [{"kind": "NO_RECORD"}]
+    if _clock(docs[0]["decision_at"]) - hm(start) > MAX_SILENCE_SECONDS:
+        out.append({"kind": "LATE_START", "at": docs[0]["decision_at"]})
+    for d in docs:
+        j = d["journal"]
+        if last is None or j["session"] != last["journal"]["session"]:
+            if last is not None:
+                out.append({"kind": "RESTART", "at": d["decision_at"], "seconds": round(_clock(d["decision_at"]) - _clock(last["decision_at"]), 1)})
+            lost = j["seq"] - 1
+        else:
+            lost = j["seq"] - last["journal"]["seq"] - 1
+        if lost:
+            out.append({"kind": "LOST", "at": d["decision_at"], "n": lost})
+        if last is not None and _clock(d["decision_at"]) - _clock(last["decision_at"]) > MAX_SILENCE_SECONDS:
+            out.append({"kind": "SILENCE", "at": last["decision_at"], "seconds": round(_clock(d["decision_at"]) - _clock(last["decision_at"]), 1)})
+        if j["max_pass_gap_s"] > MAX_PASS_GAP_SECONDS:
+            out.append({"kind": "PASS_GAP", "at": d["decision_at"], "seconds": j["max_pass_gap_s"]})
+        last = d
+    if hm(end) - _clock(last["decision_at"]) > MAX_SILENCE_SECONDS:
+        out.append({"kind": "EARLY_END", "at": last["decision_at"]})
+    return out
+
+
+def reconcile(docs: list, picks: list, rule_signals: list = ()) -> dict:
+    """The Brain's own logs (brain_picks.csv, brain_rule_signals.csv) against the record: every line must have its candidate."""
+    sel, matched = set(), set()
+    for d in docs:
+        at = datetime.fromisoformat(d["decision_at"]).strftime("%Y-%m-%d %H:%M:%S")
+        for r in rows_of(d):
+            if r["selected"]:
+                sel.add((at, r["ticker"], r["signal"], r["strategy"]))
+            for k in r["matched_rules"] or []:
+                matched.add((at, r["ticker"], r["signal"], k))
+    lost = [p for p in picks if (p["captured_at"], p["ticker"], p["signal"], p["strategy"]) not in sel]
+    lost += [s for s in rule_signals if (s["captured_at"], s["ticker"], s["signal"], s["rule"]) not in matched]
+    n = len(picks) + len(rule_signals)
+    return {"lines": n, "found": n - len(lost), "lost": lost, "pct": None if not n else (n - len(lost)) / n * 100}
 
 
 def replay_ranking(doc: dict) -> list:
