@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-18 20:39:23 JST",
+  "updated_at": "2026-12-18 22:17:12 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -6240,22 +6240,6 @@
       "already_watched": false
     },
     {
-      "code": "9023",
-      "name": "Tokyo Metro Co Ltd",
-      "exchange": "TSE",
-      "price": 1438,
-      "change_pct": -0.6563039723661486,
-      "volume": 1895300,
-      "relative_volume": 1.1188245641997392,
-      "atr_pct": 1.72,
-      "vwap": 1441.5,
-      "high": 1448.5,
-      "low": 1438,
-      "market_cap": 840997500000,
-      "sector": "Transportation",
-      "already_watched": false
-    },
-    {
       "code": "5334",
       "name": "Niterra Co.,Ltd.",
       "exchange": "TSE",
@@ -6269,6 +6253,22 @@
       "low": 3780,
       "market_cap": 1526453517975,
       "sector": "Producer Manufacturing",
+      "already_watched": false
+    },
+    {
+      "code": "9023",
+      "name": "Tokyo Metro Co Ltd",
+      "exchange": "TSE",
+      "price": 1438,
+      "change_pct": -0.6563039723661486,
+      "volume": 1895300,
+      "relative_volume": 1.1188245641997392,
+      "atr_pct": 1.72,
+      "vwap": 1441.5,
+      "high": 1448.5,
+      "low": 1438,
+      "market_cap": 840997500000,
+      "sector": "Transportation",
       "already_watched": false
     },
     {
