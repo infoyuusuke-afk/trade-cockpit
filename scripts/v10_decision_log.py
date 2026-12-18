@@ -7,6 +7,9 @@ calculation. OFF unless RuntimeDir/brain_decision_log_v1.json says {"schema": CO
 records/<day>/brain_decisions_v1.jsonl.gz   one gzip member per decision (append only)
 records/<day>/brain_decisions_v1.idx.csv    offset, length, id and sha256 of each member; a member without an index line
                                             (a stop in the middle of a write) is not read
+OWNER 2026-12-18 18:09 「市場の1行」と「地合いで消える前の候補」: every pass leaves the counts of the market ("market"), also with no
+candidate at all (kind MARKET_ONLY, no stock rows); raw_direction keeps the direction a stock had before the market line
+took its signal away, and a pass with such a stock is written in full like one with a signal.
 A failure here never reaches the Brain: record() returns a word and does not raise. Slow writes or a full disk stop this record only.
 """
 from __future__ import annotations
@@ -42,12 +45,15 @@ STATUS = {"SELECTED": "SELECTED", "OUTSIDE_TOP3": "NON_SELECTED", "BELOW_MIN_SCO
           "NO_ENTRY": "EXCLUDED_SAFETY", "SQUEEZE_RISK": "EXCLUDED_SAFETY", "RECORD_ONLY_RULE": "EXCLUDED_RECORD_ONLY",
           "DUPLICATE_TICKER": "EXCLUDED_DUPLICATE", "NO_EVIDENCE": "UNKNOWN", "NO_SIGNAL": "NO_SIGNAL"}
 SIGNALS = ("買いサイン", "空売りサイン")
+RAW = ("BUY", "SELL")
+# what the Collector writes instead of the signal when its market line (market state, sector) did not support the direction
+MARKET_STOPS = ("OR5上抜け・地合待ち", "OR15利確警戒", "押し目・地合待ち", "OR5下抜け・地合待ち", "OR15戻り警戒", "戻り・地合待ち")
 # column -> key of the Collector's row. The Collector writes 0 for a price it could not read, so 0 is "no value" for ZERO_IS_MISSING.
 FEATURES = (("sector", "sector"), ("price", "price"), ("bid", "bid"), ("ask", "ask"), ("bid_qty", "bid_qty"), ("ask_qty", "ask_qty"),
             ("vwap", "vwap"), ("volume", "volume"), ("volume_burst", "volume_burst"), ("open", "open_price"),
             ("reference_price", "reference_price"), ("source_timestamp_at", "source_timestamp_at"), ("row_fresh", "aggregate_row_fresh"),
             ("sector_breadth_pct", "sector_breadth_pct"), ("change_pct", "change_pct"), ("under_ratio", "under_ratio"),
-            ("flow_bias", "flow_bias"), ("signal", "signal"), ("strategy", "strategy"), ("signal_bar", "signal_bar_time"),
+            ("flow_bias", "flow_bias"), ("raw_direction", "raw_direction"), ("signal", "signal"), ("strategy", "strategy"), ("signal_bar", "signal_bar_time"),
             ("entry", "entry_price"), ("stop", "stop_price"), ("target", "target1"))
 ZERO_IS_MISSING = {"price", "bid", "ask", "vwap", "open", "reference_price"}
 ZERO_IS_UNSURE = {"bid_qty", "ask_qty", "volume", "volume_burst", "flow_bias"}
@@ -69,12 +75,14 @@ def _sum(live_row: dict, *keys) -> float:
 
 def _row(live_row: dict, note: dict) -> list:
     missing, out = {}, [live_row.get("ticker")]
-    lit = live_row.get("signal") in SIGNALS
+    lit = live_row.get("signal") in SIGNALS or live_row.get("raw_direction") in RAW
     for col, key in FEATURES:
         v = live_row.get(key)
         if v is None or v == "":
             v = None
-            if col not in ONLY_WITH_SIGNAL or lit:
+            if col == "raw_direction" and key in live_row:
+                pass   # empty = no direction, not a value that was not read
+            elif col not in ONLY_WITH_SIGNAL or lit:
                 missing[col] = "NOT_PROVIDED" if key in live_row else "NO_FIELD"
         elif col in ZERO_IS_MISSING and v == 0:
             v, missing[col] = None, "ZERO_MEANS_UNREAD"
@@ -85,6 +93,38 @@ def _row(live_row: dict, note: dict) -> list:
             missing[col] = "DEFAULT_OR_UNREAD"   # the Collector writes 50.0 when it read no board
         out.append(v)
     return out + [note.get(k) for k in DECISION] + [missing or None]
+
+
+def market_row(live: dict) -> dict:
+    """The market as the counts behind it. Counted over the fresh rows only, as the Collector does; what could not be counted has its own
+    number and is never put on the side of "below" or "down". The watched stocks only, not the whole exchange."""
+    rows = live.get("all_targets") or []
+    num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+    fresh = [r for r in rows if r.get("aggregate_row_fresh") is True]
+    vwap = [r for r in fresh if (num(r.get("vwap")) or 0) > 0 and (num(r.get("price")) or 0) > 0]
+    above = sum(r["price"] > r["vwap"] for r in vwap)
+    change = [c for c in (num(r.get("change_pct")) for r in fresh) if c is not None]
+    gone = len(live.get("missing_rows") or [])
+    return {"scope": "WATCHED_STOCKS", "n_base": len(rows) + gone, "n_missing": gone, "n_not_fresh": len(rows) - len(fresh), "n_fresh": len(fresh),
+            "n_vwap": len(vwap), "n_above": above, "n_at_vwap": sum(r["price"] == r["vwap"] for r in vwap), "n_vwap_unknown": len(fresh) - len(vwap),
+            "above_pct": above / len(vwap) * 100 if vwap else None,
+            "n_up": sum(c > 0 for c in change), "n_down": sum(c < 0 for c in change), "n_flat": sum(c == 0 for c in change),
+            "n_change_unknown": len(fresh) - len(change),
+            "n_special_quote": sum(r.get("special_quote") not in (None, "", "なし") for r in rows),
+            "n_raw_buy": sum(r.get("raw_direction") == "BUY" for r in rows), "n_raw_sell": sum(r.get("raw_direction") == "SELL" for r in rows),
+            "n_lit_buy": sum(r.get("signal") == SIGNALS[0] for r in rows), "n_lit_sell": sum(r.get("signal") == SIGNALS[1] for r in rows),
+            "n_stopped_buy": sum(gate_of(r) == "STOPPED_BY_MARKET" and r["raw_direction"] == "BUY" for r in rows),
+            "n_stopped_sell": sum(gate_of(r) == "STOPPED_BY_MARKET" and r["raw_direction"] == "SELL" for r in rows),
+            "collector_state": live.get("market_state"), "collector_pct": live.get("breadth_pct")}
+
+
+def gate_of(row: dict) -> str | None:
+    """What became of a direction at the Collector's market line. None = the stock had no direction (or it was not recorded)."""
+    if row.get("raw_direction") not in RAW:
+        return None
+    if row.get("signal") in SIGNALS:
+        return "PASSED"
+    return "STOPPED_BY_MARKET" if row.get("signal") in MARKET_STOPS else "STOPPED_FOR_SAFETY"   # few data, special quote, not fresh
 
 
 def _ties(notes: list) -> None:
@@ -98,7 +138,7 @@ def _ties(notes: list) -> None:
             n["tie_group"] = i
 
 
-def build(trace: dict, live: dict, view: dict, *, now: datetime, core_pin: str, seq_key: str = "") -> dict:
+def build(trace: dict, live: dict, view: dict, *, now: datetime, core_pin: str, seq_key: str = "", market_only: bool = False) -> dict:
     """One decision as a dict (pure; no file is touched)."""
     local = now.astimezone(JST)
     inputs = trace.get("inputs") or {}
@@ -125,14 +165,16 @@ def build(trace: dict, live: dict, view: dict, *, now: datetime, core_pin: str, 
                        "rule_shadow_last_day": rs.get("last_day"), "margin_as_of": mg.get("as_of"), "thresholds": trace.get("thresholds"),
                        "watchlist_sha256": _sha([r.get("ticker") for r in live_rows])}}
     if view.get("state") == "NOT_LIVE":
-        doc.update(kind="NOT_LIVE", complete=False, columns=[], rows=[], missing_tickers=[])
+        doc.update(kind="NOT_LIVE", complete=False, columns=[], rows=[], missing_tickers=[], market=None)   # the reason is not_live_reason
+    elif market_only:
+        doc.update(kind="MARKET_ONLY", complete=False, columns=[], rows=[], missing_tickers=[], market=market_row(live))
     else:
         if len(notes) != len(live_rows):
             raise ValueError("TRACE_ROWS_MISMATCH")
         _ties(notes)
         gone = [str((m or {}).get("ticker") or (m or {}).get("symbol") or "") if isinstance(m, dict) else str(m)
                 for m in live.get("missing_rows") or []]
-        doc.update(kind="FULL", columns=list(COLUMNS), rows=[_row(r, n) for r, n in zip(live_rows, notes)], missing_tickers=gone,
+        doc.update(kind="FULL", market=market_row(live), columns=list(COLUMNS), rows=[_row(r, n) for r, n in zip(live_rows, notes)], missing_tickers=gone,
                    complete=not gone and len({r.get("ticker") for r in live_rows}) == len(live_rows))
     doc["content_sha256"] = _sha({k: doc[k] for k in doc if k not in ("decision_at",)})
     doc["decision_id"] = today.replace("-", "") + "-" + _sha([doc["live_updated_at"], doc["content_sha256"], seq_key])[:20]
@@ -181,6 +223,7 @@ class DecisionLog:
         folder = self.runtime / "records" / day
         if self.day != day:
             self.day, self.last_content, self.last_full_at, self.last_not_live = day, None, None, None
+            self.last_market = None
             self.seq, self.passes, self.max_gap, self.last_pass_at = 0, 0, 0.0, None
             last = None
             for last in read_index(folder):
@@ -207,6 +250,7 @@ class DecisionLog:
                 self.max_gap = max(self.max_gap, (now - self.last_pass_at).total_seconds())
             self.last_pass_at = now
             lit = sum(1 for r in live.get("all_targets") or [] if r.get("signal") in SIGNALS)
+            before_market = any(r.get("raw_direction") in RAW for r in live.get("all_targets") or [])
             due = self.last_full_at is None or not timedelta(0) <= now - self.last_full_at < timedelta(seconds=HEARTBEAT_SECONDS)
             not_live = view.get("state") == "NOT_LIVE"
             if not_live:
@@ -214,9 +258,11 @@ class DecisionLog:
                 if self.last_not_live and self.last_not_live[0] == key and timedelta(0) <= now - self.last_not_live[1] < timedelta(
                         seconds=HEARTBEAT_SECONDS):
                     return "SAME"
-            elif not lit and not due:
-                return "NOT_DUE"
-            doc = build(trace, live, view, now=now, core_pin=self.core_pin, seq_key=local.isoformat() if not_live else "")
+            market_only = not not_live and not lit and not before_market and not due
+            if market_only and view.get("live_updated_at") == self.last_market:
+                return "SAME"   # the Collector has written nothing new since the last record
+            doc = build(trace, live, view, now=now, core_pin=self.core_pin, seq_key=local.isoformat() if not_live else "",
+                        market_only=market_only)
             if doc["content_sha256"] == self.last_content and not not_live:
                 return "SAME"
             self.seq += 1
@@ -227,7 +273,9 @@ class DecisionLog:
             if not_live:
                 self.last_not_live = (key, now)
             else:
-                self.last_full_at, self.last_not_live = now, None
+                self.last_market, self.last_not_live = view.get("live_updated_at"), None
+                if not market_only:
+                    self.last_full_at = now
             if not self.background:
                 return self._work(doc, lit, now)
             if self.queue is None:
@@ -360,7 +408,15 @@ def rows_of(doc: dict) -> list:
     out = [dict(zip(doc["columns"], r)) for r in doc["rows"]]
     for r in out:
         r["candidate_id"], r["status"] = f"{doc['decision_id']}#{r['input_order']}", STATUS[r["reason_code"]]
+        r["gate"] = gate_of(r)
     return out
+
+
+def market_series(docs: list) -> list:
+    """The market rows of one day in time order. out_at = when the Collector had written it, read_at = when the Brain used it: a later
+    study may use a row only from read_at on. A pass that was NOT_LIVE is a hole with its reason, never the row before it."""
+    return [dict(d["market"] or {}, usable=d["market"] is not None, why=d["not_live_reason"], out_at=d["live_updated_at"],
+                 read_at=d["decision_at"], decision_id=d["decision_id"]) for d in sorted(docs, key=lambda x: x["decision_at"])]
 
 
 def _clock(text: str) -> float:

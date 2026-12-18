@@ -40,7 +40,8 @@ def row(i, signal="監視", strategy="条件待ち", *, price=1000.0, fresh=True
     r = {"ticker": f"{1000 + i}.T", "name": f"作り物{i}", "sector": "作り物", "price": price, "bid": price - 1, "ask": price + 1, "bid_qty": 100,
          "ask_qty": 200, "vwap": price, "volume": 50000, "volume_burst": 1.2, "open_price": price * 0.99, "reference_price": price,
          "source_timestamp_at": "2026-12-21T09:30:00+09:00", "aggregate_row_fresh": fresh, "sector_breadth_pct": 40, "change_pct": 0.5,
-         "under_ratio": 0.5, "flow_bias": 0, "buy_flow": 100, "sell_flow": 100, "signal": signal, "strategy": strategy, "signal_bar_time": bar, "credit_ratio": ratio,
+         "under_ratio": 0.5, "flow_bias": 0, "buy_flow": 100, "sell_flow": 100,
+         "raw_direction": {1: "BUY", -1: "SELL"}.get(side, ""), "special_quote": "なし", "signal": signal, "strategy": strategy, "signal_bar_time": bar, "credit_ratio": ratio,
          "market_state": market, "entry_price": None, "stop_price": None, "target1": None}
     if side and entry:
         r.update(entry_price=price, stop_price=price * (1 - side * 0.005), target1=price * (1 + side * 0.005))
@@ -78,6 +79,8 @@ def tables(folder, last="2026-12-18"):
     (folder / "rule_shadow_v1.json").write_text(json.dumps(
         {"schema_version": ev.RULES_SCHEMA, "real_submit_allowed": False, "generated_at": "2026-12-18T06:35:00+00:00", "days": days,
          "forward_from": "2026-10-22", "rules": ev.RULES, "forward": {"R2": {"n": 300, "ev_pct": 0.07}}}, ensure_ascii=False), encoding="utf-8")
+    for f in ("signal_ev_table_v1.json", "rule_shadow_v1.json"):   # the pick shows this time: two folders made in different minutes must not differ
+        os.utime(folder / f, (NOW.timestamp() - 3600,) * 2)
 
 
 def logs(day):
@@ -233,6 +236,131 @@ class A2Counts(Base):
         self.assertEqual((doc["kind"], doc["not_live_reason"], doc["rows"]), ("NOT_LIVE", ["STALE_FLAG", "LIVE_AGE"], []))
 
 
+def stopped(i, side="BUY", signal=None, **kw):
+    """A stock whose direction was there and whose signal the Collector's market line took away."""
+    r = row(i, signal or {"BUY": "押し目・地合待ち", "SELL": "戻り・地合待ち"}[side], {"BUY": "OR15押し目", "SELL": "OR15戻り"}[side])
+    return dict(r, raw_direction=side, entry_price=1001.0, stop_price=995.0, target1=1007.0, **kw)
+
+
+class C1Market(Base):
+    """OWNER 2026-12-18 18:09: the market row of every pass and the candidates the market line took away."""
+
+    def test_the_counts(self):
+        rows = [row(i) for i in range(100)]
+        for r in rows[:50]:
+            r["price"], r["change_pct"] = 1010.0, 1.0
+        for r in rows[50:80]:
+            r["price"], r["change_pct"] = 990.0, -1.0
+        rows[80]["change_pct"], rows[81]["change_pct"], rows[82]["vwap"], rows[83]["aggregate_row_fresh"] = 0, None, 0, False
+        rows[84]["special_quote"] = "特売り"
+        m = self.doc(live_of(rows, missing_rows=["9999.T"]))[0]["market"]
+        self.assertEqual({k: m[k] for k in ("n_base", "n_missing", "n_not_fresh", "n_fresh", "n_vwap", "n_above", "n_at_vwap", "n_vwap_unknown",
+                                            "n_up", "n_down", "n_flat", "n_change_unknown", "n_special_quote")},
+                         {"n_base": 101, "n_missing": 1, "n_not_fresh": 1, "n_fresh": 99, "n_vwap": 98, "n_above": 50, "n_at_vwap": 18,
+                          "n_vwap_unknown": 1, "n_up": 67, "n_down": 30, "n_flat": 1, "n_change_unknown": 1, "n_special_quote": 1})
+        self.assertAlmostEqual(m["above_pct"], 50 / 98 * 100)
+        self.assertEqual((m["collector_state"], m["collector_pct"], m["scope"]), ("地合い弱い", 40, "WATCHED_STOCKS"))
+
+    def test_nothing_counted_is_unknown_not_zero(self):
+        m = self.doc(live_of([row(i, fresh=False) for i in range(100)]))[0]["market"]
+        self.assertEqual((m["n_vwap"], m["above_pct"], m["n_not_fresh"]), (0, None, 100))
+
+    def test_every_count_adds_up_on_any_rows(self):
+        rng = random.Random(9)
+        for _ in range(200):
+            rows = [dict(rng.choice((row(i), stopped(i), stopped(i, "SELL"), row(i, **SHORT), row(i, "鮮度不足・売買禁止"))),
+                         aggregate_row_fresh=rng.random() > .2, change_pct=rng.choice((None, -1, 0, 2, "x")), vwap=rng.choice((0, 999, 1000, 1001, None)))
+                    for i in range(100)]
+            m = dl.market_row(live_of(rows))
+            self.assertEqual(m["n_fresh"] + m["n_not_fresh"] + m["n_missing"], m["n_base"])
+            self.assertEqual(m["n_vwap"] + m["n_vwap_unknown"], m["n_fresh"])
+            self.assertEqual(m["n_up"] + m["n_down"] + m["n_flat"] + m["n_change_unknown"], m["n_fresh"])
+            self.assertEqual((m["n_raw_buy"], m["n_raw_sell"]), (m["n_stopped_buy"] + m["n_lit_buy"], m["n_stopped_sell"] + m["n_lit_sell"]))
+
+    def test_a_quiet_pass_leaves_the_market_and_no_stock(self):
+        d = self.folder()
+        self.switch(d)
+        (d / "records" / "2026-12-21").mkdir(parents=True, exist_ok=True)
+        log = dl.DecisionLog(d, core_pin="x" * 40)
+        for k in range(3):
+            now = NOW + timedelta(seconds=5 * k)
+            self.assertEqual(self.decide(d, shorts(0, at=stamp(now)), now, log)[2], "WRITTEN")
+        again = NOW + timedelta(seconds=15)   # the Collector has not written since: no second row of the same market
+        self.assertEqual(self.decide(d, shorts(0, at=stamp(NOW + timedelta(seconds=10))), again, log)[2], "SAME")
+        docs = dl.read_day(d / "records" / "2026-12-21")[0]
+        self.assertEqual([(x["kind"], len(x["rows"]), x["market"]["n_base"]) for x in docs], [("FULL", 100, 100)] + [("MARKET_ONLY", 0, 100)] * 2)
+        self.assertEqual(oc.events(docs), [])
+        s = dl.market_series(docs)
+        self.assertTrue(all(x["out_at"] and x["usable"] for x in s))
+        self.assertEqual([x["read_at"] for x in s], sorted(x["read_at"] for x in s))
+
+    def test_a_pass_that_is_not_live_is_a_hole(self):
+        doc = self.doc(live_of(rich(), stale=True))[0]
+        self.assertIsNone(doc["market"])
+        s = dl.market_series([doc])[0]
+        self.assertEqual((s["usable"], s["why"], "above_pct" in s), (False, ["STALE_FLAG"], False))
+
+    def test_a_stock_the_market_line_stopped_is_kept_with_its_prices(self):
+        d = self.folder()
+        self.switch(d)
+        (d / "records" / "2026-12-21").mkdir(parents=True, exist_ok=True)
+        log = dl.DecisionLog(d, core_pin="x" * 40)
+        self.decide(d, shorts(0, at=stamp(NOW)), NOW, log)
+        now = NOW + timedelta(seconds=5)   # not the minute's turn and no signal lit: written in full all the same
+        rows = [stopped(0), stopped(1, "SELL"), stopped(2, signal="鮮度不足・売買禁止"), row(3, **SHORT)] + [row(i) for i in range(4, 100)]
+        for lit in (False, True):
+            use = rows if lit else rows[:3] + [row(3)] + rows[4:]
+            self.assertEqual(self.decide(d, live_of(use, at=stamp(now)), now, log)[2], "WRITTEN")
+            doc = dl.read_day(d / "records" / "2026-12-21")[0][-1]
+            r = dl.rows_of(doc)
+            self.assertEqual((doc["kind"], [x["gate"] for x in r[:5]]),
+                             ("FULL", ["STOPPED_BY_MARKET", "STOPPED_BY_MARKET", "STOPPED_FOR_SAFETY", "PASSED" if lit else None, None]))
+            self.assertEqual((r[0]["raw_direction"], r[0]["entry"], r[0]["stop"], r[0]["target"], r[0]["selected"], r[0]["status"]),
+                             ("BUY", 1001.0, 995.0, 1007.0, False, "NO_SIGNAL"))
+            self.assertEqual((doc["market"]["n_stopped_buy"], doc["market"]["n_stopped_sell"], doc["market"]["n_raw_buy"]), (1, 1, 2))
+            now += timedelta(seconds=5)
+
+    def test_no_direction_is_not_a_hole_but_an_absent_field_is(self):
+        rows = rich()
+        del rows[60]["raw_direction"]
+        r = dl.rows_of(self.doc(live_of(rows))[0])
+        self.assertEqual((r[50]["raw_direction"], r[50]["missing"], r[50]["gate"]), (None, None, None))
+        self.assertEqual((r[60]["missing"], r[60]["gate"]), ({"raw_direction": "NO_FIELD"}, None))
+
+    def test_the_words_are_the_collector_s(self):
+        """Every wait word of the Collector's market line is known here, so a stopped stock is never taken for a safety stop."""
+        src = (ROOT / "ms2_live" / "MS2_RSS_100_Collector.ps1").read_text(encoding="utf-8-sig")
+        part = src[src.index('if([string]$result.raw_direction -eq "BUY"){'):src.index('if($validCount -lt 90){$result.signal=')]
+        import re
+        words = set(re.findall(r'\{"([^"]+)"\}', part))
+        self.assertEqual(words, set(dl.MARKET_STOPS) | set(dl.SIGNALS))
+
+    def test_the_brain_does_the_same_with_and_without_it(self):
+        obs, got = A1SameOutput.observer(self), {}
+        for on in (False, True):
+            d, state = self.folder(), {}
+            (d / "records" / "2026-12-21").mkdir(parents=True, exist_ok=True)
+            if on:
+                self.switch(d)
+            out = []
+            for k in range(8):
+                now = NOW + timedelta(seconds=6 * k)
+                rows = [row(i) for i in range(100)]
+                if k in (2, 5):
+                    rows[0] = stopped(0)
+                if k == 5:
+                    rows[1] = row(1, **SHORT)
+                (d / "live_ms2.json").write_text(json.dumps(live_of(rows, at=stamp(now - timedelta(seconds=1))), ensure_ascii=False), encoding="utf-8")
+                obs.brain_core_pass(state, d / "live_ms2.json", now=now)
+                out.append((d / "brain_pick_v1.json").read_bytes())
+            if on:
+                self.assertTrue(state["decision_log"].drain())
+                docs = dl.read_day(d / "records" / "2026-12-21")[0]
+                self.assertEqual([x["kind"] for x in docs], ["FULL", "MARKET_ONLY", "FULL", "MARKET_ONLY", "MARKET_ONLY", "FULL", "MARKET_ONLY", "MARKET_ONLY"])
+            got[on] = out
+        self.assertEqual(got[False], got[True])
+
+
 class A3Replay(Base):
     def test_ranking_is_rebuilt_from_the_record_alone(self):
         rng, folder, seen, scores = random.Random(9), self.folder(), 0, 0
@@ -304,7 +432,10 @@ class A5Twice(Base):
         for k in range(0, 130, 10):
             now = NOW + timedelta(seconds=k)
             got.append(self.decide(d, shorts(0, at=stamp(now)), now, log)[2])
-        self.assertEqual([i * 10 for i, x in enumerate(got) if x == "WRITTEN"], [0, 60, 120])
+        self.assertEqual(got, ["WRITTEN"] * 13)
+        kinds = [x["kind"] for x in dl.read_day(d / "records" / "2026-12-21")[0]]
+        self.assertEqual([i * 10 for i, x in enumerate(kinds) if x == "FULL"], [0, 60, 120])   # every stock once a minute, the market always
+        self.assertEqual(set(kinds), {"FULL", "MARKET_ONLY"})
         for off in (NOW.replace(hour=8, minute=59), NOW.replace(hour=15), NOW.replace(day=20)):
             self.assertEqual(self.decide(d, live_of(rich()), off, log)[2], "OFF")
 

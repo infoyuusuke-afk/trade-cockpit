@@ -108,7 +108,7 @@ POSITIONS_INTERVAL = timedelta(seconds=15)
 BRAIN_CORE_MODULE = ("v10_brain_core", "85420406863828a8e455809577a0da3748af049c")
 # OWNER 2026-12-18 BRAIN-DATA-005: what the Brain saw and decided, every stock, into records/<day>/brain_decisions_v1.jsonl.gz.
 # OFF unless RuntimeDir/brain_decision_log_v1.json turns it on. Record only: no pick, voice, card or order reads it.
-DECISION_LOG_MODULE = ("v10_decision_log", "e3ac7d2de41be4b403bc6de0a676ecc02a684262")
+DECISION_LOG_MODULE = ("v10_decision_log", "94fe934978ef03cceda738fd81afd244b058713b")
 
 
 def _aware(value):
