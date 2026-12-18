@@ -1,0 +1,299 @@
+"""BRAIN-DECISION-v1: the record of what the Brain saw and decided, every stock of every decision (NO orders).
+
+OWNER 2026-12-18 「CLAUDE-BRAIN-DATA-005 承認。設計どおりに判断の記録を作業用の場所で作り、合成データの検査まで進める。
+本番・定時・Collector・注文・声・画面は変えない」. Written from the trace of the very pick() call the Brain used, never from a second
+calculation. OFF unless RuntimeDir/brain_decision_log_v1.json says {"schema": CONFIG_SCHEMA, "enabled": true}.
+
+records/<day>/brain_decisions_v1.jsonl.gz   one gzip member per decision (append only)
+records/<day>/brain_decisions_v1.idx.csv    offset, length, id and sha256 of each member; a member without an index line
+                                            (a stop in the middle of a write) is not read
+A failure here never reaches the Brain: record() returns a word and does not raise. Slow writes or a full disk stop this record only.
+"""
+from __future__ import annotations
+
+import csv
+from datetime import datetime, timedelta, timezone
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import time
+
+SCHEMA = "BRAIN-DECISION-v1"
+CONFIG_SCHEMA = "100b-v10-brain-decision-log-config-v1"
+CONFIG_FILE = "brain_decision_log_v1.json"
+STATUS_FILE = "brain_decision_log_status_v1.json"
+DATA_FILE = "brain_decisions_v1.jsonl.gz"
+INDEX_FILE = "brain_decisions_v1.idx.csv"
+INDEX_FIELDS = ["offset", "length", "decision_id", "kind", "live_updated_at", "decision_at", "rows", "lit", "selected", "sha256"]
+JST = timezone(timedelta(hours=9))
+SESSION = ("09:00", "15:30")
+HEARTBEAT_SECONDS = 60
+SLOW_MS, SLOW_TIMES, ERROR_TIMES = 200.0, 5, 5
+MIN_FREE_BYTES = 20 * 1024 ** 3
+SIGNALS = ("買いサイン", "空売りサイン")
+# column -> key of the Collector's row. The Collector writes 0 for a price it could not read, so 0 is "no value" for ZERO_IS_MISSING.
+FEATURES = (("sector", "sector"), ("price", "price"), ("bid", "bid"), ("ask", "ask"), ("bid_qty", "bid_qty"), ("ask_qty", "ask_qty"),
+            ("vwap", "vwap"), ("volume", "volume"), ("volume_burst", "volume_burst"), ("open", "open_price"),
+            ("reference_price", "reference_price"), ("source_timestamp_at", "source_timestamp_at"), ("row_fresh", "aggregate_row_fresh"),
+            ("sector_breadth_pct", "sector_breadth_pct"), ("change_pct", "change_pct"), ("under_ratio", "under_ratio"),
+            ("flow_bias", "flow_bias"), ("signal", "signal"), ("strategy", "strategy"), ("signal_bar", "signal_bar_time"),
+            ("entry", "entry_price"), ("stop", "stop_price"), ("target", "target1"))
+ZERO_IS_MISSING = {"price", "bid", "ask", "vwap", "open", "reference_price"}
+ZERO_IS_UNSURE = {"bid_qty", "ask_qty", "volume"}
+ONLY_WITH_SIGNAL = {"entry", "stop", "target", "signal_bar"}
+DECISION = ("input_order", "reason_code", "selected", "rank", "place", "tie_group", "rule", "matched_rules", "source", "ev_pct", "n_eff",
+            "forward_n", "forward_ev", "score_raw", "score_4dp", "credit_ratio_used", "checks")
+COLUMNS = ("ticker",) + tuple(c for c, _ in FEATURES) + DECISION + ("missing",)
+
+
+def _sha(value) -> str:
+    raw = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                                                            default=str).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _row(live_row: dict, note: dict) -> list:
+    missing, out = {}, [live_row.get("ticker")]
+    lit = live_row.get("signal") in SIGNALS
+    for col, key in FEATURES:
+        v = live_row.get(key)
+        if v is None or v == "":
+            v = None
+            if col not in ONLY_WITH_SIGNAL or lit:
+                missing[col] = "NOT_PROVIDED" if key in live_row else "NO_FIELD"
+        elif col in ZERO_IS_MISSING and v == 0:
+            v, missing[col] = None, "ZERO_MEANS_UNREAD"
+        elif col in ZERO_IS_UNSURE and v == 0:
+            missing[col] = "ZERO_OR_UNREAD"   # the 0 is kept and marked: the source cannot tell the two apart
+        out.append(v)
+    return out + [note.get(k) for k in DECISION] + [missing or None]
+
+
+def _ties(notes: list) -> None:
+    """The scored rows with an equal 4-digit score share a number (None when a score is alone)."""
+    by = {}
+    for n in notes:
+        if n.get("place") is not None:
+            by.setdefault(n["score_4dp"], []).append(n)
+    for i, score in enumerate(sorted((s for s, v in by.items() if len(v) > 1), reverse=True), 1):
+        for n in by[score]:
+            n["tie_group"] = i
+
+
+def build(trace: dict, live: dict, view: dict, *, now: datetime, core_pin: str, seq_key: str = "") -> dict:
+    """One decision as a dict (pure; no file is touched)."""
+    local = now.astimezone(JST)
+    inputs = trace.get("inputs") or {}
+    ev, rs, mg = (inputs.get(n) or {} for n in ("signal_ev_table_v1.json", "rule_shadow_v1.json", "jpx_margin_all_v1.json"))
+    if trace.get("error"):
+        raise ValueError("TRACE_" + str(trace["error"]))
+    live_rows = live.get("all_targets") or []
+    notes = trace.get("rows") or []
+    rules = trace.get("rules") or {}
+    today = local.date().isoformat()
+    flags = [f for f, bad in (("EV_TABLE_NOT_BEFORE_TODAY", ev.get("last_day") is not None and str(ev["last_day"]) >= today),
+                              ("RULE_SHADOW_NOT_BEFORE_TODAY", rs.get("last_day") is not None and str(rs["last_day"]) >= today),
+                              ("EV_TABLE_MISSING", not ev), ("RULE_SHADOW_MISSING", not rs)) if bad]
+    doc = {"schema": SCHEMA, "lane": "SHADOW", "real_submit_allowed": False, "trade_instruction": False, "decision_at": local.isoformat(),
+           "live_updated_at": view.get("live_updated_at"), "state": view.get("state"), "not_live_reason": trace.get("not_live"),
+           "market_state": live.get("market_state"), "breadth_pct": live.get("breadth_pct"), "flags": flags,
+           "version": {"core_blob": core_pin, "rules_sha256": _sha(rules),
+                       "rules_exit": {k: {x: r.get(x) for x in ("target_mult", "stop_mult", "max_hold_minutes")} for k, r in rules.items()},
+                       "ev_table_sha256": ev.get("sha256"),
+                       "ev_table_made_at": ev.get("generated_at"), "ev_table_last_day": ev.get("last_day"),
+                       "rule_shadow_sha256": rs.get("sha256"), "rule_shadow_made_at": rs.get("generated_at"),
+                       "rule_shadow_last_day": rs.get("last_day"), "margin_as_of": mg.get("as_of"), "thresholds": trace.get("thresholds"),
+                       "watchlist_sha256": _sha([r.get("ticker") for r in live_rows])}}
+    if view.get("state") == "NOT_LIVE":
+        doc.update(kind="NOT_LIVE", complete=False, columns=[], rows=[], missing_tickers=[])
+    else:
+        if len(notes) != len(live_rows):
+            raise ValueError("TRACE_ROWS_MISMATCH")
+        _ties(notes)
+        gone = [str((m or {}).get("ticker") or (m or {}).get("symbol") or "") if isinstance(m, dict) else str(m)
+                for m in live.get("missing_rows") or []]
+        doc.update(kind="FULL", columns=list(COLUMNS), rows=[_row(r, n) for r, n in zip(live_rows, notes)], missing_tickers=gone,
+                   complete=not gone and len({r.get("ticker") for r in live_rows}) == len(live_rows))
+    doc["content_sha256"] = _sha({k: doc[k] for k in doc if k not in ("decision_at",)})
+    doc["decision_id"] = today.replace("-", "") + "-" + _sha([doc["live_updated_at"], doc["content_sha256"], seq_key])[:20]
+    return doc
+
+
+class DecisionLog:
+    """One instance per observer process. clock / free_bytes are replaceable for the tests."""
+
+    def __init__(self, runtime: Path, *, core_pin: str, clock=time.perf_counter, free_bytes=None, sync: bool = False):
+        self.runtime, self.core_pin, self.clock, self.sync = Path(runtime), core_pin, clock, sync
+        self.free_bytes = free_bytes or (lambda p: shutil.disk_usage(p).free)
+        self.on, self.config_at, self.stopped = False, None, None
+        self.day, self.last_content, self.last_full_at, self.last_not_live = None, None, None, None
+        self.slow = self.errors = self.written = 0
+        self.last_ms = None
+
+    def enabled(self, now: datetime) -> bool:
+        """The switch file, read at most once a minute. Anything unexpected in it means OFF."""
+        if self.config_at is None or not timedelta(0) <= now - self.config_at < timedelta(seconds=60):
+            self.config_at = now
+            try:
+                c = json.loads((self.runtime / CONFIG_FILE).read_text(encoding="utf-8-sig"))
+                self.on = isinstance(c, dict) and c.get("schema") == CONFIG_SCHEMA and c.get("enabled") is True
+            except Exception:
+                self.on = False
+        return self.on and self.stopped is None
+
+    def wants(self, now: datetime) -> bool:
+        local = now.astimezone(JST)
+        return self.enabled(now) and local.weekday() < 5 and SESSION[0] <= local.strftime("%H:%M") < SESSION[1]
+
+    def _stop(self, why: str, now: datetime) -> str:
+        self.stopped = why
+        try:
+            (self.runtime / STATUS_FILE).write_text(json.dumps(
+                {"schema": "100b-v10-brain-decision-log-status-v1", "state": "STOPPED", "reason": why, "at": now.astimezone(JST).isoformat(),
+                 "written": self.written, "real_submit_allowed": False}), encoding="utf-8")
+        except OSError:
+            pass
+        return "STOPPED:" + why
+
+    def _open_day(self, day: str) -> Path:
+        folder = self.runtime / "records" / day
+        folder.mkdir(parents=True, exist_ok=True)
+        if self.day != day:
+            self.day, self.last_content, self.last_full_at, self.last_not_live = day, None, None, None
+            last = None
+            for last in read_index(folder):
+                pass
+            if last:   # a restart goes on from the last decision on the disk
+                got = read_member(folder, last)
+                if got:
+                    self.last_content = got["content_sha256"]
+        return folder
+
+    def record(self, trace: dict, live: dict, view: dict, *, now: datetime) -> str:
+        try:
+            if not self.wants(now):
+                return "OFF" if self.stopped is None else "STOPPED:" + self.stopped
+            local = now.astimezone(JST)
+            folder = self._open_day(local.date().isoformat())
+            lit = sum(1 for r in live.get("all_targets") or [] if r.get("signal") in SIGNALS)
+            due = self.last_full_at is None or not timedelta(0) <= now - self.last_full_at < timedelta(seconds=HEARTBEAT_SECONDS)
+            if view.get("state") == "NOT_LIVE":
+                key = json.dumps(trace.get("not_live"))
+                if self.last_not_live and self.last_not_live[0] == key and timedelta(0) <= now - self.last_not_live[1] < timedelta(
+                        seconds=HEARTBEAT_SECONDS):
+                    return "SAME"
+            elif not lit and not due:
+                return "NOT_DUE"
+            doc = build(trace, live, view, now=now, core_pin=self.core_pin,
+                        seq_key=local.isoformat() if view.get("state") == "NOT_LIVE" else "")
+            if doc["content_sha256"] == self.last_content and doc["kind"] == "FULL":
+                return "SAME"
+            if self.free_bytes(folder) < MIN_FREE_BYTES:
+                return self._stop("DISK_LOW", now)
+            start = self.clock()
+            self._append(folder, doc, lit)
+            self.last_ms = (self.clock() - start) * 1000
+            self.written, self.errors, self.last_content = self.written + 1, 0, doc["content_sha256"]
+            if doc["kind"] == "FULL":
+                self.last_full_at, self.last_not_live = now, None
+            else:
+                self.last_not_live = (json.dumps(trace.get("not_live")), now)
+            self.slow = self.slow + 1 if self.last_ms > SLOW_MS else 0
+            if self.slow >= SLOW_TIMES:
+                return self._stop("SLOW_WRITES", now)
+            return "WRITTEN"
+        except Exception as exc:   # the Brain goes on whatever happens here
+            self.errors += 1
+            if self.errors >= ERROR_TIMES:
+                return self._stop("ERRORS_" + type(exc).__name__, now)
+            return "ERROR:" + type(exc).__name__
+
+    def _append(self, folder: Path, doc: dict, lit: int) -> None:
+        raw = (json.dumps(doc, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+        member = gzip.compress(raw, 5, mtime=0)
+        with open(folder / DATA_FILE, "ab") as f:
+            offset = f.seek(0, 2)
+            f.write(member)
+            f.flush()
+            if self.sync:
+                import os
+                os.fsync(f.fileno())
+        path = folder / INDEX_FILE
+        line = ",".join(str(x) for x in (offset, len(member), doc["decision_id"], doc["kind"], doc["live_updated_at"] or "", doc["decision_at"],
+                                         len(doc["rows"]), lit, sum(1 for r in doc["rows"] if r[COLUMNS.index("selected")]),
+                                         hashlib.sha256(member).hexdigest())) + "\n"
+        with open(path, "ab+") as f:
+            size = f.seek(0, 2)
+            head = ",".join(INDEX_FIELDS) + "\n" if not size else ""
+            if size:
+                f.seek(size - 1)
+                if f.read(1) != b"\n":   # a torn last line of an earlier stop: closed, and dropped by read_index
+                    head = "\n"
+            f.seek(0, 2)
+            f.write((head + line).encode("utf-8"))
+
+
+def read_index(folder: Path):
+    """The whole index lines only, in order, each decision once."""
+    try:
+        raw = (Path(folder) / INDEX_FILE).read_bytes()
+    except OSError:
+        return
+    lines = raw.decode("utf-8", errors="replace").split("\n")[:-1]   # what follows the last line end is a torn line
+    seen = set()
+    for r in csv.DictReader(lines, fieldnames=INDEX_FIELDS):
+        try:
+            r["offset"], r["length"] = int(r["offset"]), int(r["length"])
+        except (TypeError, ValueError):   # the header, or a torn line
+            continue
+        if len(str(r.get("sha256") or "")) != 64 or r["decision_id"] in seen:
+            continue
+        seen.add(r["decision_id"])
+        yield r
+
+
+def read_member(folder: Path, line: dict):
+    """The decision of one index line, or None when its bytes are not the ones that were written."""
+    try:
+        with open(Path(folder) / DATA_FILE, "rb") as f:
+            f.seek(line["offset"])
+            member = f.read(line["length"])
+        if hashlib.sha256(member).hexdigest() != line["sha256"]:
+            return None
+        return json.loads(gzip.decompress(member).decode("utf-8"))
+    except (OSError, ValueError, EOFError):
+        return None
+
+
+def read_day(folder: Path):
+    """(decisions in order, number of index lines whose bytes are broken)."""
+    out, broken = [], 0
+    for line in read_index(folder):
+        doc = read_member(folder, line)
+        if doc is None:
+            broken += 1
+        else:
+            out.append(doc)
+    return out, broken
+
+
+def rows_of(doc: dict) -> list:
+    return [dict(zip(doc["columns"], r)) for r in doc["rows"]]
+
+
+def replay_ranking(doc: dict) -> list:
+    """The picks worked out again from the record alone: the rows that passed the safety conditions, by score, then input order."""
+    th = doc["version"]["thresholds"]
+    rows = [r for r in rows_of(doc) if r["checks"] and r["checks"]["row_fresh"] and r["checks"]["entry_ready"] and r["checks"]["not_record_only"]
+            and r["checks"]["no_squeeze"] is not False and r["checks"]["evidence"]]
+    rows.sort(key=lambda r: (-r["score_4dp"], r["input_order"]))
+    out, seen = [], set()
+    for r in rows:
+        if r["ticker"] in seen:
+            continue
+        seen.add(r["ticker"])
+        if r["score_4dp"] >= th["min_score_pct"] and len(out) < th["max_picks"]:
+            out.append(r["ticker"])
+    return out

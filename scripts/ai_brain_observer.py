@@ -105,7 +105,10 @@ MANUAL_SCORE_AFTER_JST = (15, 35)
 # every 15 s into RuntimeDir/positions_live_v1.json and the Brain pick file. Display only.
 POSITIONS_MODULE = ("v10_positions_live", "53459a90c46418bfd0cb691e2ad1bf74d1653555")
 POSITIONS_INTERVAL = timedelta(seconds=15)
-BRAIN_CORE_MODULE = ("v10_brain_core", "b56d42521711f46ef00627d2746333a612b91c67")
+BRAIN_CORE_MODULE = ("v10_brain_core", "e1a16f30cdd6e3e1df165f10ad3194c2ca9bf0c3")
+# OWNER 2026-12-18 BRAIN-DATA-005: what the Brain saw and decided, every stock, into records/<day>/brain_decisions_v1.jsonl.gz.
+# OFF unless RuntimeDir/brain_decision_log_v1.json turns it on. Record only: no pick, voice, card or order reads it.
+DECISION_LOG_MODULE = ("v10_decision_log", "1149261fed8e3cb6984bd6babe024e236239d327")
 
 
 def _aware(value):
@@ -587,6 +590,19 @@ def jpx_margin_pass(state: dict, live_path: Path, *, now=None, script_dir=None):
     return summary
 
 
+def _decision_log(state: dict, runtime: Path, *, now, script_dir=None):
+    """The decision record's writer when its switch file says ON and the market is open, else None. Never raises."""
+    try:
+        if state.get("decision_log") is None:
+            if not (runtime / "brain_decision_log_v1.json").is_file():
+                return None
+            module = load_pinned_module(Path(script_dir or Path(__file__).resolve().parent), *DECISION_LOG_MODULE)
+            state["decision_log"] = module.DecisionLog(runtime, core_pin=BRAIN_CORE_MODULE[1])
+        return state["decision_log"] if state["decision_log"].wants(now) else None
+    except Exception:
+        return None
+
+
 def brain_core_pass(state: dict, live_path: Path, *, now=None, script_dir=None):
     """Pick the top live signals once per observer pass. Never raises; prints only on a change of state."""
     now = now or datetime.now(timezone.utc)
@@ -646,9 +662,15 @@ def brain_core_pass(state: dict, live_path: Path, *, now=None, script_dir=None):
                     notes_mod.score_day(Path(live_path).parent / "records" / d.isoformat(), ev=ev_mod)
         except Exception:
             grok = {"notes": [], "status": "MANUAL_NOTES_UNAVAILABLE"}
+        trace, decision_log = {}, _decision_log(state, Path(live_path).parent, now=now, script_dir=script_dir)
         view = module.write_pick(Path(live_path).parent, live, now=now, logged=state.setdefault("logged", set()),
                                  attention=attention, logged_rules=state.setdefault("logged_rules", set()), grok=grok,
-                                 positions=positions, manual_analysts=analysts)
+                                 positions=positions, manual_analysts=analysts, **({"trace": trace} if decision_log else {}))
+        if decision_log:
+            got = decision_log.record(trace, live, view, now=now)   # never raises; the picks are already written
+            if got != state.get("decision_log_last") and got.startswith(("ERROR", "STOPPED")):
+                print(json.dumps({"decision_log": got, "real_submit_allowed": False}, sort_keys=True), flush=True)
+            state["decision_log_last"] = got
         summary = {"brain_core": view["state"], "picks": len(view["picks"]), "logged_new": view["logged_new"]}
     except Exception as exc:  # fail closed, keep the observer running
         summary = {"brain_core": "BLOCKED", "reason": str(exc) if str(exc).startswith("PINNED_MODULE_MISMATCH") else type(exc).__name__}

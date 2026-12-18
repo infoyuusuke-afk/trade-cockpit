@@ -24,6 +24,7 @@ Virtual only: real_submit_allowed and trade_instruction are always false.
 from __future__ import annotations
 
 import csv
+import hashlib
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -165,11 +166,37 @@ def margin_ratio(margin: dict | None, ticker, *, now: datetime):
     return item["purchases"] / item["sales"], md
 
 
+def _trace_checks(row: dict, *, ev_table, rule_shadow, margin, now: datetime, hm: str) -> dict:
+    """For the decision record only: every condition of one lit row judged on its own (pick() stops at the first one).
+    True = passes, False = does not, None = cannot be judged."""
+    side = SIDES.get(row.get("signal"))
+    entry = _f(row.get("entry_price"))
+    has_entry = None not in (entry, _f(row.get("stop_price")), _f(row.get("target1"))) and entry > 0
+    matched = rules_for((rule_shadow or {}).get("rules"), row, hm)
+    scoring = [k for k, r in matched if not r.get("record_only")]
+    ratio = _f(row.get("credit_ratio"))
+    daily = margin_ratio(margin, row.get("ticker"), now=now)
+    if daily is not None and daily[0] is not None:
+        ratio = daily[0]
+    est = estimate(row, ev_table=ev_table, rule_shadow=rule_shadow, hm=hm)
+    score = None if est["ev_pct"] is None else est["ev_pct"] * est["n_eff"] / (est["n_eff"] + SHRINK_N)
+    fwd = (((rule_shadow or {}).get("forward") or {}).get(est["rule"]) or {}) if est["rule"] else {}
+    return {"matched_rules": [k for k, _ in matched], "credit_ratio_used": ratio, "source": est["source"], "rule": est["rule"],
+            "ev_pct": est["ev_pct"], "n_eff": est["n_eff"], "forward_n": est["forward_n"], "forward_ev": _f(fwd.get("ev_pct")),
+            "score_raw": score, "score_4dp": None if score is None else round(score, 4),
+            "checks": {"row_fresh": row.get("aggregate_row_fresh") is True, "entry_ready": has_entry,
+                       "not_record_only": not (matched and not scoring),
+                       "no_squeeze": True if side > 0 else (None if ratio is None else ratio >= SHORT_MIN_CREDIT_RATIO),
+                       "evidence": score is not None, "min_score": None if score is None else round(score, 4) >= MIN_SCORE_PCT}}
+
+
 def pick(live: dict, *, ev_table: dict | None, rule_shadow: dict | None, now: datetime,
-         attention: dict | None = None, margin: dict | None = None) -> dict:
+         attention: dict | None = None, margin: dict | None = None, trace: dict | None = None) -> dict:
     """attention: code -> [{role, report_id, expires_at}] from the specialists' unexpired
     WATCH reports (OWNER 2026-10-22: specialists watch, the Brain decides). Shown as a flag
-    and listed; it does not change the score until its own forward results exist."""
+    and listed; it does not change the score until its own forward results exist.
+    trace (OWNER 2026-12-18 BRAIN-DATA-005): a dict that receives the reason, the checks and the place of every row of this very
+    decision, for the decision record. It is only written to; without it, and with it, the returned view is the same."""
     local = now.astimezone(JST)
     hm = local.strftime("%H:%M")
     base = {"schema_version": SCHEMA, "generated_at": now.astimezone(timezone.utc).isoformat(), "picks": [],
@@ -189,19 +216,37 @@ def pick(live: dict, *, ev_table: dict | None, rule_shadow: dict | None, now: da
     if (type(valid) is not int or not MIN_VALID_ROWS <= valid <= MAX_VALID_ROWS
             or live.get("stale") is not False or updated is None
             or not timedelta(seconds=-5) <= local - updated <= timedelta(seconds=MAX_LIVE_AGE_SECONDS)):
+        if trace is not None:
+            trace["not_live"] = [code for code, bad in (
+                ("VALID_COUNT", type(valid) is not int or not MIN_VALID_ROWS <= valid <= MAX_VALID_ROWS),
+                ("STALE_FLAG", live.get("stale") is not False), ("NO_LIVE_TIME", updated is None),
+                ("LIVE_AGE", updated is not None and not timedelta(seconds=-5) <= local - updated <= timedelta(seconds=MAX_LIVE_AGE_SECONDS)))
+                if bad]
         return dict(base, state="NOT_LIVE")
     scored = []
-    for row in live.get("all_targets") or []:
+    traced = {}   # id of a scored row -> its trace row
+    for order, row in enumerate(live.get("all_targets") or []):
         side = SIDES.get(row.get("signal"))
+        note = {}
+        if trace is not None:
+            note = {"input_order": order, "ticker": row.get("ticker"), "reason_code": "NO_SIGNAL", "selected": False, "rank": None}
+            if side is not None:
+                try:   # the record may fail, the decision goes on
+                    note.update(_trace_checks(row, ev_table=ev_table, rule_shadow=rule_shadow, margin=margin, now=now, hm=hm))
+                except Exception as exc:
+                    trace["error"] = type(exc).__name__
+            trace.setdefault("rows", []).append(note)
         if side is None:
             continue
         base["considered"] += 1
         name = row.get("name") or row.get("ticker")
         if row.get("aggregate_row_fresh") is not True:
+            note["reason_code"] = "STALE_ROW"
             base["excluded"].append({"ticker": row.get("ticker"), "name": name, "reason": "行の鮮度未確認"})
             continue
         entry, stop, target = _f(row.get("entry_price")), _f(row.get("stop_price")), _f(row.get("target1"))
         if None in (entry, stop, target) or entry <= 0:
+            note["reason_code"] = "NO_ENTRY"
             base["excluded"].append({"ticker": row.get("ticker"), "name": name, "reason": "発動・損切・目標が未確定"})
             continue
         est = estimate(row, ev_table=ev_table, rule_shadow=rule_shadow, hm=hm)
@@ -211,6 +256,7 @@ def pick(live: dict, *, ev_table: dict | None, rule_shadow: dict | None, now: da
         record_only = [(k, r) for k, r in matched if r.get("record_only")]
         if record_only and not [k for k, r in matched if not r.get("record_only")]:
             key, rule = record_only[0]
+            note["reason_code"] = "RECORD_ONLY_RULE"
             dist = abs(target - entry)
             base["rule_signals"].append({"ticker": row.get("ticker"), "name": name, "signal": row.get("signal"),
                                          "strategy": row.get("strategy"), "signal_bar": row.get("signal_bar_time"),
@@ -230,6 +276,7 @@ def pick(live: dict, *, ev_table: dict | None, rule_shadow: dict | None, now: da
         if ratio is None:
             flags.append("信用倍率不明（空売り状況 未確認）")
         elif side < 0 and ratio < SHORT_MIN_CREDIT_RATIO:
+            note["reason_code"] = "SQUEEZE_RISK"
             base["excluded"].append({"ticker": row.get("ticker"), "name": name, "reason": "売り長（信用倍率%.2f）踏み上げ注意" % ratio})
             continue
         elif side > 0 and ratio >= BUY_HEAVY_CREDIT_RATIO:
@@ -247,6 +294,7 @@ def pick(live: dict, *, ev_table: dict | None, rule_shadow: dict | None, now: da
                 flags.append("X話題（Grok・手動）：" + str(x.get("strength") or "") + "・" + str(x.get("stance")) + "「"
                              + str(x.get("summary"))[:120] + "」" + ("（サインと逆向き・注意）" if against else ""))
         if est["ev_pct"] is None:
+            note["reason_code"] = "NO_EVIDENCE"
             base["excluded"].append({"ticker": row.get("ticker"), "name": name, "reason": "根拠不足（記録20回未満）"})
             continue
         score = est["ev_pct"] * est["n_eff"] / (est["n_eff"] + SHRINK_N)
@@ -268,18 +316,23 @@ def pick(live: dict, *, ev_table: dict | None, rule_shadow: dict | None, now: da
                        "ev_pct": round(est["ev_pct"], 4), "n_eff": round(est["n_eff"], 1), "source": est["source"],
                        "forward_n": est["forward_n"],
                        "rule": est["rule"], "rule_label": est["label"], "flags": flags})
+        traced[id(scored[-1])] = note
     scored.sort(key=lambda s: -s["score_pct"])
     seen = set()
-    for s in scored:
+    for place, s in enumerate(scored, 1):
+        traced[id(s)]["place"] = place   # after the stable sort: equal scores stay in input_order
         if s["ticker"] in seen:
+            traced[id(s)]["reason_code"] = "DUPLICATE_TICKER"
             continue
         seen.add(s["ticker"])
         if s["score_pct"] < MIN_SCORE_PCT or len(base["picks"]) >= MAX_PICKS:
+            traced[id(s)]["reason_code"] = "BELOW_MIN_SCORE" if s["score_pct"] < MIN_SCORE_PCT else "OUTSIDE_TOP3"
             base["excluded"].append({"ticker": s["ticker"], "name": s["name"],
                                      "reason": ("順位スコア%+.3f%%（基準%.2f%%未満）" % (s["score_pct"], MIN_SCORE_PCT))
                                      if s["score_pct"] < MIN_SCORE_PCT else "上位%d件の外" % MAX_PICKS})
             continue
         base["picks"].append(dict(s, rank=len(base["picks"]) + 1))
+        traced[id(s)].update(reason_code="SELECTED", selected=True, rank=len(base["picks"]))
     base["excluded"] = base["excluded"][:20]
     return dict(base, state="PICK" if base["picks"] else "NO_PICK")
 
@@ -391,24 +444,34 @@ def today_lists(records: Path, *, now: datetime, rule_labels: dict | None = None
             "x_topics_total": sum(1 for x in items if x["kind"] == "XTOPIC"), "status": "VERIFYING_SHADOW_ONLY"}
 
 
-def _read_json(path: Path, schema: str):
+def _read_json(path: Path, schema: str, meta: dict | None = None):
+    """meta: receives the sha256 and the dates of the very bytes that were used (decision record only)."""
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        raw = Path(path).read_bytes()
+        data = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError):
         return None
     if data.get("schema_version") != schema or data.get("real_submit_allowed") is not False:
         return None
+    if meta is not None:
+        days = data.get("days") or []
+        meta[Path(path).name] = {"sha256": hashlib.sha256(raw).hexdigest(), "generated_at": data.get("generated_at"),
+                                 "last_day": days[-1] if days else None, "as_of": data.get("as_of_date")}
     return data
 
 
 def write_pick(runtime: Path, live: dict, *, now: datetime, logged: set, attention: dict | None = None,
                logged_rules: set | None = None, grok: dict | None = None, positions: dict | None = None,
-               manual_analysts: dict | None = None) -> dict:
+               manual_analysts: dict | None = None, trace: dict | None = None) -> dict:
     runtime = Path(runtime)
-    ev_table = _read_json(runtime / "signal_ev_table_v1.json", "100b-v10-signal-ev-table-v1")
-    rule_shadow = _read_json(runtime / "rule_shadow_v1.json", "100b-v10-rule-shadow-v1")
-    margin = _read_json(runtime / "jpx_margin_all_v1.json", "100b-v10-jpx-margin-all-cache-v1")
-    view = pick(live, ev_table=ev_table, rule_shadow=rule_shadow, now=now, attention=attention, margin=margin)
+    meta = None if trace is None else trace.setdefault("inputs", {})
+    ev_table = _read_json(runtime / "signal_ev_table_v1.json", "100b-v10-signal-ev-table-v1", meta)
+    rule_shadow = _read_json(runtime / "rule_shadow_v1.json", "100b-v10-rule-shadow-v1", meta)
+    margin = _read_json(runtime / "jpx_margin_all_v1.json", "100b-v10-jpx-margin-all-cache-v1", meta)
+    view = pick(live, ev_table=ev_table, rule_shadow=rule_shadow, now=now, attention=attention, margin=margin,
+                trace=trace)
+    if trace is not None:
+        trace["rules"], trace["thresholds"] = (rule_shadow or {}).get("rules"), view["thresholds"]
     view["jpx_margin_as_of"] = (margin or {}).get("as_of_date")
     view["logged_new"] = log_new_picks(runtime / "records", view, now=now, logged=logged)
     view["logged_rule_new"] = log_new_rule_signals(runtime / "records", view, now=now,
