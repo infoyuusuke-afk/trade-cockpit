@@ -95,11 +95,30 @@ class TrialMethods(unittest.TestCase):
         self.assertEqual(self.by(v)["DT1"]["trades"], [])
         self.assertTrue(v["notes"])
 
+    def test_no_print_after_the_entry_is_unknown_not_closed(self):
+        # OWNER 2026-12-18: the exit is not known without a later print; it was booked at the entry price before
+        c = [{"ticker": "A.T", "entry_time": "11:30:00", "entry": 1000.0, "stop_pct": 0.02}]
+        tk = {"A.T": [("09:00:01", 990.0), ("11:29:58", 1000.0)]}
+        self.assertEqual(tm.settle_day("DT2", c, tk, "13:00:00")["trades"][0]["status"], "OPEN")
+        t = tm.settle_day("DT2", c, tk, "16:00:00")["trades"][0]
+        self.assertEqual((t["status"], t["exit"], t["pct"], t["yen"]), ("UNKNOWN", None, None, None))
+        tk["A.T"].append(("15:24:00", 1000.0))      # an unchanged price that was recorded is a normal close
+        self.assertEqual(tm.settle_day("DT2", c, tk, "16:00:00")["trades"][0]["status"], "CLOSED")
+        # the -30,000 yen stop: a held stock with no print between its entry and the stop has no known exit at that moment
+        two = [dict(c[0], ticker="B.T", entry=20000.0), c[0]]
+        tk = {"A.T": [("11:29:58", 1000.0), ("14:00:00", 1010.0)], "B.T": [("11:29:58", 20000.0), ("11:40:00", 19000.0)]}
+        r = tm.settle_day("DT2", two, tk, "16:00:00")
+        self.assertEqual(r["limit_hit_at"], "11:40:00")
+        self.assertEqual({t["ticker"]: t["status"] for t in r["trades"]}, {"B.T": "CLOSED", "A.T": "UNKNOWN"})
+        (self.day / tm.DAY_FILE).write_text(json.dumps({"methods": [r]}), encoding="utf-8")
+        h = tm._history(self.rt / "records", "2026-10-29")["DT2"]
+        self.assertEqual((h["n"], h["unknown"]), (1, 1))
+
     def test_minus_30000_yen_stops_the_method_for_the_day(self):
         cands = [{"ticker": "A.T", "entry_time": "11:30:00", "entry": 20000, "stop_pct": 0.02},
                  {"ticker": "B.T", "entry_time": "11:30:00", "entry": 20000, "stop_pct": 0.02},
                  {"ticker": "C.T", "entry_time": "13:00:00", "entry": 1000, "stop_pct": 0.02}]
-        ticks = {"A.T": [("11:30:00", 20000), ("12:31:00", 19000)], "B.T": [("11:30:00", 20000), ("12:40:00", 19000)],
+        ticks = {"A.T": [("11:30:00", 20000), ("12:31:00", 19000)], "B.T": [("11:30:00", 20000), ("12:10:00", 20000), ("12:40:00", 19000)],
                  "C.T": [("13:00:00", 1000), ("15:20:00", 1100)]}
         r = tm.settle_day("DT2", cands, ticks, "16:00:00")
         self.assertEqual(r["limit_hit_at"], "12:31:00")          # A alone loses about 102,000 yen at 12:31

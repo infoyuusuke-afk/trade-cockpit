@@ -14,6 +14,9 @@ ticker are replayed from the signal time:
   the touching tick's price (a gap through the stop exits at the gap price);
   when one second touches both, the stop is taken (pessimistic, both sides);
   otherwise the last tick at or before 15:20 JST;
+- no tick at all after the fill up to the exit time (OWNER 2026-12-18 「買った後の値段の記録が無い取引は決済済みにせず、
+  UNKNOWNとして別に数える」): the exit is not known, so the trade is UNKNOWN: no price, no return, in none of the
+  averages, and counted apart;
 - while a trade from the same ticker and setup is open, later signals of that
   ticker and setup are skipped (no overlapping, correlated trades);
 - return: side * (exit / fill - 1) minus the cost below.
@@ -141,8 +144,9 @@ def replay(signal: dict, ticks: list, *, target_mult: float = 1.0, stop_mult: fl
             return _result(side, fill, stops[0], "STOP", fill_t, t, signal.get("ticker"))
         if targets:
             return _result(side, fill, targets[0], "TARGET", fill_t, t, signal.get("ticker"))
-    last_t, last = (rest[-1][0], rest[-1][2]) if rest else (fill_t, fill)
-    return _result(side, fill, last, "TIME_EXIT", fill_t, last_t, signal.get("ticker"))
+    if not rest:
+        return {"state": "UNKNOWN", "exit": None, "side": side, "fill_price": fill, "fill_time": fill_t, "exit_limit": exit_limit}
+    return _result(side, fill, rest[-1][2], "TIME_EXIT", fill_t, rest[-1][0], signal.get("ticker"))
 
 
 def cost_pct(side: int) -> float:
@@ -244,7 +248,8 @@ def stats(trades: list[dict]) -> dict:
 
 def build(records: Path, *, now: datetime, days: list[str] | None = None) -> dict:
     by_strategy, by_ticker, used_days = {}, {}, []
-    counts = {"signals": 0, "filled": 0, "not_filled": 0, "invalid": 0, "overlapping_skipped": 0}
+    unknown = {}
+    counts = {"signals": 0, "filled": 0, "not_filled": 0, "invalid": 0, "overlapping_skipped": 0, "unknown": 0}
     local = now.astimezone(JST)
     today = local.date().isoformat()
     today_complete = local.strftime("%H:%M") >= "15:30"
@@ -272,6 +277,13 @@ def build(records: Path, *, now: datetime, days: list[str] | None = None) -> dic
                 got = replay(s, ticks.get(s.get("ticker", ""), []))
                 if got is None:
                     counts["invalid"] += 1
+                    continue
+                if got["state"] == "UNKNOWN":   # filled, but no price after it: held until its exit time, never scored
+                    counts["unknown"] += 1
+                    open_until[setup] = got["exit_limit"]
+                    key = s["strategy"] + "|" + s["signal"]
+                    for k in (key, key + "|" + s["ticker"]):
+                        unknown[k] = unknown.get(k, 0) + 1
                     continue
                 if got["state"] != "FILLED":
                     counts["not_filled"] += 1
@@ -303,6 +315,7 @@ def build(records: Path, *, now: datetime, days: list[str] | None = None) -> dic
         "counts": counts,
         "by_strategy": {k: stats(v) for k, v in sorted(by_strategy.items())},
         "by_strategy_ticker": {k: stats(v) for k, v in sorted(by_ticker.items())},
+        "unknown": dict(sorted(unknown.items())),   # trades whose exit is not known, apart from every figure above
         "real_submit_allowed": False,
         "trade_instruction": False,
     }
@@ -394,6 +407,10 @@ def gap_trades(prev_ticks: dict, ticks: dict, rule: dict, reference: dict | None
         upto = [(t, p) for t, p in day if t <= rule["exit"]]
         if not upto:  # no trade before the exit time: not entered
             continue
+        if len(upto) == 1:   # only the opening print itself by the exit time: the exit is not known
+            out.append({"state": "UNKNOWN", "exit": None, "side": side, "fill_price": open_, "fill_time": open_t,
+                        "exit_limit": rule["exit"], "ticker": ticker, "name": "", "signal_at": open_t})
+            continue
         exit_t, exit_p = upto[-1]
         gross = side * (exit_p / open_ - 1) * 100
         out.append({"state": "FILLED", "exit": "TIME_EXIT", "side": side, "fill_price": open_, "exit_price": exit_p,
@@ -464,9 +481,9 @@ def brain_trades(picks_path: Path, ticks: dict) -> list[dict]:
             continue
         got = replay(s, ticks.get(s.get("ticker", ""), []), target_mult=rule.get("target_mult", 1.0),
                      stop_mult=rule.get("stop_mult", 1.0), max_hold_minutes=rule.get("max_hold_minutes"))
-        if not got or got.get("state") != "FILLED":
+        if not got or got.get("state") not in ("FILLED", "UNKNOWN"):
             continue
-        open_until[setup] = got["exit_time"]
+        open_until[setup] = got["exit_time"] if got["state"] == "FILLED" else got["exit_limit"]
         out.append(dict(got, ticker=s.get("ticker", ""), name=s.get("name", ""), signal_at=s.get("captured_at", "")))
     return out
 
@@ -515,12 +532,14 @@ def build_rule_shadow(records: Path, *, now: datetime) -> dict:
                     continue
                 got = replay(s, ticks.get(s.get("ticker", ""), []), target_mult=rule["target_mult"],
                              stop_mult=rule["stop_mult"], max_hold_minutes=rule["max_hold_minutes"])
-                if not got or got.get("state") != "FILLED":
+                if not got or got.get("state") not in ("FILLED", "UNKNOWN"):
                     continue
-                open_until[setup] = got["exit_time"]
+                open_until[setup] = got["exit_time"] if got["state"] == "FILLED" else got["exit_limit"]
                 traded.add(s.get("ticker", ""))
                 trades[key].append(dict(got, day=day, ticker=s.get("ticker", ""), name=s.get("name", ""),
                                         signal_at=s.get("captured_at", "")))
+    unknown = {k: [t for t in v if t["state"] == "UNKNOWN"] for k, v in trades.items()}
+    trades = {k: [t for t in v if t["state"] == "FILLED"] for k, v in trades.items()}
     return {
         "schema_version": RULES_SCHEMA,
         "generated_at": now.astimezone(timezone.utc).isoformat(),
@@ -532,7 +551,8 @@ def build_rule_shadow(records: Path, *, now: datetime) -> dict:
                                                                "fill_price", "exit_price", "return_pct")}
                                               for t in v[-10:]],
                                # OWNER 2026-12-10 「勝率順、最近20回の成績順など」: the same figures for the newest 20 trades (display only)
-                               last20=dict(stats(v[-20:]), days=len({t.get("day") for t in v[-20:]})), ex_top3=ex_top3_days(v)) for k, v in trades.items()},
+                               last20=dict(stats(v[-20:]), days=len({t.get("day") for t in v[-20:]})), ex_top3=ex_top3_days(v),
+                               unknown=len(unknown[k])) for k, v in trades.items()},
         "basis": "VIRTUAL_REPLAY_OF_RECORDED_SIGNALS_ON_RECORDED_MS2_TICKS",
         "real_submit_allowed": False, "trade_instruction": False,
     }

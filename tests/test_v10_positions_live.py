@@ -66,9 +66,24 @@ class Positions(unittest.TestCase):
         self.assertEqual(json.loads((self.tmp / pos.OUT_FILE).read_text("utf-8"))["counts"]["rule_open"], 0)
 
     def test_time_exit_after_the_longest_hold_and_carry_over_until_1530(self):
+        with open(self.ticks, "a", newline="", encoding="utf-8") as f:   # a recorded price inside the hold: a known time exit
+            f.write("x,A.T,n,10:05:00,1169\n")
         v = pos.build(self.tmp, now=at(23, "10:30"), ev=ev, rules=ev.RULES, state={})
         self.assertEqual((v["rule_positions"][0]["status"], v["rule_positions"][0]["exit"]), ("CLOSED", "TIME_EXIT"))
         self.assertEqual(len(pos.build(self.tmp, now=at(23, "15:31"), ev=ev, rules=ev.RULES, state={})["overnight"]), 0)
+
+    def test_no_price_after_the_fill_is_open_then_unknown_and_never_closed(self):
+        # OWNER 2026-12-18: filled 09:17:05 (longest hold 60 min) and no price since
+        state = {}
+        v = pos.build(self.tmp, now=at(23, "10:16"), ev=ev, rules=ev.RULES, state=state)
+        self.assertEqual((v["rule_positions"][0]["status"], v["owner_rules"]["unknown"], v["owner_rules"]["counted"]["open"]), ("OPEN", 0, 1))
+        for hm in ("10:30", "15:31"):
+            v = pos.build(self.tmp, now=at(23, hm), ev=ev, rules=ev.RULES, state=state)
+            p = v["rule_positions"][0]
+            self.assertEqual((p["status"], p["fill_price"], p["exit"], p["exit_price"], p["return_pct"]), ("UNKNOWN", 1170, None, None, None))
+            self.assertEqual((v["owner_rules"]["unknown"], v["owner_rules"]["counted"]["n"], v["owner_rules"]["counted"]["yen"]), (1, 0, 0))
+            self.assertEqual(v["counts"]["rule_open"], 0)
+            self.assertNotIn("UNAVAILABLE", str(v["capital"].get("status")))
 
     def test_friday_holds_stay_over_the_weekend(self):
         # OWNER 2026-10-24 「持ち越しているはず」: Friday's 15:25 holds are held on Saturday and Sunday and scored

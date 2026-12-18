@@ -566,13 +566,13 @@ document.addEventListener("DOMContentLoaded",()=>{
    const posOf=r=>rp.find(p=>p.ticker===r.ticker&&String(p.signal_at)===String(r.captured_at));
    const liveRows=Array.isArray(evLast?.all_targets)?evLast.all_targets:[];
    const hotOf=r=>{const x=liveRows.find(y=>y&&y.ticker===r.ticker);return x&&x.signal===r.signal&&window.cockpitMs2RowReady?.(x)===true?(r.signal==="買いサイン"?"hot-long":r.signal==="空売りサイン"?"hot-short":""):"";};
-   const stateText=p=>!p?"":p.status==="OPEN"?"・保有中（仮想）":p.status==="WAITING"?"・約定待ち（仮想）":p.status==="CLOSED"?"・終了 "+esc({STOP:"損切",TARGET:"利確",TIME_EXIT:"時間"}[p.exit]||p.exit||"")+(p.return_pct!=null?" "+(p.return_pct>=0?"+":"")+esc(Number(p.return_pct).toFixed(2))+"%":""):p.status==="NOT_FILLED"?"・約定せず":"";
+   const stateText=p=>!p?"":p.status==="OPEN"?"・保有中（仮想）":p.status==="WAITING"?"・約定待ち（仮想）":p.status==="CLOSED"?"・終了 "+esc({STOP:"損切",TARGET:"利確",TIME_EXIT:"時間"}[p.exit]||p.exit||"")+(p.return_pct!=null?" "+(p.return_pct>=0?"+":"")+esc(Number(p.return_pct).toFixed(2))+"%":""):p.status==="NOT_FILLED"?"・約定せず":p.status==="UNKNOWN"?"・決済不明（値段の記録なし）":"";
    // OWNER 2026-10-27 「保有中とエントリーは明確に分けて、特にエントリータイミングがおれはみたい」: two blocks.
    // エントリー: every new signal of today with the signal time first, the side, the trigger / target / stop and
    // when it was (virtually) entered. 保有中: open virtual rule positions and carry-overs only. Display only.
    const fhm=v=>{const x=String(v||"");return esc(x.length>8?x.slice(11,19):x.slice(0,8));};   // fill_time is HH:MM:SS (seconds kept: entry timing)
    const sideOf=s=>s==="買いサイン"||s==="LONG"?'<span class="att-side att-long">買い</span>':s==="空売りサイン"||s==="SHORT"?'<span class="att-side att-short">空売り</span>':"";
-   const entryState=p=>!p?"":p.status==="WAITING"?'<span class="att-wait">エントリー待ち（発動価格に届いたら）</span>':p.status==="OPEN"?'<span class="att-in">エントリー '+fhm(p.fill_time)+" @"+esc(p.fill_price)+"（保有中）</span>":p.status==="CLOSED"?'<span class="att-done">エントリー '+fhm(p.fill_time)+" @"+esc(p.fill_price)+"→"+stateText(p).replace("・","")+"</span>":p.status==="NOT_FILLED"?'<span class="att-done">約定せず</span>':"";
+   const entryState=p=>!p?"":p.status==="WAITING"?'<span class="att-wait">エントリー待ち（発動価格に届いたら）</span>':p.status==="OPEN"?'<span class="att-in">エントリー '+fhm(p.fill_time)+" @"+esc(p.fill_price)+"（保有中）</span>":p.status==="CLOSED"?'<span class="att-done">エントリー '+fhm(p.fill_time)+" @"+esc(p.fill_price)+"→"+stateText(p).replace("・","")+"</span>":p.status==="NOT_FILLED"?'<span class="att-done">約定せず</span>':p.status==="UNKNOWN"?'<span class="att-done">エントリー '+fhm(p.fill_time)+" @"+esc(p.fill_price)+'→決済不明（値段の記録なし・成績に入れない）</span>':"";
    const rows=list.map((r,i)=>{const p=r.kind==="RULE"?posOf(r):null,cls=p&&p.status==="OPEN"?"att-held":hotOf(r)?"att-"+hotOf(r):"";
      return '<div class="attention-row '+cls+(r.kind==="RULE"&&r.target&&r.stop&&(r.signal==="買いサイン"||r.signal==="空売りサイン")&&!(window.ORDER_CARD_NO_RULES||[]).includes(String(r.rule))&&Date.now()-Date.parse(String(r.captured_at).replace(" ","T")+"+09:00")<(window.ORDER_CARD_TTL_MS||180000)?' att-click" data-att-t="'+esc(r.ticker)+'" data-att-at="'+esc(r.captured_at)+'" data-att-r="'+esc(r.rule)+'':"")+'"><i>'+fhm(r.captured_at)+'</i><div>'+sideOf(r.signal)+nm(r.name,r.ticker)+' <b>'+esc(r.label)+'</b> '+entryState(p)+'<em>'+(r.kind==="XTOPIC"?'Grok（手動）・点数には使いません':esc(r.strategy)+'／発動 '+esc(r.entry))+(r.kind==="RULE"?'・目標 '+esc(r.target)+'・損切 '+esc(r.stop):'')+'・検証中</em></div></div>';});
    const openRule=rp.filter(p=>p&&p.status==="OPEN").map(p=>'<div class="attention-row att-held"><i>'+fhm(p.fill_time)+'</i><div>'+sideOf(p.signal)+nm(p.name,p.ticker)+' <b>保有中（仮想）'+esc((list.find(r=>r.ticker===p.ticker&&String(r.captured_at)===String(p.signal_at))||{}).label||p.rule||"")+'</b> <em>エントリー '+fhm(p.fill_time)+' @'+esc(p.fill_price)+'・目標 '+esc(p.target)+'・損切 '+esc(p.stop)+'・注文なし</em></div></div>');
@@ -3649,7 +3649,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const rows=(v.today||[]).map(m=>{
       const tr=m.trades||[],closed=tr.filter(t=>t.status==="CLOSED"),open=tr.filter(t=>t.status==="OPEN");
       const ty=closed.reduce((a,t)=>a+(Number(t.yen)||0),0),h=hist[m.method]||{};
-      return '<tr><td>'+esc(m.label||m.method)+'</td><td>'+closed.length+'回 <span class="'+col(ty)+'">'+yen(closed.length?ty:null)+'</span>'+(open.length?'・持ち中'+open.length:'')+(m.limit_hit_at?'・<span class="rg-bad">止め（−3万円）'+esc(m.limit_hit_at.slice(0,5))+'</span>':'')+'</td>'+
+      return '<tr><td>'+esc(m.label||m.method)+'</td><td>'+closed.length+'回 <span class="'+col(ty)+'">'+yen(closed.length?ty:null)+'</span>'+(open.length?'・持ち中'+open.length:'')+(tr.some(t=>t.status==="UNKNOWN")?'・決済不明'+tr.filter(t=>t.status==="UNKNOWN").length:'')+(m.limit_hit_at?'・<span class="rg-bad">止め（−3万円）'+esc(m.limit_hit_at.slice(0,5))+'</span>':'')+'</td>'+
         '<td>'+esc(h.days??0)+'日・'+esc(h.n??0)+'回</td><td><span class="'+col(h.mean_pct)+'">'+pc(h.mean_pct)+'</span></td><td>'+esc(h.pf??"—")+'</td><td><span class="'+col(h.yen)+'">'+yen(h.n?h.yen:null)+'</span></td></tr>';}).join("");
     sec.innerHTML='<h2>試験中の手法（仮想・100株・成績だけ）</h2>'+
       '<p class="g-note">合図ではありません。声・注目の一覧・ブレイン・注文には使いません。手法ごとに別々に記録し、1日−3万円の止めも手法ごと。①〜⑤とOWNERの決まりの仮想は、上の欄で今までどおり記録しています。</p>'+
@@ -4222,7 +4222,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     let sum=0,win=0;
     const html=rows.map(p=>{const ret=num(p.return_pct),f=num(p.fill_price),y=ret!=null&&f!=null?ret/100*f*100:null,short=String(p.signal||"").includes("空売り");if(y!=null)sum+=y;if(ret>0)win++;const cls=ret>0?"up":ret<0?"down":"";
       return '<tr><td>'+esc(String(p.fill_time||"—").slice(0,8))+'</td><td>'+esc(p.name||p.ticker)+'</td><td class="'+(short?"down":"up")+'">'+(short?"空売り":"買い")+'</td><td>'+esc(RULE[p.rule]||p.rule||"—")+'</td><td class="r">'+px(f)+'</td><td>'+esc(String(p.exit_time||"—").slice(0,8))+'</td><td class="r">'+px(num(p.exit_price))+'</td><td>'+esc(EXIT[p.exit]||p.exit||"—")+'</td><td class="r '+cls+'">'+(ret==null?"—":(ret>0?"+":"")+ret.toFixed(2)+"%")+'</td><td class="r '+cls+'">'+yen(y)+'</td></tr>';}).join("");
-    head.textContent=esc(pos.date||"")+"・"+rows.length+"回・勝ち"+win+"・"+yen(sum)+"円（100株ずつの換算・費用込み）";
+    const unk=(Array.isArray(pos.rule_positions)?pos.rule_positions:[]).filter(p=>p&&p.status==="UNKNOWN").length;   // OWNER 2026-12-18: counted apart
+    head.textContent=esc(pos.date||"")+"・"+rows.length+"回・勝ち"+win+"・"+yen(sum)+"円（100株ずつの換算・費用込み）"+(unk?"・決済不明"+unk+"回（成績に入れない）":"");
     box.innerHTML=rows.length?'<div class="vt8-tw"><table data-keep-table><thead><tr><th>入った時刻</th><th>銘柄</th><th>売買</th><th>手法</th><th class="r">入った値段</th><th>出た時刻</th><th class="r">出た値段</th><th>理由</th><th class="r">損益%</th><th class="r">円</th></tr></thead><tbody>'+html+'</tbody></table></div><div class="vt8-sum">コクピットの仮想売買です。実際の注文ではありません。</div>':'<div class="vt8-sum">今日の決済はまだありません</div>';
   }
   document.addEventListener("DOMContentLoaded",()=>{

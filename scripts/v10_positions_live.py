@@ -475,6 +475,7 @@ def owner_rules(rule_positions: list[dict], day: str) -> dict:
             "virtual_only_codes": list(OWNER_VIRTUAL_ONLY), "counted": tally(counted), "virtual_only": tally(apart),
             "limit_reference": dict(tally(kept), hit_at=limit_hit_at, skipped=skipped),
             "no_stop": no_stop, "skipped_after_limit": skipped, "limit_hit_at": limit_hit_at,
+            "unknown": sum(1 for p in rule_positions if p.get("status") == "UNKNOWN"),   # filled, exit not known: in none of the figures
             "trades": counted + [dict(r, virtual_only=True) for r in apart]}
 
 
@@ -2064,6 +2065,9 @@ def build(runtime: Path, *, now: datetime, ev, rules: dict, state: dict) -> dict
                 limit = min(limit, (datetime.strptime(got["fill_time"], "%H:%M:%S")
                                     + timedelta(minutes=rule["max_hold_minutes"])).strftime("%H:%M:%S"))
             status = "OPEN" if got.get("exit") == "TIME_EXIT" and now_t < limit else "CLOSED"
+            traded.add((s.get("rule"), s.get("ticker")))
+        elif got.get("state") == "UNKNOWN":   # OWNER 2026-12-18: filled, no price since: held until its exit time, then UNKNOWN (never CLOSED)
+            status = "OPEN" if now_t < got["exit_limit"] else "UNKNOWN"
             traded.add((s.get("rule"), s.get("ticker")))
         rule_positions.append({"ticker": s.get("ticker"), "name": s.get("name"), "rule": s.get("rule"),
                                "signal": s.get("signal"), "signal_at": s.get("captured_at"), "entry": s.get("entry"),

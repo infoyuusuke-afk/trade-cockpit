@@ -53,7 +53,7 @@ AGENT_KNOWN_REASONS = ("PRIVATE_", "RECEIVER_", "INBOX_", "HANDOFF_", "STORED_AC
 # (or when missing) into RuntimeDir/signal_ev_table_v1.json, which the Gateway
 # serves read-only for the REALTIME 5 ranking. The module is loaded only from
 # bytes whose git blob equals the pin. It never touches live data or orders.
-SIGNAL_EV_MODULE = ("v10_signal_ev_table", "6536347354d8127e266fc18c397a89fdd222f548")
+SIGNAL_EV_MODULE = ("v10_signal_ev_table", "f2d5a2301e445480097ecdffb40b331e68bc6bba")
 SIGNAL_EV_FILE = "signal_ev_table_v1.json"
 SIGNAL_EV_REBUILD_AFTER_JST = (15, 35)
 # Night PTS -> next-morning watch candidates, rebuilt every 5 minutes from the
@@ -63,7 +63,7 @@ PTS_PICKUP_FILE = "pts_pickup_v1.json"
 PTS_PICKUP_INTERVAL = timedelta(minutes=5)
 # OWNER 2026-10-28 「デイトレ①②・EP・AIの採用手法を全部足して、手法ごとに別々に記録…『試験中』として成績だけ」:
 # methods on trial, recorded per method from the Collector's ticks (pinned module, display only).
-TRIAL_MODULE = ("v10_trial_methods", "d58c71cfb8f7b0cc86d45e0ac9a219631f4b8083")
+TRIAL_MODULE = ("v10_trial_methods", "dedd029c77d91e6244991e1767acc79fa1259678")
 TRIAL_INTERVAL = timedelta(seconds=60)
 # OWNER 2026-11-02 「SCALP8の8銘柄の板パネルを、トレード中タブに作って…未検証の表示で…板タブを別にようい」:
 # every pass, the SCALP8 board view from the Collector's board / print records (pinned module, display only).
@@ -103,7 +103,7 @@ MANUAL_SCORE_AFTER_JST = (15, 35)
 # OWNER 2026-10-23 「保有中は枠青」「8時50分と15時30分に保有銘柄告知」: virtual holdings (rule signals
 # replayed on today's ticks with the pinned EV module's replay, and the 15:25 carry-over)
 # every 15 s into RuntimeDir/positions_live_v1.json and the Brain pick file. Display only.
-POSITIONS_MODULE = ("v10_positions_live", "954be6d343f75caebf9c6a80ea37017b5e3e5039")
+POSITIONS_MODULE = ("v10_positions_live", "079062c2a7471a9037a75989d6a3f78d87989d8d")
 POSITIONS_INTERVAL = timedelta(seconds=15)
 BRAIN_CORE_MODULE = ("v10_brain_core", "b56d42521711f46ef00627d2746333a612b91c67")
 

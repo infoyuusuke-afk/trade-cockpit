@@ -132,7 +132,8 @@ def price_at(ticks: list, hms: str):
 
 
 def run_day_trade(ticks: list, entry_hms: str, entry: float, stop_pct: float, until_hms: str):
-    """(exit_time, exit_price, how) after an entry at entry_hms: the stop, else the last print up to until_hms."""
+    """(exit_time, exit_price, how) after an entry at entry_hms: the stop, else the last print up to until_hms.
+    (None, None, None) when there is no print after the entry: the exit is not known (OWNER 2026-12-18)."""
     stop = entry * (1 - stop_pct)
     last = None
     for t, p in ticks:
@@ -143,7 +144,7 @@ def run_day_trade(ticks: list, entry_hms: str, entry: float, stop_pct: float, un
         if p <= stop:
             return t, p, "損切り"
         last = (t, p)
-    return (last[0], last[1], "引け") if last else (entry_hms, entry, "引け")
+    return (last[0], last[1], "引け") if last else (None, None, None)
 
 
 _COARSE = ((3000, 1), (5000, 5), (30000, 10), (50000, 50), (300000, 100), (500000, 500), (3000000, 1000),
@@ -231,6 +232,11 @@ def settle_day(method: str, cands: list, ticks: dict, now_hms: str) -> dict:
             trades.append(dict(c, status="止め（−3万円）"))
             continue
         t, p, how = run_day_trade(tk, c["entry_time"], c["entry"], c["stop_pct"], min(now_hms, "15:30:00"))
+        if how is None:   # OWNER 2026-12-18: no print since the entry: held during the session, UNKNOWN after it, never CLOSED
+            over = now_hms >= "15:30:00"
+            trades.append(dict(c, exit_time=None, exit=None, how="値段の記録なし" if over else "持ち中", pct=None, yen=None,
+                               status="UNKNOWN" if over else "OPEN"))
+            continue
         closed = how == "損切り" or now_hms >= "15:30:00"
         pct, yen = _yen(c["entry"], p, code=c["ticker"])
         row = dict(c, exit_time=t, exit=p, how=how if closed else "持ち中", pct=pct, yen=yen,
@@ -247,10 +253,13 @@ def settle_day(method: str, cands: list, ticks: dict, now_hms: str) -> dict:
             still_open = r.get("status") == "OPEN" or (r.get("status") == "CLOSED" and r["entry_time"] <= limit_at
                                                       and str(r.get("exit_time")) > limit_at)
             if still_open:
-                p = price_at(sorted(ticks.get(r["ticker"], [])), limit_at) or r["entry"]
+                p = price_at([x for x in sorted(ticks.get(r["ticker"], [])) if x[0] > r["entry_time"]], limit_at)
+                if p is None:   # no print between the entry and the limit: the exit is not known
+                    r.update(exit_time=None, exit=None, how="値段の記録なし", status="UNKNOWN", pct=None, yen=None)
+                    continue
                 r.update(exit_time=limit_at, exit=p, how="止め（−3万円）", status="CLOSED")
                 r["pct"], r["yen"] = _yen(r["entry"], p, code=r["ticker"])
-            elif r.get("status") == "CLOSED" and r["entry_time"] > limit_at:
+            elif r.get("status") in ("CLOSED", "UNKNOWN") and r["entry_time"] > limit_at:
                 r.update(status="止め（−3万円）", pct=None, yen=None)
     return {"method": method, "label": LABELS.get(method, method), "trades": trades, "limit_hit_at": limit_at}
 
@@ -340,8 +349,9 @@ def _history(records: Path, today: str) -> dict:
         except (OSError, ValueError):
             continue
         for m in v.get("methods", []):
-            a = acc.setdefault(m["method"], {"label": m.get("label"), "days": set(), "pct": [], "yen": 0})
+            a = acc.setdefault(m["method"], {"label": m.get("label"), "days": set(), "pct": [], "yen": 0, "unknown": 0})
             for t in m.get("trades", []):
+                a["unknown"] += t.get("status") == "UNKNOWN"
                 if t.get("status") == "CLOSED" and t.get("pct") is not None and t.get("exit_day", d) == d:
                     a["days"].add(d)
                     a["pct"].append(t["pct"])
@@ -351,7 +361,7 @@ def _history(records: Path, today: str) -> dict:
         v = a["pct"]
         g, l = sum(x for x in v if x > 0), -sum(x for x in v if x < 0)
         out[m] = {"label": a["label"], "days": len(a["days"]), "n": len(v), "mean_pct": round(statistics.mean(v), 3) if v else None,
-                  "pf": round(g / l, 2) if l else None, "yen": a["yen"]}
+                  "pf": round(g / l, 2) if l else None, "yen": a["yen"], "unknown": a["unknown"]}
     return out
 
 

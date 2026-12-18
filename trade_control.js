@@ -269,6 +269,7 @@
       html+=metricCard("SHADOW｜"+label(k),n>=20?"記録N="+n:"N不足（"+n+"回）",[
         ["取引件数",n+"回"],["1回の期待値",sgn(f.ev_pct)],["勝率",f.win_rate_pct==null?"—":f.win_rate_pct+"%"],
         ["PF",Number.isFinite(pf)?pf.toFixed(2):"—"],["決済の内訳",exitsText(f.exits)],
+        ["決済不明（別に数える）",Number.isInteger(f.unknown)?f.unknown+"回":"—"],
         ["過去データ 前半",bt?.train?sgn(bt.train.ev_pct)+"・PF"+bt.train.pf+"（"+bt.train.n+"回）":"—"],
         ["過去データ 後半",bt?.test?sgn(bt.test.ev_pct)+"・PF"+bt.test.pf+"（"+bt.test.n+"回）":"—"]
       ],(rs.rules?.[k]?.record_only?"記録のみ（ブレイン・音声・注文カードに使わない）。":"")+"仮想売買・検証中。実発注の判断には使いません。",
