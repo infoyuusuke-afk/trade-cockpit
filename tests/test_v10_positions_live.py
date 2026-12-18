@@ -196,10 +196,38 @@ class UnknownApart(unittest.TestCase):
             (root / pos.HISTORY_FILE).write_text(
                 self.H + "2026-11-06,A.T,LONG,1000,1000,検証済み,2026-11-08,1000,0\n"      # Sunday
                 + "2026-11-20,B.T,LONG,1000,1000,検証済み,2026-11-23,1000,0\n"             # exchange holiday
+                + "2026-11-25,E.T,LONG,1000,1000,決済不明,2026-11-26,,\n"
                 + "2026-11-24,C.T,LONG,1000,1000,検証済み,2026-11-25,1020,2\n", encoding="utf-8-sig")
             ev = pos.rule_ev(root, rec, "2026-12-18")
-            self.assertEqual((ev["n"]["ON_LONG"], ev["on_unknown"]), (1, {"ON_LONG": 2, "ON_SHORT": 0}))
+            self.assertEqual((ev["n"]["ON_LONG"], ev["on_unknown"]), (1, {"ON_LONG": 3, "ON_SHORT": 0}))
             self.assertEqual(pos.method_days(root / "records", root, "2026-12-18")["ON_LONG"], [["2026-11-25", 2000]])
+
+    def test_the_next_day_replay_keeps_the_same_trades(self):
+        # the day's own figures and the later replay take the same stocks: the UNKNOWN trade keeps its room in both
+        sig = {"rule": "R2", "signal": "買いサイン", "entry": "1000"}
+        base = {"rule": "R2", "signal": "買いサイン", "fill_price": 1000.0, "stop": 900}
+        ps = [dict(base, ticker="A.T", name="A", fill_time="09:30:00", status="UNKNOWN", exit_limit="10:00:00")]
+        ps += [dict(base, ticker=t, name=t[0], fill_time=at_, status="CLOSED", exit_time="10:10:00", return_pct=1.0)
+               for t, at_ in (("B.T", "09:31:00"), ("C.T", "09:32:00"), ("D.T", "09:33:00"))]
+        own = pos.owner_rules(ps, "2026-12-17")
+        self.assertEqual(([t["ticker"] for t in own["unknown_trades"]], own["counted"]["n"]), (["A.T"], 3))
+        with tempfile.TemporaryDirectory() as d:
+            rec = Path(d) / "records"
+            day = rec / "2026-12-17"
+            day.mkdir(parents=True)
+            (day / pos.OWNER_RULES_FILE).write_text(json.dumps(own), encoding="utf-8")
+            write_csv(day / pos.RULE_SIGNALS_FILE, ["ticker", "rule", "signal", "entry", "captured_at"],
+                      [dict(sig, ticker=t, captured_at="2026-12-17 09:29:00") for t in ("B.T", "C.T", "D.T")])
+            trades, _ = pos._air_trades(rec, Path(d), "2026-12-18")
+        got = trades["2026-12-17"]
+        self.assertEqual([(t["name"], t["in"], t["out"]) for t in got if t.get("unknown")], [("A", "09:30", "10:00")])
+        live_ = pos.trades_of(ps, [], [], "2026-12-17", {}, "15:30")
+        plan = {"size_pct": 100, "max_mult": 3.3, "methods": ["R2"], "overnight": False}
+        nk = [("%02d:%02d" % divmod(540 + i, 60), 100 - i * 0.05) for i in range(60)]   # falling: R2 allowed
+        a = pos.mel_new_day(live_, plan, lambda _d: plan, 3_000_000, None, False, nk, "15:30", True)
+        b = pos.mel_new_day(got, plan, lambda _d: plan, 3_000_000, None, False, nk, "23:59", False)
+        for r in (a, b):
+            self.assertEqual(([x["name"] for x in r["rows"]], r["n"], r["done"]), (["A", "B", "C"], 2, 60000))
 
     def test_collector_does_not_score_without_a_market(self):
         col = (Path(__file__).resolve().parents[1] / "ms2_live" / "MS2_RSS_100_Collector.ps1").read_text(encoding="utf-8-sig")
@@ -207,6 +235,9 @@ class UnknownApart(unittest.TestCase):
         self.assertIn('-lt [TimeSpan]::Parse("14:10:00") -and (Test-ExchangeDay $activeDay) -and', col)
         self.assertIn("$staleTodayTickers.ContainsKey([string]$record.ticker)", col)
         self.assertIn("if ($staleToday) { $staleTodayTickers[$ticker] = $true }", col)
+        self.assertIn('-lt [TimeSpan]::Parse("15:25:00")) { $pricedTodayTickers[$ticker] = $true }', col)
+        self.assertIn('$pricedTodayTickers.ContainsKey([string]$record.ticker)){$record.status="決済不明"', col)
+        self.assertEqual(col.count("$pricedTodayTickers=@{}") + col.count("$pricedTodayTickers = @{}"), 2)   # start and day change
 
     @unittest.skipUnless(os.name == "nt" and shutil.which("powershell"), "PowerShell only")
     def test_collector_functions(self):
@@ -218,13 +249,14 @@ class UnknownApart(unittest.TestCase):
         i = col.index("$TickWatchHolidays = @(")
         body = [col[i:col.index("\n", i)], part("function Test-ExchangeDay("), part("function Get-OvernightHoldStats("),
                 "$r = @('2026-11-08','2026-11-23','2026-11-25') | ForEach-Object { [pscustomobject]@{status='検証済み';result='勝ち';side='LONG';return_close_pct=2;evaluation_date=$_;rank=1} }",
+                "$r += [pscustomobject]@{status='決済不明';result='';side='LONG';return_close_pct='';evaluation_date='2026-11-26';rank=1}",
                 "$s = Get-OvernightHoldStats $r",
                 "[Console]::WriteLine(('{0} {1} {2} {3}' -f $s.samples, $s.unknown, $s.wins, $s.recent.Count))"]
         with tempfile.TemporaryDirectory() as d:
             h = Path(d) / "h.ps1"
             h.write_text("\n".join(body), encoding="utf-8-sig")
             got = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(h)], capture_output=True, text=True, timeout=60)
-        self.assertEqual(got.stdout.split(), ["1", "2", "1", "1"], got.stderr)
+        self.assertEqual(got.stdout.split(), ["1", "3", "1", "1"], got.stderr)
 
 
 if __name__ == "__main__":

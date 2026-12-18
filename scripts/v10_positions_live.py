@@ -476,6 +476,10 @@ def owner_rules(rule_positions: list[dict], day: str) -> dict:
             "limit_reference": dict(tally(kept), hit_at=limit_hit_at, skipped=skipped),
             "no_stop": no_stop, "skipped_after_limit": skipped, "limit_hit_at": limit_hit_at,
             "unknown": sum(1 for p in rule_positions if p.get("status") == "UNKNOWN"),   # filled, exit not known: in none of the figures
+            # OWNER 2026-12-18: kept apart from "trades" (no result); the replays of the later days keep their room until exit_limit
+            "unknown_trades": [{k: p.get(k) for k in ("ticker", "name", "rule", "fill_time", "exit_limit", "fill_price")}
+                               | {"side": -1 if "空売り" in str(p.get("signal") or "") else 1}
+                               for p in rule_positions if p.get("status") == "UNKNOWN"],
             "trades": counted + [dict(r, virtual_only=True) for r in apart]}
 
 
@@ -961,10 +965,10 @@ def rule_ev(runtime: Path, day_dir: Path, today: str) -> dict:
     no_price = {"ON_LONG": 0, "ON_SHORT": 0}
     unknown = {"ON_LONG": 0, "ON_SHORT": 0}   # OWNER 2026-12-18: scored on a day without a market, counted apart
     for r in _rows(Path(runtime) / HISTORY_FILE):
-        if r.get("status") != "検証済み" or not str(r.get("evaluation_date") or "") or str(r.get("evaluation_date")) >= today:
+        if r.get("status") not in ("検証済み", "決済不明") or not str(r.get("evaluation_date") or "") or str(r.get("evaluation_date")) >= today:
             continue
         k = "ON_LONG" if r.get("side") == "LONG" else "ON_SHORT"
-        if _no_market(str(r.get("evaluation_date"))):
+        if r.get("status") == "決済不明" or _no_market(str(r.get("evaluation_date"))):
             unknown[k] += 1
             continue
         try:
@@ -1123,6 +1127,13 @@ def _air_trades(records: Path, runtime: Path, today: str) -> tuple:
             trades.setdefault(d, []).append({"kind": "day", "rule": t["rule"], "in": ft[:5], "out": str(t.get("exit_time") or "")[:5],
                                              "fill": fill, "y100": y100, "pct": y100 / (fill * 100) * 100,
                                              "name": str(t.get("name") or t.get("ticker") or ""), "side": sd})
+        for t in (v.get("unknown_trades") if isinstance(v, dict) else None) or []:
+            fill = _num(t.get("fill_price")) if isinstance(t, dict) else None
+            if fill is None or not math.isfinite(fill) or fill <= 0 or not t.get("rule") or not t.get("fill_time") or not t.get("exit_limit"):
+                continue
+            trades.setdefault(d, []).append({"kind": "day", "rule": t["rule"], "in": str(t["fill_time"])[:5], "out": str(t["exit_limit"])[:5],
+                                             "fill": fill, "y100": None, "pct": None, "unknown": True,
+                                             "name": str(t.get("name") or t.get("ticker") or ""), "side": -1 if t.get("side") == -1 else 1})
     # OWNER 2026-11-11 「300万の検証が2回で数字が違う…正しい方に1本化」: a Friday pick is stamped 検証済み on the Saturday/Sunday with the
     # Friday close as the "next close" (no market), so its return is not the trade's. It is moved to the next weekday and priced
     # at that day's last recorded trade (ticks.csv, stale ticks dropped); without a price there it is left out and counted.
@@ -1200,6 +1211,8 @@ def air300(records: Path, runtime: Path, day_dir: Path, today: str) -> dict:
                 skipped += 1
                 continue
             taken.append(dict(t, sh=sh))
+            if t.get("unknown"):   # keeps its room, no result
+                continue
             y = t["y100"] * sh / 100
             pnl += y
             # OWNER 2026-11-11 「AIトレード日記タブにメルが資金３００万からはじめたトレード履歴を追加」: one row per trade taken
@@ -1209,12 +1222,12 @@ def air300(records: Path, runtime: Path, day_dir: Path, today: str) -> dict:
             b[0] += y
             b[1] += 1
             b[2] += y > 0
-        for t in trades[d]:
+        for t in (x for x in trades[d] if not x.get("unknown")):
             past.setdefault(t["rule"], []).append(t["pct"])
         bal += pnl
         peak = max(peak, bal)
         dd = min(dd, bal - peak)
-        rows.append([d, round(pnl), round(bal), len(taken), skipped])
+        rows.append([d, round(pnl), round(bal), sum(1 for x in taken if not x.get("unknown")), skipped])
     out = {"date": today, "start": AIR_START, "from": rows[0][0] if rows else None, "days": rows,
            "by_rule": {k: [round(v[0]), v[1], v[2]] for k, v in by.items()}, "max_dd": round(dd), "peak": round(peak),
            "trades": [t for t in hist if t[0] >= (rows[-30][0] if len(rows) >= 30 else "")],   # audit 1c38e0b: the last 30 days
@@ -1400,7 +1413,7 @@ def mel_new_day(trades: list, plan, plan_of, bal: float, stop_pct, hundred: bool
             y = _closed_yen(t, sh) if closed else None
             u = None if closed or t.get("last") is None else t["side"] * (t["last"] - t["fill"]) * sh
         else:
-            closed, y, u = True, t["y100"] * sh / 100, None
+            closed, y, u = True, None if t.get("unknown") else t["y100"] * sh / 100, None
         if t["kind"] != "overnight" and t.get("rule") == "R5":
             d_seen.add(t.get("ticker") or t.get("name"))
         taken.append(dict(t, sh=sh, y=y))
@@ -1410,7 +1423,7 @@ def mel_new_day(trades: list, plan, plan_of, bal: float, stop_pct, hundred: bool
     if limit is not None and stopped_at is None:
         stopped_at = _mel_breach(taken, limit, now_hm if live else "23:59")   # a line reached after the last entry still counts
     return {"done": round(sum(r["done_yen"] or 0 for r in out)), "open": round(sum(r["open_yen"] or 0 for r in out)),
-            "stopped_at": stopped_at, "n": len(out), "rows": out[-60:]}
+            "stopped_at": stopped_at, "n": sum(1 for r in out if not r["unknown"]), "rows": out[-60:]}
 
 
 _MEL_NEW_MEMO: dict = {}
@@ -1585,6 +1598,9 @@ def mel300(records: Path, runtime: Path, day_dir: Path, today: str, now_hm: str,
                 if sh <= 0 or using + t["fill"] * sh > cap * mult:
                     skipped += 1
                     continue
+                if t.get("unknown"):   # keeps its room, no result
+                    taken.append(dict(t, sh=sh, y=0.0))
+                    continue
                 y = t["y100"] * sh / 100
                 taken.append(dict(t, sh=sh, y=y))
                 pnl += y
@@ -1597,7 +1613,7 @@ def mel300(records: Path, runtime: Path, day_dir: Path, today: str, now_hm: str,
             bal += pnl
             peak = max(peak, bal)
             dd = min(dd, bal - peak)
-            rows.append([d, round(pnl), round(bal), len(taken), skipped, stopped_at])
+            rows.append([d, round(pnl), round(bal), sum(1 for x in taken if not x.get("unknown")), skipped, stopped_at])
     out = {"date": today, "start": AIR_START, "from": first, "days": rows, "plans": plans[-30:],
            "by_rule": {k: [round(v[0]), v[1], v[2]] for k, v in by.items()}, "max_dd": round(dd), "peak": round(peak),
            "trades": [t for t in hist if t[0] >= (rows[-30][0] if len(rows) >= 30 else "")], "real_submit_allowed": False}

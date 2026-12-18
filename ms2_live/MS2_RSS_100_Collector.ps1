@@ -1178,7 +1178,7 @@ function Get-OvernightHoldStats([object[]]$rows) {
     $longAvg = if ($longRows.Count -gt 0) { [Math]::Round((($longRows | Measure-Object -Property return_close_pct -Average).Average),2) } else { $null }
     $shortAvg = if ($shortRows.Count -gt 0) { [Math]::Round((($shortRows | Measure-Object -Property return_close_pct -Average).Average),2) } else { $null }
     return [pscustomobject]@{
-        samples=$resolved.Count; unknown=($scored.Count-$resolved.Count); wins=$wins; losses=$losses
+        samples=$resolved.Count; unknown=($scored.Count-$resolved.Count+@($rows | Where-Object { $_.status -eq "決済不明" }).Count); wins=$wins; losses=$losses
         win_rate=if($resolved.Count -gt 0){[Math]::Round($wins/$resolved.Count*100,1)}else{$null}
         avg_return_pct=$avgReturn
         long_samples=$longRows.Count; long_wins=$longWins
@@ -3484,6 +3484,7 @@ $lastIrVoiceCodes = @{}
 $irDynamicSlots = @{}
 $lastSnapshotAt = Get-Date "2000-01-01"
 $activeDay = (Get-Date).ToString("yyyy-MM-dd")
+$pricedTodayTickers = @{}
 $loadedHoldDay = ""
 $holdFinalized = $false
 $holdFinalizedAt = $null
@@ -3583,6 +3584,7 @@ try {
         }
         if ($now.ToString("yyyy-MM-dd") -ne $activeDay) {
             $activeDay=$now.ToString("yyyy-MM-dd")
+            $pricedTodayTickers=@{}
             $previous=@{}; $history=@{}; $preopenHistory=@{}; $preopenState=@{}; $seenTicks=@{}; $creditSaved=@{}; $orHigh=@{}; $orLow=@{}; $orStart=@{}; $orWaiting=@{}; $script:s8Absorb=@{}; $or5High=@{}; $or5Low=@{}; $minuteBars=@{}; $currentMinuteBars=@{}; $dayHigh=@{}; $dayLow=@{}; $daySince=@{}; $pmAboveSince=@{}; $pmBelowSince=@{}; $lastSignal=@{}; $lastHoldSpoken=@{}; $loggedSignals=@{}
             $kioFlowCandidate=""; $lastKioFlowSpoken=""; $lastKioFlowSpokenAt=Get-Date "2000-01-01"
             $lastPreopenVoice=""; $lastOpenDecisionVoice=""; $spokenRuleSignals=@{}; $spokenNewPicks=@{}; $holdingVoiceMorningDone=$false; $holdingVoiceCloseDone=$false; $preopenGapSpoken=$false; $ptsBadgeSpoken=$false
@@ -4266,6 +4268,7 @@ try {
             # OWNER 2026-11-10: from 09:00, a row whose current price is not from today (its quote time) builds no OR / OR5 / day range / bar / signal
             $staleToday=($clock -ge [TimeSpan]::Parse("09:00:00") -and -not (Test-QuoteFromToday (Get-TimeText (Get-TableValue $values $r 2)) $clock))
             if ($staleToday) { $staleTodayTickers[$ticker] = $true }
+            elseif ($clock -ge [TimeSpan]::Parse("09:00:00") -and $clock -lt [TimeSpan]::Parse("15:25:00")) { $pricedTodayTickers[$ticker] = $true }   # seen with a price of today (yesterday's 15:30:00 cannot be told apart from about 15:28)
             if ($null -eq $volume) {$volume=0}; if ($null -eq $vwap) {$vwap=0}; if ($null -eq $bid) {$bid=0}; if ($null -eq $ask) {$ask=0}
             if ($null -eq $bidQty) {$bidQty=0}; if ($null -eq $askQty) {$askQty=0}; if ($null -eq $marketSell) {$marketSell=0}; if ($null -eq $marketBuy) {$marketBuy=0}
             if ($null -eq $over) {$over=0}; if ($null -eq $under) {$under=0}
@@ -5038,6 +5041,8 @@ try {
                 $high=Get-SafeNumber $live.day_high 0.01 10000000; $low=Get-SafeNumber $live.day_low 0.01 10000000
                 if($null -eq $open -or $null -eq $close -or $null -eq $high -or $null -eq $low){continue}
                 $exit1400=if($null -ne $hold1400Saved){Get-SafeNumber $hold1400Saved.($record.ticker) 0.01 10000000}else{$null}
+                # OWNER 2026-12-18: no price of today was seen in the session (MS2 stopped all day): the value on the sheet may be yesterday's, so UNKNOWN
+                if($null -eq $exit1400 -and -not $pricedTodayTickers.ContainsKey([string]$record.ticker)){$record.status="決済不明";$record.evaluation_date=$activeDay;$auditChanged=$true;continue}
                 if($null -eq $exit1400){$exit1400=$close}   # no 14:00 price (V10 was stopped): the close
                 if($record.side -eq "LONG"){$retOpen=($open/$entry-1)*100;$retClose=($exit1400/$entry-1)*100;$mfe=($high/$entry-1)*100;$mae=($low/$entry-1)*100}
                 else{$retOpen=($entry/$open-1)*100;$retClose=($entry/$exit1400-1)*100;$mfe=($entry/$low-1)*100;$mae=($entry/$high-1)*100}
