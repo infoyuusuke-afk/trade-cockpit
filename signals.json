@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18 17:49:44 JST",
+  "updated_at": "2026-12-18 20:39:01 JST",
   "source": "固定監視リスト（JPX取得失敗）",
   "universe_count": 100,
   "scanned_count": 100,
@@ -5984,8 +5984,8 @@
   ],
   "investor_regime": {
     "model_version": "investor-regime-1.2.0",
-    "generated_at": "2026-12-18T17:49:39+09:00",
-    "decision_at": "2026-12-18T17:49:39+09:00",
+    "generated_at": "2026-12-18T20:38:56+09:00",
+    "decision_at": "2026-12-18T20:38:56+09:00",
     "source": {
       "equity_page": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/index.html",
       "derivative_page": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/index.html",
@@ -16148,10 +16148,10 @@
       "phase": "底打ち準備",
       "score": 92,
       "close": 7093.0,
-      "trigger": 7120,
+      "trigger": 7125,
       "stop": 6815,
-      "target1": 7580,
-      "target2": 7880,
+      "target1": 7590,
+      "target2": 7900,
       "volume_ratio": 1.59,
       "fall_from_10d": 9.25,
       "ma5": 7106.0,
@@ -16516,7 +16516,7 @@
         },
         {
           "o": 7050.0,
-          "h": 7115.0,
+          "h": 7116.0,
           "l": 6996.0,
           "c": 7093.0
         }
