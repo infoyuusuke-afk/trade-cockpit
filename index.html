@@ -2894,7 +2894,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     return put===String(card)?tag+card:put;   // audit b8efe36: never lose the label
    }).join(""):`<div class="focus-empty"><span>${d.hold_finalized?"15:25確定候補なし・持ち越し禁止":"15:25確定待ち、または条件未達"}</span></div>`;
    const hs=d.hold_stats||{},stat=v=>v==null?"—":`${Number(v).toFixed(1)}%`;
-   if(holdStats)holdStats.innerHTML=window.renderCockpitCard({symbol:"STATS",company:"持ち越し成績",direction:"wait",directionLabel:"STATS",freshness:"fresh",freshnessLabel:"翌日14:00基準",metrics:[{label:"サンプル",value:(hs.samples||0)+"件"},{label:"累積勝率",value:stat(hs.win_rate)},{label:"平均損益",value:stat(hs.avg_return_pct)},{label:"LONG勝率",value:stat(hs.long_win_rate)+"（"+(hs.long_samples||0)+"件）"},{label:"SHORT勝率",value:stat(hs.short_win_rate)+"（"+(hs.short_samples||0)+"件）"}],foot:"勝敗＝当日15:30終値から翌取引日14:00の値段まで（14:00の値段が無い日は終値）。場中はMFE・MAEも別記録。"});
+   if(holdStats)holdStats.innerHTML=window.renderCockpitCard({symbol:"STATS",company:"持ち越し成績",direction:"wait",directionLabel:"STATS",freshness:"fresh",freshnessLabel:"翌日14:00基準",metrics:[{label:"サンプル",value:(hs.samples||0)+"件"+(hs.unknown>0?"（別に決済不明"+hs.unknown+"件）":"")},{label:"累積勝率",value:stat(hs.win_rate)},{label:"平均損益",value:stat(hs.avg_return_pct)},{label:"LONG勝率",value:stat(hs.long_win_rate)+"（"+(hs.long_samples||0)+"件）"},{label:"SHORT勝率",value:stat(hs.short_win_rate)+"（"+(hs.short_samples||0)+"件）"}],foot:"勝敗＝当日15:30終値から翌取引日14:00の値段まで（14:00の値段が無い日は終値）。場中はMFE・MAEも別記録。"});
    const recent=Array.isArray(hs.recent)?hs.recent:[];
    if(holdHistory)holdHistory.innerHTML=recent.length?recent.slice(0,5).map(x=>window.renderCockpitCard({
     symbol:String(x.ticker||"").replace(".T",""),
@@ -4705,7 +4705,7 @@ color:var(--cc-text-primary);border-radius:8px;padding:8px 12px;font-size:13px;c
       row("　うちオーバーナイト",s=>td(s.rows.overnight.done+s.rows.overnight.open,yen))+
       row("通算（確定・"+esc(String(cap.from||"").slice(5).replace("-","/"))+"から）",s=>td(s.total_done,yen))+
       row("通算の増え方",s=>s.total_pct==null?'<td class="g">—</td>':td(s.total_pct,v=>(v>0?"+":"")+v.toFixed(2)+"%"))+
-      row("今日の勝ち／決済",s=>'<td>'+s.wins+'／'+s.closed+'回</td>')+
+      row("今日の勝ち／決済",s=>'<td>'+s.wins+'／'+s.closed+'回'+(s.unknown>0?'<span class="g">（別に決済不明'+s.unknown+'回）</span>':'')+'</td>')+
       // OWNER 2026-11-09 「資金別の表の100株の見出しに、必要な資金（今日いちばん多く同時に持った建て金額を3.3で割った額、持ち越し込み）を出して。
       // 表に『今日いちばん多く持った建て金額』の行も足し、300万と500万にも同じ行を出す」
       row("今日いちばん多く持った建て金額",s=>'<td>'+man(s.peak_amount)+'</td>')+
@@ -4801,7 +4801,7 @@ color:var(--cc-text-primary);border-radius:8px;padding:8px 12px;font-size:13px;c
       (L.stopped_at?'　<span class="dn">'+esc(L.stopped_at)+'から負けの上限で新しく入らない</span>':'')+
       (rows.length?'<table class="air-tbl" data-keep-table><tr><th>入った</th><th>出た</th><th>銘柄</th><th>向き</th><th>手法</th><th>株数</th><th>金額</th><th>損益</th></tr>'+rows.map(r=>{
         const y=r.done_yen!=null?r.done_yen:r.open_yen;
-        return '<tr><td>'+(r.kind==="overnight"?"きのう15:25":esc(r.in))+'</td><td>'+(r.out?esc(r.out):'<span class="mel-hold">保有中</span>')+'</td><td>'+esc(r.name||"")+'</td><td>'+(r.side>0?"買い":"空売り")+'</td><td>'+esc(NAMES[r.rule]||r.rule||"")+'</td><td>'+Number(r.shares).toLocaleString("ja-JP")+'</td><td>'+man(r.amount)+'</td><td class="'+cls(y)+'">'+(y==null?"—":yen(y))+(r.done_yen==null&&y!=null?'<small class="g">（含み）</small>':'')+'</td></tr>';}).join("")+'</table>':'<div class="g">今日はまだ入っていません</div>');
+        return '<tr><td>'+(r.kind==="overnight"?"きのう15:25":esc(r.in))+'</td><td>'+(r.unknown?'決済不明':r.out?esc(r.out):'<span class="mel-hold">保有中</span>')+'</td><td>'+esc(r.name||"")+'</td><td>'+(r.side>0?"買い":"空売り")+'</td><td>'+esc(NAMES[r.rule]||r.rule||"")+'</td><td>'+Number(r.shares).toLocaleString("ja-JP")+'</td><td>'+man(r.amount)+'</td><td class="'+cls(y)+'">'+(y==null?"—":yen(y))+(r.done_yen==null&&y!=null?'<small class="g">（含み）</small>':'')+'</td></tr>';}).join("")+'</table>':'<div class="g">今日はまだ入っていません</div>');
   }
   function melTable(){
     const m=cap&&cap.mel300,L=m&&m.today_live;
@@ -4810,7 +4810,7 @@ color:var(--cc-text-primary);border-radius:8px;padding:8px 12px;font-size:13px;c
       const e=sh>0?amt/sh:null,px=!done&&e&&y!==null?e+side*y/sh:null,c=(String(r.name||"").match(/（([0-9A-Z]{4})）/)||[])[1]||String(r.code||"");
       return {name:String(r.name||"").replace(/（[0-9A-Z]{4}）$/,""),code:c,side,shares:sh,price:px,pct:amt>0&&y!==null?y/amt*100:null,yen:y,stopPct:null,targetPct:null,
         days:r.kind==="overnight"?"持ち越し":"デイ",result:sh<=0?"skip":done?(y>0?"win":y<0?"lose":"wait"):"wait",resultYen:y,
-        note:(r.kind==="overnight"?"きのう15:25":String(r.in||""))+" → "+(r.out?String(r.out):"保有中")+(done?"（確定・費用込み）":"（含み・費用前）")};});
+        note:(r.kind==="overnight"?"きのう15:25":String(r.in||""))+" → "+(r.out?String(r.out):"保有中")+(r.unknown?"（決済不明・成績に入れない）":done?"（確定・費用込み）":"（含み・費用前）")};});
     return window.cockpitHoldList(rows,"メル口座 今日のトレード（仮想・"+String(L.at||"")+"時点）　含み損の大きい順");
   }
   // OWNER 2026-11-19 「今のメルと新しいメルを両方記録して比べて」: today and the total from 11/20, side by side

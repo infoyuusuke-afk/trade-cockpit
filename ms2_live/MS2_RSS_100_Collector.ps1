@@ -1157,8 +1157,17 @@ function Write-CsvObjects([string]$path, [object[]]$rows) {
     Write-AtomicUtf8 $path ($csv + [Environment]::NewLine)
 }
 
+# OWNER 2026-12-18 「買った後の値段の記録が無い取引は決済済みにせず、UNKNOWNとして別に数える」: Saturday, Sunday and the exchange holidays have no
+# price after the 15:30 entry, so a hold is not scored on them, and an old row scored on such a day is counted apart (unknown).
+function Test-ExchangeDay([string]$day) {
+    $d = [DateTime]::MinValue
+    if (-not [DateTime]::TryParseExact($day, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$d)) { return $false }
+    return -not ($d.DayOfWeek -in @([DayOfWeek]::Saturday, [DayOfWeek]::Sunday) -or $TickWatchHolidays -contains $day)
+}
+
 function Get-OvernightHoldStats([object[]]$rows) {
-    $resolved = @($rows | Where-Object { $_.status -eq "検証済み" })
+    $scored = @($rows | Where-Object { $_.status -eq "検証済み" })
+    $resolved = @($scored | Where-Object { Test-ExchangeDay ([string]$_.evaluation_date) })
     $wins = @($resolved | Where-Object { $_.result -eq "勝ち" }).Count
     $losses = @($resolved | Where-Object { $_.result -eq "負け" }).Count
     $longRows = @($resolved | Where-Object { $_.side -eq "LONG" })
@@ -1169,7 +1178,7 @@ function Get-OvernightHoldStats([object[]]$rows) {
     $longAvg = if ($longRows.Count -gt 0) { [Math]::Round((($longRows | Measure-Object -Property return_close_pct -Average).Average),2) } else { $null }
     $shortAvg = if ($shortRows.Count -gt 0) { [Math]::Round((($shortRows | Measure-Object -Property return_close_pct -Average).Average),2) } else { $null }
     return [pscustomobject]@{
-        samples=$resolved.Count; wins=$wins; losses=$losses
+        samples=$resolved.Count; unknown=($scored.Count-$resolved.Count); wins=$wins; losses=$losses
         win_rate=if($resolved.Count -gt 0){[Math]::Round($wins/$resolved.Count*100,1)}else{$null}
         avg_return_pct=$avgReturn
         long_samples=$longRows.Count; long_wins=$longWins
@@ -4181,6 +4190,7 @@ try {
         $script:preopenIdentitySpare = $null
         $script:identityUntraded = $null
         $results = @()
+        $staleTodayTickers = @{}   # rows whose price is not from today (from 09:00)
         # Rows with no current price this loop. They are not on the board, but
         # they are published by ticker (no price, no time invented) so the
         # observation layer can list all 100 symbols.
@@ -4255,6 +4265,7 @@ try {
             $validCount++
             # OWNER 2026-11-10: from 09:00, a row whose current price is not from today (its quote time) builds no OR / OR5 / day range / bar / signal
             $staleToday=($clock -ge [TimeSpan]::Parse("09:00:00") -and -not (Test-QuoteFromToday (Get-TimeText (Get-TableValue $values $r 2)) $clock))
+            if ($staleToday) { $staleTodayTickers[$ticker] = $true }
             if ($null -eq $volume) {$volume=0}; if ($null -eq $vwap) {$vwap=0}; if ($null -eq $bid) {$bid=0}; if ($null -eq $ask) {$ask=0}
             if ($null -eq $bidQty) {$bidQty=0}; if ($null -eq $askQty) {$askQty=0}; if ($null -eq $marketSell) {$marketSell=0}; if ($null -eq $marketBuy) {$marketBuy=0}
             if ($null -eq $over) {$over=0}; if ($null -eq $under) {$under=0}
@@ -5004,17 +5015,17 @@ try {
         # OWNER 2026-11-05 「持ち越しは翌日14:00の値段を仮想の手じまいとして確定に入れて…OVERNIGHT 5の持ち越し成績も14:00で計算する」: the first loop from 14:00 keeps each waiting hold's
         # price in records\<day>\overnight_hold_1400.json (one source for the stats below and for v10_positions_live.py).
         $hold1400Path=Join-Path (Join-Path $dataRoot $activeDay) "overnight_hold_1400.json"
-        if($now.TimeOfDay -ge [TimeSpan]::Parse("14:00:00") -and $now.TimeOfDay -lt [TimeSpan]::Parse("14:10:00") -and -not (Test-Path -LiteralPath $hold1400Path)){
+        if($now.TimeOfDay -ge [TimeSpan]::Parse("14:00:00") -and $now.TimeOfDay -lt [TimeSpan]::Parse("14:10:00") -and (Test-ExchangeDay $activeDay) -and -not (Test-Path -LiteralPath $hold1400Path)){
             $hold1400=[ordered]@{}
             foreach($record in $holdHistory|Where-Object{$_.status -eq "翌日検証待ち" -and $_.decision_date -lt $activeDay}){
                 $live=$results|Where-Object{$_.ticker -eq $record.ticker}|Select-Object -First 1
-                if($null -eq $live){continue}
+                if($null -eq $live -or $staleTodayTickers.ContainsKey([string]$record.ticker)){continue}   # yesterday's price is not the 14:00 price
                 $px=Get-SafeNumber $live.price 0.01 10000000
                 if($null -ne $px){$hold1400[[string]$record.ticker]=[Math]::Round($px,2)}
             }
             if($hold1400.Count -gt 0){Write-AtomicUtf8 $hold1400Path (([pscustomobject]@{at=$now.ToString("HH:mm:ss");prices=$hold1400})|ConvertTo-Json -Depth 4)}
         }
-        if($now.TimeOfDay -ge [TimeSpan]::Parse("15:30:00")){
+        if($now.TimeOfDay -ge [TimeSpan]::Parse("15:30:00") -and (Test-ExchangeDay $activeDay)){
             $auditChanged=$false
             $hold1400Saved=$null;try{if(Test-Path -LiteralPath $hold1400Path){$hold1400Saved=(Get-Content -Raw -Encoding UTF8 $hold1400Path|ConvertFrom-Json).prices}}catch{}
             try{$actualFills=@(Import-Csv -Encoding UTF8 $actualFillsPath)}catch{$actualFills=@()}
@@ -5103,7 +5114,7 @@ try {
             '<article class="pick '+$holdCls+'"><div class="head"><span>'+ (Escape-Html $_.hold_signal) +'</span><b>'+ (Escape-Html $_.name) +' ('+ (Escape-Html $_.ticker) +')</b><strong>'+([string]$_.hold_score)+'</strong></div><div class="price">'+([string]$(if($null -ne $_.reference_price_1525){$_.reference_price_1525}else{$_.price}))+'円</div><div class="metrics"><span>現在値/VWAP<br><b>'+([string]$_.price)+' / '+([string]$_.vwap)+'</b></span><span>後場OR上維持<br><b>'+([string]$_.pm_above_minutes)+'分</b></span><span>後場OR下維持<br><b>'+([string]$_.pm_below_minutes)+'分</b></span><span>日中位置<br><b>'+([string]$_.close_location_pct)+'%</b></span><span>地合い<br><b>'+ (Escape-Html $_.market_state) +'</b></span></div><small>'+$(if($holdFinalized){'15:25候補固定。15:30終値取得後、翌取引日14:00の値段で採点します。'}else{'暫定候補。15:25までは注文しません。'})+'</small></article>'
         }) -join "`n"}
         $statPct={param($v) if($null -eq $v){'—'}else{([string]$v)+'%'}}
-        $holdStatsCard='<article class="pick watch"><div class="head"><span>翌日14:00基準</span><b>持ち越し成績</b><strong>'+([string]$holdStats.samples)+'件</strong></div><div class="metrics"><span>累積勝率<br><b>'+(& $statPct $holdStats.win_rate)+'</b></span><span>平均損益<br><b>'+(& $statPct $holdStats.avg_return_pct)+'</b></span><span>LONG勝率<br><b>'+(& $statPct $holdStats.long_win_rate)+' ('+([string]$holdStats.long_samples)+'件)</b></span><span>SHORT勝率<br><b>'+(& $statPct $holdStats.short_win_rate)+' ('+([string]$holdStats.short_samples)+'件)</b></span></div><small>当日15:30終値から翌取引日14:00の値段まで（14:00の値段が無い日は終値）。MFE・MAEもCSVへ保存。</small></article>'
+        $holdStatsCard='<article class="pick watch"><div class="head"><span>翌日14:00基準</span><b>持ち越し成績</b><strong>'+([string]$holdStats.samples)+'件'+$(if($holdStats.unknown -gt 0){'（別に決済不明'+([string]$holdStats.unknown)+'件）'}else{''})+'</strong></div><div class="metrics"><span>累積勝率<br><b>'+(& $statPct $holdStats.win_rate)+'</b></span><span>平均損益<br><b>'+(& $statPct $holdStats.avg_return_pct)+'</b></span><span>LONG勝率<br><b>'+(& $statPct $holdStats.long_win_rate)+' ('+([string]$holdStats.long_samples)+'件)</b></span><span>SHORT勝率<br><b>'+(& $statPct $holdStats.short_win_rate)+' ('+([string]$holdStats.short_samples)+'件)</b></span></div><small>当日15:30終値から翌取引日14:00の値段まで（14:00の値段が無い日は終値）。MFE・MAEもCSVへ保存。</small></article>'
         $holdRecentCards=@($holdStats.recent|Select-Object -First 5|ForEach-Object{
             $resultCls=if($_.result -eq '勝ち'){'buy'}elseif($_.result -eq '負け'){'sell'}else{'watch'}
             '<article class="pick '+$resultCls+'"><div class="head"><span>'+ (Escape-Html $_.result) +'</span><b>'+ (Escape-Html $_.name) +' ('+ (Escape-Html $_.ticker) +')</b><strong>'+([string]$_.return_close_pct)+'%</strong></div><small>'+ (Escape-Html $_.decision_date) +' '+ (Escape-Html $_.side) +' → '+ (Escape-Html $_.evaluation_date) +' / MFE '+([string]$_.mfe_pct)+'%・MAE '+([string]$_.mae_pct)+'%</small></article>'

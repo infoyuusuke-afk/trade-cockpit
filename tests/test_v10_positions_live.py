@@ -5,7 +5,9 @@ import csv
 import importlib.util
 import json
 from pathlib import Path
+import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -158,6 +160,71 @@ class OvernightExit(unittest.TestCase):
         got = pos._overnight_closed(d, [{"ticker": "A.T", "side": "LONG", "reference_price": "1000"}, {"ticker": "B.T", "side": "SHORT", "reference_price": "1000"},
                                         {"ticker": "C.T", "side": "LONG", "reference_price": "1000"}])
         self.assertEqual([(x["ticker"], x["yen"], x["pct"]) for x in got], [("A.T", 10000, 10.0), ("B.T", 10000, 10.0)])
+
+
+class UnknownApart(unittest.TestCase):
+    """OWNER 2026-12-18 「買った後の値段の記録が無い取引は決済済みにせず、UNKNOWNとして別に数える」: the sizes, Mel, the overnight rows."""
+    H = "decision_date,ticker,side,reference_price_1525,entry_close_price,status,evaluation_date,next_close,return_close_pct\n"
+
+    def _trades(self, first):
+        base = {"rule": "R2", "signal": "買いサイン", "fill_price": 1000.0}
+        rows = [dict(base, ticker="A.T", name="A", fill_time="09:30:00", **first)]
+        rows += [dict(base, ticker=t, name=t, fill_time=at, status="OPEN") for t, at in (("B.T", "09:31:00"), ("C.T", "09:32:00"), ("D.T", "09:33:00"))]
+        return pos.trades_of(rows, [], [], "2026-12-18", {}, "10:30")
+
+    def test_size_keeps_the_room_until_the_exit_time(self):
+        tr = self._trades({"status": "UNKNOWN", "exit_limit": "10:00:00"})
+        s = pos.size(tr, 3_000_000, "10:30")
+        self.assertEqual([t["ticker"] for t in s["_taken"]], ["A.T", "B.T", "C.T"])   # D does not come in afterwards
+        self.assertEqual(s["skipped_room"], 1)
+        day = s["rows"]["day"]
+        self.assertEqual((day["unknown"], day["closed"], day["wins"], day["done"], day["open"]), (1, 0, 0, 0, 0))
+        self.assertEqual(day["open_missing"], 2)   # B and C only
+
+    def test_unknown_with_an_earlier_price_is_not_a_holding(self):
+        rows = [{"rule": "R2", "signal": "買いサイン", "fill_price": 1000.0, "ticker": "A.T", "name": "A", "fill_time": "09:30:00",
+                 "status": "UNKNOWN", "exit_limit": "10:00:00"}]
+        tr = pos.trades_of(rows, [], [], "2026-12-18", {"A.T": [("09:30:00", 1, 1000.0)]}, "10:30")
+        s = pos.size(tr, None, "10:30")
+        self.assertEqual((s["held"], s["rows"]["day"]["unknown"], s["rows"]["day"]["open"]), ([], 1, 0))
+
+    def test_overnight_scored_without_a_market_is_apart(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            rec = root / "records" / "2026-12-18"
+            rec.mkdir(parents=True)
+            (root / pos.HISTORY_FILE).write_text(
+                self.H + "2026-11-06,A.T,LONG,1000,1000,検証済み,2026-11-08,1000,0\n"      # Sunday
+                + "2026-11-20,B.T,LONG,1000,1000,検証済み,2026-11-23,1000,0\n"             # exchange holiday
+                + "2026-11-24,C.T,LONG,1000,1000,検証済み,2026-11-25,1020,2\n", encoding="utf-8-sig")
+            ev = pos.rule_ev(root, rec, "2026-12-18")
+            self.assertEqual((ev["n"]["ON_LONG"], ev["on_unknown"]), (1, {"ON_LONG": 2, "ON_SHORT": 0}))
+            self.assertEqual(pos.method_days(root / "records", root, "2026-12-18")["ON_LONG"], [["2026-11-25", 2000]])
+
+    def test_collector_does_not_score_without_a_market(self):
+        col = (Path(__file__).resolve().parents[1] / "ms2_live" / "MS2_RSS_100_Collector.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn('if($now.TimeOfDay -ge [TimeSpan]::Parse("15:30:00") -and (Test-ExchangeDay $activeDay)){', col)
+        self.assertIn('-lt [TimeSpan]::Parse("14:10:00") -and (Test-ExchangeDay $activeDay) -and', col)
+        self.assertIn("$staleTodayTickers.ContainsKey([string]$record.ticker)", col)
+        self.assertIn("if ($staleToday) { $staleTodayTickers[$ticker] = $true }", col)
+
+    @unittest.skipUnless(os.name == "nt" and shutil.which("powershell"), "PowerShell only")
+    def test_collector_functions(self):
+        col = (Path(__file__).resolve().parents[1] / "ms2_live" / "MS2_RSS_100_Collector.ps1").read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+
+        def part(a):
+            i = col.index(a)
+            return col[i:col.index("\n}\n", i) + 3]
+        i = col.index("$TickWatchHolidays = @(")
+        body = [col[i:col.index("\n", i)], part("function Test-ExchangeDay("), part("function Get-OvernightHoldStats("),
+                "$r = @('2026-11-08','2026-11-23','2026-11-25') | ForEach-Object { [pscustomobject]@{status='検証済み';result='勝ち';side='LONG';return_close_pct=2;evaluation_date=$_;rank=1} }",
+                "$s = Get-OvernightHoldStats $r",
+                "[Console]::WriteLine(('{0} {1} {2} {3}' -f $s.samples, $s.unknown, $s.wins, $s.recent.Count))"]
+        with tempfile.TemporaryDirectory() as d:
+            h = Path(d) / "h.ps1"
+            h.write_text("\n".join(body), encoding="utf-8-sig")
+            got = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(h)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(got.stdout.split(), ["1", "2", "1", "1"], got.stderr)
 
 
 if __name__ == "__main__":

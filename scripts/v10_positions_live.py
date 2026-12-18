@@ -491,7 +491,7 @@ def _owner_history(records: Path, today: str) -> list[dict]:
             v = json.loads((Path(records) / name / OWNER_RULES_FILE).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        out.append({k: v.get(k) for k in ("date", "counted", "virtual_only", "skipped_after_limit", "limit_hit_at", "limit_reference")})
+        out.append({k: v.get(k) for k in ("date", "counted", "unknown", "virtual_only", "skipped_after_limit", "limit_hit_at", "limit_reference")})
         if len(out) >= OWNER_HISTORY_DAYS:
             break
     return out
@@ -562,6 +562,15 @@ def _shares(price, capital):
     return int(capital // (price * 100)) * 100
 
 
+def _no_market(day: str) -> bool:
+    """Saturday, Sunday or an exchange holiday: a hold "scored" on such a day has no price after its entry (the Collector used the
+    entry day's close again). OWNER 2026-12-18 「買った後の値段の記録が無い取引は決済済みにせず、UNKNOWNとして別に数える」."""
+    try:
+        return date.fromisoformat(day).weekday() >= 5 or day in EXCHANGE_HOLIDAYS
+    except ValueError:
+        return False
+
+
 def _days_between(a: str, b: str) -> int:
     try:
         return max(1, (date.fromisoformat(b) - date.fromisoformat(a)).days)
@@ -575,7 +584,8 @@ def trades_of(rule_positions: list, carry: list, closed_overnight: list, today: 
     The 14:00 price is the Collector's (overnight_hold_1400.json) or, when that file is missing, the last recorded tick at 14:00."""
     out = []
     for p in rule_positions:
-        if p.get("status") not in ("OPEN", "CLOSED") or not p.get("fill_time"):
+        unknown = p.get("status") == "UNKNOWN"   # OWNER 2026-12-18: no price since the fill; it keeps its room until its exit time, no result
+        if p.get("status") not in ("OPEN", "CLOSED", "UNKNOWN") or not p.get("fill_time"):
             continue
         fill = _pnum(p.get("fill_price"))
         if fill is None:
@@ -583,8 +593,8 @@ def trades_of(rule_positions: list, carry: list, closed_overnight: list, today: 
         side = -1 if "空売り" in str(p.get("signal") or "") else 1
         tk = ticks.get(p.get("ticker", ""), [])
         out.append({"kind": "day", "rule": p.get("rule"), "ticker": p.get("ticker"), "name": p.get("name"), "side": side, "fill": fill,
-                    "in": str(p.get("fill_time"))[:5], "out": str(p.get("exit_time") or "")[:5] or None,
-                    "ret": None if p.get("return_pct") is None else float(p["return_pct"]),
+                    "in": str(p.get("fill_time"))[:5], "out": str((p.get("exit_limit") if unknown else p.get("exit_time")) or "")[:5] or None,
+                    "unknown": unknown, "ret": None if unknown or p.get("return_pct") is None else float(p["return_pct"]),
                     "exit": _pnum(p.get("exit_price")), "last": tk[-1][2] if tk else None, "ticks": tk})
     closed = {c.get("ticker"): c for c in closed_overnight}
     for h in carry:
@@ -793,8 +803,8 @@ def size(trades: list, capital, now_hm: str, ev: dict | None = None, half_on_ris
             continue
         taken.append(dict(t, shares=sh, risk_cut=cut))
         peak = max(peak, using + t["fill"] * sh)
-    rows = {"day": {"done": 0.0, "open": 0.0, "n": 0, "closed": 0, "wins": 0, "open_missing": 0},
-            "overnight": {"done": 0.0, "open": 0.0, "n": 0, "closed": 0, "wins": 0, "open_missing": 0}}
+    rows = {"day": {"done": 0.0, "open": 0.0, "n": 0, "closed": 0, "wins": 0, "open_missing": 0, "unknown": 0},
+            "overnight": {"done": 0.0, "open": 0.0, "n": 0, "closed": 0, "wins": 0, "open_missing": 0, "unknown": 0}}
     held = []
     for t in taken:
         r = rows[t["kind"]]
@@ -804,6 +814,8 @@ def size(trades: list, capital, now_hm: str, ev: dict | None = None, half_on_ris
             r["done"] += y
             r["closed"] += 1
             r["wins"] += y > 0
+        elif t.get("unknown") and t["out"] is not None and t["out"] <= now_hm:
+            r["unknown"] += 1   # its exit time has passed without a price: neither a result nor a holding
         elif t["last"] is not None:
             u = t["side"] * (t["last"] - t["fill"]) * t["shares"]
             r["open"] += u
@@ -947,10 +959,14 @@ def rule_ev(runtime: Path, day_dir: Path, today: str) -> dict:
             break
     acc = {"ON_LONG": [], "ON_SHORT": []}
     no_price = {"ON_LONG": 0, "ON_SHORT": 0}
+    unknown = {"ON_LONG": 0, "ON_SHORT": 0}   # OWNER 2026-12-18: scored on a day without a market, counted apart
     for r in _rows(Path(runtime) / HISTORY_FILE):
         if r.get("status") != "検証済み" or not str(r.get("evaluation_date") or "") or str(r.get("evaluation_date")) >= today:
             continue
         k = "ON_LONG" if r.get("side") == "LONG" else "ON_SHORT"
+        if _no_market(str(r.get("evaluation_date"))):
+            unknown[k] += 1
+            continue
         try:
             ret = float(r.get("return_close_pct"))
         except (TypeError, ValueError):
@@ -968,6 +984,7 @@ def rule_ev(runtime: Path, day_dir: Path, today: str) -> dict:
         acc[k].append(ret - overnight_cost_pct(k, entry, exit_price, days))
     out["on_cost"] = "strict: 0.10% round trip + 1 tick in + 1 tick out + interest/lending fee x calendar days"
     out["on_no_price"] = no_price
+    out["on_unknown"] = unknown
     for k, xs in acc.items():
         if xs:
             net = xs
@@ -1004,7 +1021,7 @@ def method_days(records: Path, runtime: Path, today: str) -> dict:
                 by[t["rule"]][d] += t["yen"]
     for r in _rows(Path(runtime) / HISTORY_FILE):
         d = str(r.get("evaluation_date") or "")
-        if r.get("status") != "検証済み" or not d or d >= today:
+        if r.get("status") != "検証済み" or not d or d >= today or _no_market(d):   # no market that day: UNKNOWN, no result
             continue
         try:
             y = float(r.get("return_close_pct")) / 100 * float(r.get("reference_price_1525")) * 100
@@ -1388,7 +1405,7 @@ def mel_new_day(trades: list, plan, plan_of, bal: float, stop_pct, hundred: bool
             d_seen.add(t.get("ticker") or t.get("name"))
         taken.append(dict(t, sh=sh, y=y))
         out.append({"in": t["in"], "out": t["out"] if closed else None, "name": t.get("name"), "side": t["side"], "rule": t.get("rule"),
-                    "kind": t["kind"], "shares": sh, "amount": round(t["fill"] * sh), "done_yen": None if y is None else round(y),
+                    "kind": t["kind"], "unknown": bool(closed and t.get("unknown")), "shares": sh, "amount": round(t["fill"] * sh), "done_yen": None if y is None else round(y),
                     "open_yen": None if u is None else round(u)})
     if limit is not None and stopped_at is None:
         stopped_at = _mel_breach(taken, limit, now_hm if live else "23:59")   # a line reached after the last entry still counts
@@ -1632,7 +1649,7 @@ def mel_today(records: Path, trades: list, lock_today, acct: dict, now_hm: str) 
         u = None if closed or t.get("last") is None else t["side"] * (t["last"] - t["fill"]) * sh
         taken.append(dict(t, sh=sh, y=y))
         out.append({"in": t["in"], "out": t["out"] if closed else None, "name": t.get("name"), "side": t["side"], "rule": t.get("rule"),
-                    "kind": t["kind"], "shares": sh, "amount": round(t["fill"] * sh), "fill": t["fill"], "last": t.get("last"),
+                    "kind": t["kind"], "unknown": bool(closed and t.get("unknown")), "shares": sh, "amount": round(t["fill"] * sh), "fill": t["fill"], "last": t.get("last"),
                     "done_yen": None if y is None else round(y), "open_yen": None if u is None else round(u)})
     done = sum(r["done_yen"] or 0 for r in out)
     opn = sum(r["open_yen"] or 0 for r in out)
@@ -1873,6 +1890,7 @@ def capital_view(records: Path, day_dir: Path, today: str, now_hm: str, trades: 
             s["risk_ai"]["total_done_half"] = sum(int(x.get("half_done") or 0) for x in kept_ai) + s.get("risk_half", {}).get("done", 0)
         sizes.append(dict(s, label=label, capital=capital, done=day_done, open=day_open, closed=closed, wins=wins,
                           open_missing=s["rows"]["day"]["open_missing"] + s["rows"]["overnight"]["open_missing"],
+                          unknown=s["rows"]["day"]["unknown"],
                           total_done=total_done, total_closed=total_closed, total_wins=total_wins,
                           total_pct=None if capital is None else round(total_done / capital * 100, 2),
                           day_curve=curve(taken, ("day",), points, now_hm),
@@ -2005,7 +2023,7 @@ def earnings_split(runtime: Path) -> dict:
         with open(Path(runtime) / HISTORY_FILE, newline="", encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 m = marks_by_day.get(str(r.get("decision_date") or ""))
-                if m is None or r.get("status") != "検証済み":
+                if m is None or r.get("status") != "検証済み" or _no_market(str(r.get("evaluation_date") or "")):
                     continue
                 code = str(r.get("ticker") or "").replace(".T", "")
                 if code not in m:
@@ -2073,6 +2091,7 @@ def build(runtime: Path, *, now: datetime, ev, rules: dict, state: dict) -> dict
                                "signal": s.get("signal"), "signal_at": s.get("captured_at"), "entry": s.get("entry"),
                                "target": s.get("target"), "stop": s.get("stop"), "status": status,
                                "fill_price": got.get("fill_price"), "fill_time": got.get("fill_time"),
+                               "exit_limit": got.get("exit_limit") if status == "UNKNOWN" else None,
                                "exit": got.get("exit") if status == "CLOSED" else None,
                                "exit_price": got.get("exit_price") if status == "CLOSED" else None,
                                "exit_time": got.get("exit_time") if status == "CLOSED" else None,
