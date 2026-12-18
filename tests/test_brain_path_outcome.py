@@ -167,6 +167,10 @@ class Path(unittest.TestCase):
         got = bp.path(oc.Tape(t), q, T, 1, AT, ev)["after"]
         self.assertEqual((got["1"]["why"], got["5"]["why"]), ("OBSERVATION_GAP", "OBSERVATION_GAP"))
 
+    def test_a_board_from_before_the_fill_says_nothing_about_the_exit(self):
+        got = self.run_path({AT + 10: 1000, AT + 900: 1000}, quotes=board(range(AT - 60, AT + 10, 10)))["after"]["1"]
+        self.assertEqual((got["state"], got["why"]), ("UNKNOWN_EXIT", "OBSERVATION_GAP"))
+
     def test_selected_and_not_selected_are_kept_apart(self):
         w = {"decision_id": "d", "candidate_id": "d#1", "selected": True}
         a, b = self.run_path(EVERY, who=w), self.run_path(EVERY, who=dict(w, selected=False))
