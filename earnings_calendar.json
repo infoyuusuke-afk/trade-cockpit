@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T00:23:12.118932+09:00",
+  "updated_at": "2026-12-18T10:45:50.469349+09:00",
   "calendar": [
     {
       "code": "186A",
@@ -3756,9 +3756,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 553.0,
-        "return_5d_pct": -0.9,
-        "return_20d_pct": -4.16,
+        "last_close": 551.0,
+        "return_5d_pct": -0.18,
+        "return_20d_pct": -4.67,
         "momentum_direction": "中立"
       }
     },
@@ -13338,6 +13338,104 @@
   ],
   "catalysts": [
     {
+      "code": "181A",
+      "name": "ＭＸ米債１－３ヘ無",
+      "title": "ＭＡＸＩＳ米国国債１－３年上場投信（為替ヘッジなし） 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218598932.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "182A",
+      "name": "ＭＸ米債２０超ヘ無",
+      "title": "ＭＡＸＩＳ米国国債２０年超上場投信（為替ヘッジなし） 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218598936.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "183A",
+      "name": "ＭＸ米債２０超ヘ有",
+      "title": "ＭＡＸＩＳ米国国債２０年超上場投信（為替ヘッジあり） 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218599004.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "2517",
+      "name": "ＭＸＳＪリートコア",
+      "title": "ＭＡＸＩＳ Ｊリート・コア上場投信 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218599010.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "2560",
+      "name": "ＭＸＳカーボン日本株",
+      "title": "ＭＡＸＩＳカーボン・エフィシェント日本株上場投信 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218599015.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "2838",
+      "name": "ＭＸ米債７－１０ヘ無",
+      "title": "ＭＡＸＩＳ米国国債７－１０年上場投信（為替ヘッジなし） 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218599018.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "2839",
+      "name": "ＭＸ米債７－１０ヘ有",
+      "title": "ＭＡＸＩＳ米国国債７－１０年上場投信（為替ヘッジあり） 決算短信（2026年11月期）",
+      "published_at": "2026-12-18T09:55:00+09:00",
+      "date": "2026-12-18",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261218599021.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "4933",
       "name": "Ｉｎｅ",
       "title": "（訂正）ジャンボ株式会社による公開買付届出書の訂正届出書の提出に伴う公開買付開始公告の訂正に関するお知らせ",
@@ -15964,7 +16062,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-21",
   "momentum_validation": {
-    "resolved_n": 3468,
+    "resolved_n": 3471,
     "hit_rate_pct": 35.0,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
