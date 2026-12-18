@@ -1,0 +1,348 @@
+"""OWNER 2026-12-15: the 今日の作戦 tab's first box by time of day with the figures by time of entry, the その後 line of the 急変 card, and the
+テーマ別ヒートマップ tab (with the Collector's extra sheet for the stocks outside the 100). Display only."""
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = (ROOT / "index.html").read_text(encoding="utf-8")
+GW = (ROOT / "downloads" / "AI_COCKPIT_GATEWAY_V10.ps1").read_text(encoding="utf-8-sig")
+COL = (ROOT / "ms2_live" / "MS2_RSS_100_Collector.ps1").read_text(encoding="utf-8-sig")
+NO_ACTION = ("speak(", "Speak(", "speechSynthesis", "/order", "submit(", '"POST"', "sendBeacon", "XMLHttpRequest", "new Audio", ".play(", "renderCockpitCard")
+
+
+def part(text, start, end):
+    a = text.index(start)
+    return text[a:text.index(end, a)]
+
+
+class PlanByTime(unittest.TestCase):
+    W = part(HTML, "OWNER 2026-12-15 「今日の作戦タブは、一番上が時間帯ごとに変わり", "  function paint(){const box=document.getElementById(\"tp-body\")")
+
+    def test_phases_cover_the_day_without_a_gap(self):
+        ps = re.findall(r'\["(\d\d:\d\d)","(\d\d:\d\d)","([^"]+)","[^"]+"\]', self.W)
+        self.assertEqual([p[2] for p in ps], ["寄り前", "寄り直後", "朝の手法の時間", "前場の後半", "昼休み", "後場", "手じまい", "引け後"])
+        self.assertEqual((ps[0][0], ps[-1][1]), ("00:00", "24:00"))
+        for a, b in zip(ps, ps[1:]):
+            self.assertEqual(a[1], b[0])
+
+    def test_first_box_and_figures(self):
+        self.assertIn("box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+raw+", HTML)
+        self.assertEqual(HTML.count("+phaseBox(day,null,null)+rankBox(day);return;}"), 2)
+        self.assertIn("cat.time_slots", self.W)
+        self.assertIn("num(x.n)>0&&num(x.n)<MIN_N?' <span class=\"tp-tag tp-wip\">検証中</span>':''", self.W)
+        self.assertIn("30回以上でも、合格の印や売買の合図ではありません", self.W)
+        self.assertIn("phaseAt(n.hm)[2]!==phaseShown)paint();", HTML)
+
+    def test_display_only_and_escaped(self):
+        for bad in NO_ACTION + ("fetch(", "localStorage"):
+            self.assertNotIn(bad, self.W)
+        self.assertNotRegex(self.W, r"'\+[a-z]+\.[a-z_]+\+'")
+
+
+class SpikeAfter(unittest.TestCase):
+    W = part(HTML, "OWNER 2026-12-15 「急変カードに「その後」の行を足す」", "  function mount(){\n    if(sec)return sec;")
+
+    def test_line(self):
+        self.assertIn('const STEPS=[["5",5],["15",15],["30",30],["60",60]];', self.W)
+        self.assertIn("if(a[k]===undefined&&p>0)a[k]=mv(p);", self.W)      # a value once read is not rewritten
+        self.assertIn("const crosses=(at,h)=>(at<=690&&at+h>690)||at+h>930;", self.W)
+        for word in ('"前引け"', '"後場寄り"', '"引け"', "その後（合図の値段から）"):
+            self.assertIn(word, self.W)
+        self.assertIn("+afterLine(c)+", HTML)
+        self.assertIn("    track(st,rows,now);write(st);render(st);", HTML)
+        self.assertIn("function track(st,rows,now){try{after(st,rows,now);}catch(_){}}", self.W)
+        self.assertIn('if(closed)put("cl",px);', self.W)
+
+    def test_the_spike_rule_itself_is_unchanged(self):
+        self.assertIn("MOVE=2.0,MOVE_V=1.0,VOLX=5,COOL=15*60000,KEEP=20", HTML)
+        for bad in NO_ACTION + ("fetch(",):
+            self.assertNotIn(bad, self.W)
+
+
+class HeatmapTab(unittest.TestCase):
+    W = part(HTML, "OWNER 2026-12-15 「テーマ別のヒートマップのタブを作って。", "</script>")
+
+    def test_tab(self):
+        self.assertIn('b.dataset.tab="theme-heatmap"', self.W)
+        self.assertIn('pane.dataset.pane="theme-heatmap"', self.W)
+        self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z_]+\.json)"\)', self.W))), ["/theme_heatmap.json", "/theme_outside.json"])
+        self.assertEqual(re.findall(r"localStorage\.setItem\(([^)]*)\)", self.W), ['"cockpitTabV5","theme-heatmap"'])
+        for bad in NO_ACTION:
+            self.assertNotIn(bad, self.W)
+
+    def test_rules(self):
+        self.assertIn("const HOT=3,", self.W)
+        self.assertIn("hot=s.x>=HOT", self.W)
+        self.assertIn(".sort((p,q)=>q.yen-p.yen)", self.W)                 # themes by turnover
+        self.assertIn("v*w/1e8", self.W)
+        self.assertIn('+"分前"', self.W)
+        self.assertEqual(self.W.count("real_submit_allowed===false&&v.trade_instruction===false"), 2)
+        self.assertIn('out.state==="READY"&&Date.now()-Date.parse(out.read_at)<90000', self.W)
+        self.assertIn("if(now.min>=930)o.x=num(s.x_close)", self.W)
+        self.assertIn("銘柄（合計に入っていません）", self.W)               # a missing quote is said, not hidden in the total
+        self.assertIn("if(window.cockpitMs2ScreenReady?.(d)===true)readyAt=Date.now();", self.W)
+        for field in ("s.name", "s.code", "t.theme", "feed.day", "tip"):
+            self.assertIn("esc(%s" % field, self.W)
+
+
+class DayRange(unittest.TestCase):
+    W = part(HTML, "OWNER 2026-12-15 「値幅の目安は、銘柄カードに横の棒で出して", "</script>")
+
+    def test_a_guide_only(self):
+        for bad in NO_ACTION:
+            self.assertNotIn(bad, self.W)
+        self.assertEqual(re.findall(r'fetch\("([^"?]+)', self.W), ["/day_range.json"])
+        self.assertIn("v.real_submit_allowed===false&&v.trade_instruction===false", self.W)
+        for word in ("天井", "底"):                                      # OWNER: 天井・底とは書かない
+            self.assertNotIn(word, self.W)
+
+    def test_live_rows_only(self):
+        self.assertIn("window.cockpitMs2ScreenReady?.(d)===true", self.W)
+        self.assertIn("if(window.cockpitMs2RowReady?.(r)!==true)return;", self.W)
+        self.assertIn("const on=Date.now()-at<60000;", self.W)          # a stopped feed takes the bars away
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_the_bar(self):
+        cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
+        js = cut("  const num=", "  const day=") + cut("  function figure(", "  function take(") + cut("  function bar(", "  function mark(") + """
+const s={mid:4,up:2,dn:2,last:"2026-12-14",before:{mid:2,up:2,dn:2}},r={open_price:100,day_high:101,day_low:99,price:100},f=(x,y,b)=>figure({...r,...x},{...s,...y},"2026-12-15","2026-12-03",b);
+const k=v=>v&&[Math.round(v.used),v.tone,v.word,Math.round(v.from),Math.round(v.to),Math.round(v.dot),v.top,v.low];
+console.log(JSON.stringify({usual:k(f()),small:k(f({day_high:100.5,day_low:99.5})),over:k(f({day_high:103,day_low:99})),far:k(f({day_high:103,day_low:97,price:103})),evening:k(f({},{last:"2026-12-15"})),
+old:f({},{last:"2026-11-01"}),noopen:f({open_price:null}),nolow:f({day_low:null}),none:figure(r,undefined,"2026-12-15","2026-12-03"),bad:f({},{mid:0}),
+text:bar(f({day_high:103,day_low:97,price:103})),plain:bar(f({day_range_since:"09:25"},{},"09:00")),late:bar(f({},{},"13:05"))}));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
+        o = json.loads(r.stdout.decode("utf-8"))
+        self.assertEqual(o["usual"], [50, "mid", "", 25, 75, 50, False, False])
+        self.assertEqual(o["small"][:3], [25, "lo", ""])
+        self.assertEqual(o["over"], [100, "over", "ふだん超え", 25, 100, 50, True, False])
+        self.assertEqual(o["far"], [150, "far", "特別な日", 0, 100, 100, True, True])      # past the ends the bar stays inside
+        self.assertEqual(o["evening"][0], 100)                                          # after the close: the middle before today
+        for k in ("old", "noopen", "nolow", "none", "bad"):
+            self.assertIsNone(o[k])
+        self.assertIn("値幅 <b>6.0%</b>（ふだん4.0%）", o["text"])
+        self.assertIn("上限に着いた・下限に着いた（6〜7割はさらに伸びた）", o["text"])
+        self.assertNotIn("着いた", o["plain"])
+        self.assertNotIn("からの値幅", o["plain"])
+        self.assertIn("13:05からの値幅（朝の分は入っていません）", o["late"])             # the Collector started in the middle of the day
+
+    def test_the_collector_says_since_when(self):
+        self.assertIn("filter(x=>/^\\d\\d:\\d\\d$/.test(x)).sort()[0]", self.W)            # the earliest stock of the day, so a late opening is not a late start
+        self.assertEqual(COL.count("$daySince"), 6)
+        self.assertIn('$daySince[$ticker]=$now.ToString("HH:mm")', COL)
+        self.assertIn("$dayLow=@{}; $daySince=@{};", COL)                         # cleared with the day
+
+
+class GatewayRoutes(unittest.TestCase):
+    def test_views(self):
+        for fn, file, schema, route, limit in (
+                ("Get-ThemeHeatmapView", "theme_heatmap_v1.json", "100b-v10-theme-heatmap-v1", "/theme_heatmap.json", "524288"),
+                ("Get-ThemeOutsideView", "theme_outside_v1.json", "100b-v10-theme-outside-v1", "/theme_outside.json", "131072"),
+                ("Get-DayRangeView", "day_range_v1.json", "100b-v10-day-range-v1", "/day_range.json", "131072")):
+            w = part(GW, "function %s(" % fn, "\n}\n")
+            for word in (file, schema, limit, "real_submit_allowed -ne $false", "trade_instruction -ne $false", "ReparsePoint"):
+                self.assertIn(word, w)
+            self.assertIn("if ($path -eq '%s') {" % route, GW)
+
+
+class CollectorExtraSheet(unittest.TestCase):
+    W = part(COL, "# OWNER 2026-12-15 「テーマ別のヒートマップ", "# OWNER 2026-10-23 夜 「コントロールに保有株")
+
+    def test_bounded_and_separate(self):
+        self.assertIn("$themeOutMax = 120", self.W)
+        self.assertIn('$hm -lt "08:50" -or $hm -gt "15:40"', self.W)
+        self.assertIn("-First 10)", self.W)
+        # audit of f575ad8 (B1), OWNER 2026-12-15: against the loop's own speed before the start, and the time of each Excel step
+        self.assertNotIn("8000", self.W)
+        for word in ("$themeOutLoops = 20", "$themeOutSlowRatio = 1.5", "$themeOutStepMs = 1500", "$themeOutStepHardMs = 3000"):
+            self.assertIn(word, self.W)
+        self.assertIn("if ($o.Fails -ge 5) { Stop-ThemeOutside", self.W)
+        self.assertNotIn("100銘柄RSS", self.W)
+        self.assertNotIn("$sheet.Cells", self.W)
+        for n in re.findall(r"-Retries (\d+)", self.W):
+            self.assertLessEqual(int(n), 4)
+        self.assertEqual(self.W.count("Invoke-ExcelCom "), self.W.count("Invoke-ExcelCom -Retries "))
+        for bad in ("RssOrder", "Speak", "Invoke-WebRequest", "New-Object -ComObject", "Workbooks"):
+            self.assertNotIn(bad, self.W)
+
+    def test_called_only_in_the_wait(self):
+        calls = [m.start() for m in re.finditer(r"Invoke-ThemeOutsideStep \$PSScriptRoot", COL)]
+        self.assertEqual(len(calls), 1)
+        before = COL[calls[0] - 600:calls[0]]
+        self.assertIn("$waitUntil = $waitStarted.AddSeconds($IntervalSeconds)", before)
+        after = COL[calls[0]:calls[0] + 400]
+        self.assertIn("' theme_out=' + [string][int]$script:themeOut.StepMs", after)   # each step's time is kept in collector_timing.csv
+        self.assertIn("} catch { }", after)
+
+    def test_config_is_not_in_the_repo(self):
+        for name in ("theme_outside_config.json", "theme_heatmap_v1.json", "theme_outside_v1.json"):
+            self.assertFalse((ROOT / "ms2_live" / name).exists())
+
+    @unittest.skipUnless(shutil.which("powershell") or shutil.which("pwsh"), "PowerShell is needed")
+    def test_functions(self):
+        with tempfile.TemporaryDirectory() as d:
+            feed = {"schema_version": "100b-v10-theme-heatmap-v1", "real_submit_allowed": False, "trade_instruction": False, "day": "2026-12-16",
+                    "stocks": {"1111": {"in100": True}, "222A": {"in100": False}, "3333": {"in100": False}, "bad;1": {"in100": False}}}
+            Path(d, "theme_heatmap_v1.json").write_text(json.dumps(feed), encoding="utf-8")
+            Path(d, "theme_outside_config.json").write_text('{"schema":"100b-theme-outside-config-v1","enabled":true}', encoding="utf-8")
+            script = Path(d, "t.ps1")
+            script.write_text("""$ErrorActionPreference='Stop'
+$ast=[Management.Automation.Language.Parser]::ParseFile('%s',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({$args[0] -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){if(@('Test-Scalp8Code','Get-TimeText','Test-QuoteFromToday','Test-ThemeOutEnabled','Get-ThemeOutCodes','New-ThemeOutFormulas','ConvertTo-ThemeOutQuotes') -contains $f.Name){. ([scriptblock]::Create($f.Extent.Text))}}
+$themeOut=@{NotToday=@{}};$themeOutMax=120;$themeOutItems=@('a','b','c','d','e')
+$codes=@(Get-ThemeOutCodes '%s' '2026-12-16')
+$cells=New-ThemeOutFormulas $codes
+$data=[Array]::CreateInstance([object],[int[]]@(2,6),[int[]]@(1,1))
+$data.SetValue('222A.T',1,1);$data.SetValue(100.5,1,2);$data.SetValue('10:00:00',1,3);$data.SetValue(99.0,1,4);$data.SetValue(1000.0,1,5);$data.SetValue(100.1,1,6)
+$data.SetValue('3333.T',2,1);$data.SetValue(-2146826246,2,2)
+$q=ConvertTo-ThemeOutQuotes $data $codes ([datetime]'2026-12-16T10:00:30')
+[ordered]@{codes=$codes;other=@(Get-ThemeOutCodes '%s' '2026-12-15').Count;on=(Test-ThemeOutEnabled '%s');off=(Test-ThemeOutEnabled '%s');a1=$cells[0,0];f2=$cells[1,5];quotes=$q}|ConvertTo-Json -Depth 4 -Compress
+""" % (str(ROOT / "ms2_live" / "MS2_RSS_100_Collector.ps1"), d, d, d, str(Path(d, "none"))), encoding="utf-8-sig")
+            exe = shutil.which("powershell") or shutil.which("pwsh")
+            r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script)], capture_output=True, timeout=120)
+            out = json.loads(r.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
+        self.assertEqual(out["codes"], ["222A", "3333"])
+        self.assertEqual((out["other"], out["on"], out["off"]), (0, True, False))
+        self.assertEqual((out["a1"], out["f2"]), ("222A.T", '=RssMarket("3333.T","e")'))
+        self.assertEqual(list(out["quotes"]), ["222A"])
+        self.assertEqual(out["quotes"]["222A"]["price"], 100.5)
+
+
+@unittest.skipUnless(shutil.which("powershell") or shutil.which("pwsh"), "PowerShell is needed")
+class ExtraSheetGuards(unittest.TestCase):
+    """audit of f575ad8 (B1, N1): the real functions of the Collector with a fake Excel and a fake clock"""
+    HEAD = r"""$ErrorActionPreference='Stop'
+$ast=[Management.Automation.Language.Parser]::ParseFile('@COL@',[ref]$null,[ref]$null)
+foreach($f in $ast.FindAll({$args[0] -is [Management.Automation.Language.FunctionDefinitionAst]},$true)){if($f.Name -match 'ThemeOut' -or @('Test-Scalp8Code','Get-TimeText','Test-QuoteFromToday','Test-ExcelComBusyCode','Get-ExcelComErrorCode') -contains $f.Name){. ([scriptblock]::Create($f.Extent.Text))}}
+foreach($a in $ast.FindAll({$args[0] -is [Management.Automation.Language.AssignmentStatementAst]},$false)){if($a.Left.Extent.Text -match '^\$(script:)?themeOut\w*$'){. ([scriptblock]::Create($a.Extent.Text))}}
+$script:T=[datetime]'2026-12-16T09:00:00'
+function Get-Date { return $script:T }
+$script:calls=New-Object System.Collections.Generic.List[string]; $script:old=$false; $script:slow=0; $script:fail=$false; $script:nameFail=$false; $script:clearFail=$false; $script:adds=0; $script:findBusy=$false; $script:quoteTime=''
+$script:sheet=[pscustomobject]@{Name='';Visible=1}
+function Invoke-ExcelCom { param([scriptblock]$Action,[string]$Label,[int]$Retries)
+    $script:calls.Add($Label)
+    if($script:findBusy -and $Label -match '確認$'){ throw (New-Object Runtime.InteropServices.COMException('busy',-2147418111)) }
+    if($Label -match '確認$'){ if($script:old){return $script:sheet}; throw 'none' }
+    if($Label -match '作成$'){ $script:adds++; return $script:sheet }
+    if($script:nameFail -and $Label -match '命名$'){ throw 'busy' }
+    if($script:clearFail -and $Label -match '片付け$'){ throw 'busy' }
+    if($script:slow -gt 0){ Start-Sleep -Milliseconds $script:slow }
+    if($script:fail -and $Label -match '値取得$'){ throw 'dead' }
+    if($Label -match '値取得$'){
+        $n=[Math]::Max(2,$script:themeOut.Codes.Count); $d=[Array]::CreateInstance([object],[int[]]@($n,6),[int[]]@(1,1))
+        for($i=0;$i -lt $script:themeOut.Codes.Count;$i++){ $d.SetValue($script:themeOut.Codes[$i]+'.T',$i+1,1); foreach($c in 2,4,5,6){$d.SetValue([double]100,$i+1,$c)}; $d.SetValue($(if($script:quoteTime){$script:quoteTime}else{$script:T.ToString('HH:mm:ss')}),$i+1,3) }
+        return [pscustomobject]@{Data=$d}
+    }
+}
+function Write-AtomicUtf8([string]$p,[string]$t){ [IO.File]::WriteAllText($p,$t) }
+function Ensure-Csv([string]$p,[string]$h){ if(-not (Test-Path -LiteralPath $p)){ [IO.File]::WriteAllText($p,$h+"`n") } }
+function Add-RecordLines([string]$p,$l){ foreach($x in $l){ [IO.File]::AppendAllText($p,$x+"`n") } }
+$dir='@DIR@'
+function Step([double]$Busy,[int]$Times=1){ for($i=0;$i -lt $Times;$i++){ Invoke-ThemeOutsideStep $dir $dir $Busy; $script:T=$script:T.AddSeconds(6) } }
+function ToReady([double]$Busy){ $script:T=[datetime]'2026-12-16T09:10:00'; for($i=0;$i -lt 60 -and $themeOut.State -ne 'READY';$i++){ Step $Busy } }
+$out=[ordered]@{}
+"""
+
+    def run_ps(self, body, codes=("222A", "3333")):
+        with tempfile.TemporaryDirectory() as d:
+            feed = {"schema_version": "100b-v10-theme-heatmap-v1", "real_submit_allowed": False, "trade_instruction": False, "day": "2026-12-16",
+                    "stocks": {c: {"in100": False} for c in codes}}
+            Path(d, "theme_heatmap_v1.json").write_text(json.dumps(feed), encoding="utf-8")
+            Path(d, "theme_outside_config.json").write_text('{"schema":"100b-theme-outside-config-v1","enabled":true}', encoding="utf-8")
+            script = Path(d, "t.ps1")
+            head = self.HEAD.replace("@COL@", str(ROOT / "ms2_live" / "MS2_RSS_100_Collector.ps1")).replace("@DIR@", d)
+            script.write_text(head + body + "\n$out|ConvertTo-Json -Depth 4 -Compress\n", encoding="utf-8-sig")
+            exe = shutil.which("powershell") or shutil.which("pwsh")
+            r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script)], capture_output=True, timeout=180)
+            self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace")[:600])
+            out = json.loads(r.stdout.decode("utf-8", "replace").strip().splitlines()[-1])
+            g = Path(d, "theme_outside_guard.csv")
+            out["events"] = [x.split(",")[1] for x in g.read_text(encoding="utf-8").splitlines()[1:]] if g.is_file() else []
+            f = Path(d, "theme_outside_v1.json")
+            out["file"] = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
+            return out
+
+    def test_the_baseline_is_taken_before_any_formula_and_only_in_the_session(self):
+        out = self.run_ps("""Step 2000 30; $out.early=$themeOut.State
+$script:T=[datetime]'2026-12-16T09:10:00'; Step 2000 1; $out.base=$themeOut.State; Step 3000 10; Step 5000 9; $out.formulas=@($calls|Where-Object{$_ -match '式設定'}).Count; $out.still=$themeOut.State
+Step 5000 1; $out.after=$themeOut.State; $out.baseline=$themeOut.Baseline; Step 3000 2; $out.ready=$themeOut.State""")
+        self.assertEqual((out["early"], out["base"], out["still"], out["after"], out["ready"]), ("WAIT", "BASELINE", "BASELINE", "SETUP", "READY"))
+        self.assertEqual((out["formulas"], out["baseline"]), (0, 4000))
+        self.assertEqual(out["events"], ["BASELINE", "READY"])
+
+    def test_stops_at_one_and_a_half_times_the_baseline(self):
+        out = self.run_ps("""ToReady 4000; Step 5999 40; $out.below=$themeOut.State; Step 6000 40; $out.at=$themeOut.State; $out.reason=$themeOut.Reason
+$out.cleared=@($calls|Where-Object{$_ -match '片付け'}).Count""")
+        self.assertEqual((out["below"], out["at"], out["cleared"]), ("READY", "OFF", 1))
+        self.assertTrue(out["reason"].startswith("COLLECTOR_SLOW 6000ms baseline 4000ms"))
+        self.assertEqual((out["events"][-1], out["file"]["state"], out["file"]["quotes"]), ("STOPPED", "STOPPED", {}))
+
+    def test_one_slow_loop_does_not_stop_it(self):
+        out = self.run_ps("ToReady 4000; Step 4000 20; Step 60000 1; Step 4000 5; $out.state=$themeOut.State")
+        self.assertEqual(out["state"], "READY")
+
+    def test_two_slow_steps_in_a_row_stop_it(self):
+        # the passes between two reads touch nothing and do not break the row; a quick read does
+        out = self.run_ps("""$a=@{StepMs=$null;SlowSteps=0;Baseline=0;Busy=@()}
+Add-ThemeOutStepTime $a 1500; $out.s1500=$a.SlowSteps; Add-ThemeOutStepTime $a 1501; $out.one=(Get-ThemeOutSlowReason $a); Add-ThemeOutStepTime $a 100; Add-ThemeOutStepTime $a 1600; $out.broken=(Get-ThemeOutSlowReason $a)
+Add-ThemeOutStepTime $a 1600; $out.two=(Get-ThemeOutSlowReason $a)
+ToReady 4000; $script:T=$script:T.AddSeconds(20); $script:slow=1600; Step 4000 1; $out.first=$themeOut.State; $out.ms=$themeOut.StepMs
+Step 4000 1; $out.idle=($null -eq $themeOut.StepMs); $out.mid=$themeOut.State; $script:T=$script:T.AddSeconds(20); Step 4000 1; $out.state=$themeOut.State; $out.reason=$themeOut.Reason""")
+        self.assertEqual((out["s1500"], out["one"], out["broken"]), (0, "", ""))
+        self.assertTrue(out["two"].startswith("STEP_SLOW_TWICE"))
+        self.assertEqual((out["first"], out["idle"], out["mid"], out["state"]), ("READY", True, "READY", "OFF"))
+        self.assertGreater(out["ms"], 1500)
+        self.assertTrue(out["reason"].startswith("STEP_SLOW_TWICE"))
+
+    def test_one_step_over_three_seconds_stops_it(self):
+        out = self.run_ps("ToReady 4000; $script:T=$script:T.AddSeconds(20); $script:slow=3100; Step 4000 1; $out.state=$themeOut.State; $out.reason=$themeOut.Reason")
+        self.assertEqual(out["state"], "OFF")
+        self.assertTrue(out["reason"].startswith("STEP_SLOW "))
+
+    def test_five_failures_stop_it(self):
+        out = self.run_ps("ToReady 4000; $script:fail=$true; for($i=0;$i -lt 5;$i++){$script:T=$script:T.AddSeconds(40);Step 4000 1}; $out.state=$themeOut.State; $out.reason=$themeOut.Reason")
+        self.assertEqual(out["state"], "OFF")
+        self.assertTrue(out["reason"].startswith("FAILED_READY"))
+
+    def test_one_stock(self):
+        out = self.run_ps("""ToReady 4000; $script:T=$script:T.AddSeconds(20); Step 4000 5; $out.state=$themeOut.State; $out.fails=$themeOut.Fails
+$flat=@('222A.T',[double]5,'09:10:00',[double]4,[double]3,[double]2); $out.flat=(ConvertTo-ThemeOutQuotes $flat @('222A') $script:T); $out.none=@((ConvertTo-ThemeOutQuotes 'x' @('222A') $script:T).Keys).Count""", codes=("222A",))
+        self.assertEqual((out["state"], out["fails"], list(out["file"]["quotes"])), ("READY", 0, ["222A"]))
+        self.assertEqual((out["flat"]["222A"]["price"], out["none"]), (5, 0))
+
+    def test_old_formulas_go_out_before_the_baseline(self):
+        out = self.run_ps("""$script:old=$true; $script:T=[datetime]'2026-12-16T10:00:00'; Step 4000 1; $out.calls=@(@($calls).Count,@($calls|Where-Object{$_ -match '空に$'}).Count); $out.state=$themeOut.State""")
+        self.assertEqual(out["state"], "BASELINE")
+        self.assertEqual(out["calls"], [2, 1])
+
+    def test_yesterdays_quote_is_not_taken_as_todays(self):
+        out = self.run_ps("""ToReady 4000; $script:quoteTime='15:30:00'; $script:T=$script:T.AddSeconds(20); Step 4000 1; $f=Get-Content -Raw (Join-Path $dir 'theme_outside_v1.json')|ConvertFrom-Json; $out.before=@($f.quotes.PSObject.Properties).Count
+$script:T=[datetime]'2026-12-16T15:31:00'; Step 4000 1; $f=Get-Content -Raw (Join-Path $dir 'theme_outside_v1.json')|ConvertFrom-Json; $out.same=@($f.quotes.PSObject.Properties).Count
+$script:quoteTime='15:30:01'; $script:T=[datetime]'2026-12-16T15:32:00'; Step 4000 1; $f=Get-Content -Raw (Join-Path $dir 'theme_outside_v1.json')|ConvertFrom-Json; $out.new=@($f.quotes.PSObject.Properties).Count""")
+        self.assertEqual((out["before"], out["same"], out["new"]), (0, 0, 2))
+
+    def test_a_refused_clean_up_is_tried_again(self):
+        out = self.run_ps("""ToReady 4000; $script:clearFail=$true; Step 9000 25; $out.state=$themeOut.State; $out.dirty=$themeOut.Dirty
+$script:clearFail=$false; $script:T=$script:T.AddSeconds(90); Step 4000 1; $out.later=$themeOut.Dirty""")
+        self.assertEqual((out["state"], out["dirty"], out["later"]), ("OFF", True, False))
+
+    def test_a_refused_name_does_not_add_a_second_sheet(self):
+        out = self.run_ps("""$script:nameFail=$true; $script:T=[datetime]'2026-12-16T10:00:00'; Step 4000 24; $script:nameFail=$false; $script:T=$script:T.AddSeconds(40); Step 4000 3; $out.adds=$script:adds; $out.state=$themeOut.State""")
+        self.assertEqual((out["adds"], out["state"]), (1, "READY"))
+
+    def test_a_busy_excel_is_not_a_missing_sheet(self):
+        out = self.run_ps("""$script:old=$true; $script:findBusy=$true; $script:T=[datetime]'2026-12-16T10:00:00'; Step 4000 2; $out.busy=$themeOut.State
+$script:findBusy=$false; $script:T=$script:T.AddSeconds(40); Step 4000 26; $out.state=$themeOut.State; $out.adds=$script:adds""")
+        self.assertEqual((out["busy"], out["state"], out["adds"]), ("WAIT", "READY", 0))
+
+    def test_a_new_day_takes_the_new_list(self):
+        out = self.run_ps("ToReady 4000; $script:T=[datetime]'2026-12-17T08:55:00'; Step 4000 2; $out.state=$themeOut.State")
+        self.assertEqual(out["state"], "WAIT")
+
+
+if __name__ == "__main__":
+    unittest.main()

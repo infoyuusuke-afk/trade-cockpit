@@ -50,6 +50,13 @@ class Parse(unittest.TestCase):
                          (2000000, -500000, 30000000, -10000000))
         self.assertEqual(got["issues"]["9990"]["purchases_change"], -5000000)
 
+    def test_day_without_leading_zero(self):
+        # 2026-12-09: JPX writes "2026/12/1 申込み現在" for the 1st-9th; the cache stopped at the 30th
+        lines = ["2026/10/7 申込み現在"] + LINES[1:]
+        got = jpx_all.parse_lines(lines, observed_at=datetime(2026, 10, 8, tzinfo=timezone.utc))
+        self.assertEqual(got["as_of_date"], "2026-10-07")
+        self.assertEqual(sorted(got["issues"]), ["123A", "9990", "9995"])
+
     def test_stale_or_future_file_is_refused(self):
         for when in (datetime(2026, 11, 5, tzinfo=timezone.utc), datetime(2026, 10, 19, tzinfo=timezone.utc)):
             with self.assertRaises(jpx_all.MarginBlocked):
