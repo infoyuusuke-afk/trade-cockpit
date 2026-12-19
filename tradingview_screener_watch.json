@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-18 22:17:12 JST",
+  "updated_at": "2026-12-19 12:30:54 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -131,7 +131,7 @@
           "vwap": 2245.6666666666665,
           "high": 2375,
           "low": 2037,
-          "market_cap": 34449117119,
+          "market_cap": 34483586655,
           "sector": "Technology Services",
           "already_watched": false
         },
@@ -1218,7 +1218,7 @@
           "vwap": 2245.6666666666665,
           "high": 2375,
           "low": 2037,
-          "market_cap": 34449117119,
+          "market_cap": 34483586655,
           "sector": "Technology Services",
           "already_watched": false
         },
@@ -1319,7 +1319,7 @@
           "vwap": 9577,
           "high": 9798,
           "low": 9310,
-          "market_cap": 15955333751221,
+          "market_cap": 15961091920166,
           "sector": "Electronic Technology",
           "already_watched": true
         },
@@ -1675,7 +1675,7 @@
       "vwap": 9577,
       "high": 9798,
       "low": 9310,
-      "market_cap": 15955333751221,
+      "market_cap": 15961091920166,
       "sector": "Electronic Technology",
       "already_watched": true
     },
@@ -2459,7 +2459,7 @@
       "vwap": 1938.3333333333333,
       "high": 1947,
       "low": 1921,
-      "market_cap": 4559543441772,
+      "market_cap": 4083023925781,
       "sector": "Producer Manufacturing",
       "already_watched": true
     },
@@ -4235,7 +4235,7 @@
       "vwap": 2245.6666666666665,
       "high": 2375,
       "low": 2037,
-      "market_cap": 34449117119,
+      "market_cap": 34483586655,
       "sector": "Technology Services",
       "already_watched": false
     },
@@ -5563,7 +5563,7 @@
       "vwap": 1418.3333333333333,
       "high": 1461,
       "low": 1394,
-      "market_cap": 313747959717,
+      "market_cap": 313784219604,
       "sector": "Health Technology",
       "already_watched": false
     },
