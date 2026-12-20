@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-19T12:30:45.067611+09:00",
+  "updated_at": "2026-12-21T07:51:07.182809+09:00",
   "source": "世界の株価リアルタイムチャート",
   "source_url": "https://nikkei225jp.com/",
   "usage": "市場環境専用。個別株価・個別チャートには使用禁止。",
-  "verified_count": 10,
+  "verified_count": 11,
   "expected_count": 13,
   "feed_verified": true,
   "rows": {
@@ -47,11 +47,11 @@
       "code": "751",
       "name": "DEX日経225",
       "source_name": "DEX日本225 フルタイム",
-      "value": 61289.0,
+      "value": 61133.0,
       "change": null,
       "change_pct": null,
-      "source_stamp": "12:30",
-      "observed_at": "2026-12-19T12:30:00+09:00",
+      "source_stamp": "07:51",
+      "observed_at": "2026-12-21T07:51:00+09:00",
       "verified": true,
       "status": "表示可"
     },
@@ -59,13 +59,13 @@
       "code": "511",
       "name": "ドル円",
       "source_name": "ドル円",
-      "value": 161.796,
-      "change": 0.286,
-      "change_pct": 0.18,
-      "source_stamp": "06:59",
-      "observed_at": "2026-12-19T06:59:00+09:00",
-      "verified": false,
-      "status": "未取得または時刻不整合・売買利用禁止"
+      "value": 161.733,
+      "change": -0.063,
+      "change_pct": -0.04,
+      "source_stamp": "07:51",
+      "observed_at": "2026-12-21T07:51:00+09:00",
+      "verified": true,
+      "status": "表示可"
     },
     "151": {
       "code": "151",
@@ -75,7 +75,7 @@
       "change": -0.009,
       "change_pct": -0.33,
       "source_stamp": "03:25",
-      "observed_at": "2026-12-19T03:25:00+09:00",
+      "observed_at": "2026-12-21T03:25:00+09:00",
       "verified": false,
       "status": "未取得または時刻不整合・売買利用禁止"
     },
@@ -155,11 +155,11 @@
       "code": "811",
       "name": "米国10年金利",
       "source_name": "米国債10年利回り",
-      "value": 4.976,
-      "change": 0.003,
-      "change_pct": 0.06,
-      "source_stamp": "06:59",
-      "observed_at": "2026-12-19T06:59:00+09:00",
+      "value": 4.979,
+      "change": 0.008,
+      "change_pct": 0.16,
+      "source_stamp": "12/19",
+      "observed_at": "2026-12-19",
       "verified": false,
       "status": "未取得または時刻不整合・売買利用禁止"
     }
