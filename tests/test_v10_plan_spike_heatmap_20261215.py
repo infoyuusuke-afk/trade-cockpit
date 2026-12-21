@@ -80,10 +80,28 @@ class HeatmapTab(unittest.TestCase):
         from scripts import v10_board_live as bl
         self.assertEqual(re.findall(r'"(\d\d:\d\d)"', self.W[self.W.index("BIG_AT=["):self.W.index(',BIG="')]), list(bl.LOT_SLOTS))
         self.assertIn("l.sort((a,b)=>b.x-a.x).slice(0,5)", self.W)
+        self.assertIn("big=stored(BIG,now.day);if(big&&active())draw();", self.W)   # the card is there right after a reload
         self.assertNotIn('<table class="hm-t">', self.W)                          # every table keeps its shape (data-keep-table)
         self.assertEqual(self.W.count("marks=stored(MARKS,now.day)||{day:now.day,at:{}};"), 2)   # also right after a reload
         self.assertIn("買い・売りは推定", self.W)
         self.assertIn("売買の合図ではありません。</small></section>", self.W)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_bought_less_sold_of_the_100_is_an_estimate(self):
+        """OWNER 2026-12-21 「監視100の銘柄は買い・売りの推定の差も表に出す（推定と書く）」"""
+        self.assertIn("<th>買い−売り（推定）</th>", self.W)
+        cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
+        js = cut("  function flowStep(", "  function follow(") + cut("  const netOf=", "  function five(") + """
+let o=flowStep(null,1000,10000,999,1001);const s=[o.slice(4)],go=(p,v,b,a)=>{o=flowStep(o,p,v,b,a);s.push(o.slice(4).map(x=>Math.round(x*1e4)/1e4));};
+go(1001,20000,1000,1002);go(1000,30000,999,1001);go(1000,40000,999,1001);go(1000,40000,999,1001);go(1000.5,50000,999,1001);
+const m=(t,b,q,id,from)=>[t,1,b,q,id,from];
+console.log(JSON.stringify({s,net:[netOf(true,m(555,5,3,"a",540),m(560,9,4,"a",540)),netOf(true,m(555,5,3,"a",540),m(560,1,4,"b",558)),netOf(false,m(555,5,3,"a",540),m(560,9,4,"a",540)),
+netOf(true,[540,0],m(545,6,8,"a",540.5)),netOf(true,[540,0],m(545,6,8,"a",543)),netOf(true,null,m(545,6,8,"a",540))]}));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
+        o = json.loads(r.stdout.decode("utf-8"))
+        # first reading: nothing; at the ask: bought; at the bid: sold; between the quotes and unchanged: neither; no volume: neither; up: bought
+        self.assertEqual(o["s"], [[0, 0], [0.1001, 0], [0.1001, 0.1], [0.1001, 0.1], [0.1001, 0.1], [0.2002, 0.1]])
+        self.assertEqual(o["net"], [3, None, None, -2, None, None])             # not across a reload, not outside the 100
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
     def test_five_minutes_against_the_usual(self):
