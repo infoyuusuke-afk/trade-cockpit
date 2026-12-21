@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21 07:51:02 JST",
+  "updated_at": "2026-12-21 10:52:36 JST",
   "relationships": [
     {
       "anchor": "キオクシアHD（285A）",
@@ -9,8 +9,8 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "DRAM/NANDを含む米国メモリ地合い",
-      "corr20": 0.64,
-      "corr60": 0.67,
+      "corr20": 0.62,
+      "corr60": 0.65,
       "sample20": 20,
       "sample60": 60,
       "intraday_corr": null,
@@ -19,22 +19,22 @@
       "gap_test": {
         "days": 483,
         "corr_all": 0.56,
-        "corr_first_half": 0.62,
+        "corr_first_half": 0.6,
         "corr_second_half": 0.53,
-        "corr_after_open": -0.06,
+        "corr_after_open": -0.05,
         "big_days": 303,
-        "big_same_dir_pct": 77.6,
-        "corr20": 0.64,
-        "corr60": 0.67,
-        "since": "2024-12-23"
+        "big_same_dir_pct": 77.2,
+        "corr20": 0.62,
+        "corr60": 0.65,
+        "since": "2024-12-24"
       },
       "state": "確認",
-      "confidence": 78,
+      "confidence": 77,
       "anchor_today": {
-        "ret": 0.95,
-        "or15": "レンジ内",
-        "vwap": "上",
-        "ema": "上向き"
+        "ret": -3.86,
+        "or15": "下抜け",
+        "vwap": "下",
+        "ema": "下向き"
       },
       "peer_today": {
         "ret": null,
@@ -53,31 +53,31 @@
       "expected": "正相関",
       "reason": "NAND・SSD価格と米国メモリ株",
       "corr20": 0.72,
-      "corr60": 0.73,
+      "corr60": 0.72,
       "sample20": 20,
       "sample60": 60,
       "intraday_corr": null,
       "lead_bars": null,
       "bars": 0,
       "gap_test": {
-        "days": 449,
+        "days": 450,
         "corr_all": 0.62,
         "corr_first_half": 0.63,
         "corr_second_half": 0.61,
         "corr_after_open": -0.03,
-        "big_days": 310,
-        "big_same_dir_pct": 74.5,
+        "big_days": 311,
+        "big_same_dir_pct": 74.3,
         "corr20": 0.72,
-        "corr60": 0.73,
+        "corr60": 0.72,
         "since": "2025-02-17"
       },
       "state": "確認",
       "confidence": 74,
       "anchor_today": {
-        "ret": 0.95,
-        "or15": "レンジ内",
-        "vwap": "上",
-        "ema": "上向き"
+        "ret": -3.86,
+        "or15": "下抜け",
+        "vwap": "下",
+        "ema": "下向き"
       },
       "peer_today": {
         "ret": null,
@@ -95,7 +95,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.79,
+      "corr20": 0.78,
       "corr60": 0.75,
       "sample20": 20,
       "sample60": 60,
@@ -110,14 +110,14 @@
         "corr_after_open": -0.1,
         "big_days": 197,
         "big_same_dir_pct": 88.8,
-        "corr20": 0.79,
+        "corr20": 0.78,
         "corr60": 0.75,
-        "since": "2024-12-23"
+        "since": "2024-12-24"
       },
       "state": "確認",
       "confidence": 89,
       "anchor_today": {
-        "ret": -1.74,
+        "ret": -5.72,
         "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
@@ -138,7 +138,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.78,
+      "corr20": 0.79,
       "corr60": 0.75,
       "sample20": 20,
       "sample60": 60,
@@ -147,21 +147,21 @@
       "bars": 0,
       "gap_test": {
         "days": 483,
-        "corr_all": 0.65,
+        "corr_all": 0.64,
         "corr_first_half": 0.7,
-        "corr_second_half": 0.62,
+        "corr_second_half": 0.61,
         "corr_after_open": -0.07,
         "big_days": 197,
         "big_same_dir_pct": 86.8,
-        "corr20": 0.78,
+        "corr20": 0.79,
         "corr60": 0.75,
-        "since": "2024-12-23"
+        "since": "2024-12-24"
       },
       "state": "確認",
       "confidence": 87,
       "anchor_today": {
-        "ret": 1.64,
-        "or15": "レンジ内",
+        "ret": -2.96,
+        "or15": "下抜け",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -182,7 +182,7 @@
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
       "corr20": 0.8,
-      "corr60": 0.76,
+      "corr60": 0.75,
       "sample20": 20,
       "sample60": 60,
       "intraday_corr": null,
@@ -197,14 +197,14 @@
         "big_days": 197,
         "big_same_dir_pct": 87.3,
         "corr20": 0.8,
-        "corr60": 0.76,
-        "since": "2024-12-23"
+        "corr60": 0.75,
+        "since": "2024-12-24"
       },
       "state": "確認",
       "confidence": 87,
       "anchor_today": {
-        "ret": -0.66,
-        "or15": "下抜け",
+        "ret": -1.31,
+        "or15": "レンジ内",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -224,7 +224,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.73,
+      "corr20": 0.72,
       "corr60": 0.7,
       "sample20": 20,
       "sample60": 60,
@@ -239,15 +239,15 @@
         "corr_after_open": -0.12,
         "big_days": 197,
         "big_same_dir_pct": 85.8,
-        "corr20": 0.73,
+        "corr20": 0.72,
         "corr60": 0.7,
-        "since": "2024-12-23"
+        "since": "2024-12-24"
       },
       "state": "確認",
       "confidence": 86,
       "anchor_today": {
-        "ret": -0.2,
-        "or15": "下抜け",
+        "ret": -1.74,
+        "or15": "レンジ内",
         "vwap": "下",
         "ema": "下向き"
       },
@@ -267,7 +267,7 @@
       "relation": "米国前日→日本の寄り（窓）",
       "expected": "正相関",
       "reason": "米国半導体株の地合い（SOX連動ETF）",
-      "corr20": 0.73,
+      "corr20": 0.72,
       "corr60": 0.73,
       "sample20": 20,
       "sample60": 60,
@@ -282,17 +282,17 @@
         "corr_after_open": -0.05,
         "big_days": 197,
         "big_same_dir_pct": 84.8,
-        "corr20": 0.73,
+        "corr20": 0.72,
         "corr60": 0.73,
-        "since": "2024-12-23"
+        "since": "2024-12-24"
       },
       "state": "確認",
       "confidence": 85,
       "anchor_today": {
-        "ret": -0.71,
+        "ret": 2.26,
         "or15": "レンジ内",
-        "vwap": "下",
-        "ema": "下向き"
+        "vwap": "上",
+        "ema": "上向き"
       },
       "peer_today": {
         "ret": null,
