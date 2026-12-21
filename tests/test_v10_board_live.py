@@ -101,6 +101,22 @@ class BoardLive(unittest.TestCase):
         nxt = bl.build(d, now=datetime(2026, 11, 3, 9, 0, tzinfo=JST), state=st)
         self.assertEqual(nxt["stocks"], [])
 
+    def test_big_prints_by_the_times_of_the_check(self):
+        """OWNER 2026-12-21 「大口の確認」: 10 million yen or more, by side, without the opening auction"""
+        st = {"stocks": {}}
+        row = lambda t, p, v, side, batch="new": {"captured_at": "%s %s.000" % (DAY, t), "ticker": "1111", "exchange_time": t, "price": str(p), "volume": str(v), "side_estimate": side, "batch": batch}
+        bl._feed_ticks(st, [row("09:00:00", 1000, 90000, "BUY"),                      # the auction
+                            row("09:01:00", 1000, 10000, "BUY"), row("09:02:00", 1000, 9999, "BUY"),   # exactly 10 million, and just under it
+                            row("09:04:59", 1000, 20000, "SELL"), row("09:05:00", 1000, 30000, "SELL"),
+                            row("09:06:00", 1000, 40000, "MID"), row("11:10:00", 1000, 11000, "BUY"),
+                            row("12:30:00", 1000, 90000, "BUY"), row("12:31:00", 1000, 12000, "BUY"),
+                            row("15:19:59", 1000, 13000, "SELL"), row("15:20:00", 1000, 99000, "SELL")])
+        self.assertEqual(st["stocks"]["1111"]["lots"], {
+            "09:05": [1, 10000000, 1, 20000000, 0, 0], "09:15": [0, 0, 1, 30000000, 1, 40000000],
+            "13:00": [2, 23000000, 0, 0, 0, 0], "15:20": [0, 0, 1, 13000000, 0, 0]})
+        self.assertEqual(st["lots_to"], "15:20:00")
+        self.assertNotIn("11:30", bl.LOT_SLOTS)
+
     def test_board_waits_while_prints_catch_up(self):
         d = tempfile.mkdtemp()
         write_day(d)

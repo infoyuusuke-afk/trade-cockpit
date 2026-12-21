@@ -71,7 +71,7 @@ TRIAL_INTERVAL = timedelta(seconds=60)
 # once a minute (pinned module, display only).
 REALIZED_CSV_MODULE = ("v10_realized_csv", "0ffa3b40225764483bb3e89e88283b0cd168a62a")
 REALIZED_CSV_INTERVAL = timedelta(seconds=60)
-BOARD_MODULE = ("v10_board_live", "dcdcc5c9c31790ba1dbce6415ccaa6605953d4c8")
+BOARD_MODULE = ("v10_board_live", "9bebcb11940672909db19142dcc485c70fc3aaec")
 # OWNER 2026-10-23 「キオクシアの予測チャートが直ってない」: every 10 minutes, fresh copies of
 # the public analysis files from main into RuntimeDir/public_feed (pinned module), in a
 # background thread so a slow download never delays the Brain core. Display data only.

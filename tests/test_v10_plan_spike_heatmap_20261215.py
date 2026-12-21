@@ -70,10 +70,33 @@ class HeatmapTab(unittest.TestCase):
     def test_tab(self):
         self.assertIn('b.dataset.tab="theme-heatmap"', self.W)
         self.assertIn('pane.dataset.pane="theme-heatmap"', self.W)
-        self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z_]+\.json)"\)', self.W))), ["/theme_heatmap.json", "/theme_outside.json"])
-        self.assertEqual(sorted(re.findall(r"localStorage\.setItem\(([^()]*)", self.W)), ['"cockpitTabV5","theme-heatmap"', "KEEP,JSON.stringify", "SMP,JSON.stringify"])
+        self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z0-9_]+\.json)"\)', self.W))), ["/scalp8_board.json", "/theme_heatmap.json", "/theme_outside.json"])
+        self.assertEqual(sorted(re.findall(r"localStorage\.setItem\(([^()]*)", self.W)), ['"cockpitTabV5","theme-heatmap"', "BIG,JSON.stringify", "KEEP,JSON.stringify", "MARKS,JSON.stringify", "SMP,JSON.stringify"])
         for bad in NO_ACTION:
             self.assertNotIn(bad, self.W)
+
+    def test_big_money_card(self):
+        self.assertIn('BIG_AT=["09:05","09:15","09:30","10:00","10:30","11:00","13:00","13:30","14:00","14:30","15:00","15:20"]', self.W)
+        from scripts import v10_board_live as bl
+        self.assertEqual(re.findall(r'"(\d\d:\d\d)"', self.W[self.W.index("BIG_AT=["):self.W.index(',BIG="')]), list(bl.LOT_SLOTS))
+        self.assertIn("l.sort((a,b)=>b.x-a.x).slice(0,5)", self.W)
+        self.assertNotIn('<table class="hm-t">', self.W)                          # every table keeps its shape (data-keep-table)
+        self.assertEqual(self.W.count("marks=stored(MARKS,now.day)||{day:now.day,at:{}};"), 2)   # also right after a reload
+        self.assertIn("買い・売りは推定", self.W)
+        self.assertIn("売買の合図ではありません。</small></section>", self.W)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_five_minutes_against_the_usual(self):
+        cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
+        js = cut("  const num=", "  const pc=") + cut("  function usual(", "  function value(") + cut("  function fiveRatio(", "  function five(") + """
+const base=[10,12,15,16],f=(...a)=>{const r=fiveRatio(...a);return r&&r.map(v=>Math.round(v*100)/100);};
+console.log(JSON.stringify({open:f(base,null,0,[540,0],[545,30]),usual:f(base,null,2,[550,20],[555,29]),wide:f(base,null,2,[550,20],[556,29]),exact:f(base,[10,2,4,1],2,[550,20],[555,28]),
+none:f(base,null,2,null,[555,28]),flat:f(base,null,2,[550,20],[555,20]),nobase:f(null,null,2,[550,20],[555,28])}));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
+        o = json.loads(r.stdout.decode("utf-8"))
+        self.assertEqual((o["open"], o["usual"], o["exact"]), ([30, 3], [9, 3], [8, 2]))
+        self.assertEqual(o["wide"], [9, 2.81])                                   # the usual of the same minutes, not of 5
+        self.assertEqual((o["none"], o["flat"], o["nobase"]), (None, None, None))
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
     def test_times_the_usual_of_now_outside_the_100(self):
@@ -117,7 +140,7 @@ end:f(liveRatio(base,name,late(905),926,"A",931,live(930)+500,s)),endTruth:ex(92
         self.assertIn("k.day!==now.day", self.W)
         self.assertIn("v*w/1e8", self.W)
         self.assertIn('+"分前"', self.W)
-        self.assertEqual(self.W.count("real_submit_allowed===false&&v.trade_instruction===false"), 2)
+        self.assertEqual(self.W.count("real_submit_allowed===false&&v.trade_instruction===false"), 3)
         self.assertIn('out.state==="READY"&&Date.now()-Date.parse(out.read_at)<90000', self.W)
         self.assertIn("if(now.min>=930)o.x=num(s.x_close)", self.W)
         self.assertIn("銘柄（合計に入っていません）", self.W)               # a missing quote is said, not hidden in the total
@@ -130,7 +153,7 @@ class ThemeVoice(unittest.TestCase):
     """OWNER 2026-12-21: (a) the first theme every 30 minutes, (b) a stock at 3 times the usual until the next one, (c) another first theme, (d) three at the ends"""
     W = part(HTML, "the 声の案内 of the themes.", "</script>")
     JS = ("global.window={};global.document={addEventListener(){}};global.localStorage={getItem(){return null},setItem(){}};" + W[W.index("(()=>{"):] +
-          "\nconst {decide,hot,button}=window.cockpitThemeVoice,o={};\n")
+          "\nconst {decide,hot,button,decideBig,bigLines}=window.cockpitThemeVoice,o={};\n")
 
     def run_js(self, js):
         r = subprocess.run(["node", "-e", self.JS + js + "\nconsole.log(JSON.stringify(o));"], capture_output=True, timeout=60)
@@ -147,10 +170,13 @@ class ThemeVoice(unittest.TestCase):
         for bad in ("speechSynthesis", "/order", "submit(", '"POST"', "sendBeacon", "XMLHttpRequest", "new Audio", ".play(", "renderCockpitCard", "orderCard", "fetch("):
             self.assertNotIn(bad, self.W)
         code = self.W[self.W.index("(()=>{"):]
+        big = code[code.index("  function bigLines(r){"):code.index("  // stop = the stop-loss voice is on")]
+        self.assertIn("売買は、推定で、", big)                                     # OWNER 2026-12-21: buys and sells, said to be an estimate
+        code = code.replace(big, "").replace("買い・売りは推定です", "")
         for word in ("買い", "売り", "ロング", "ショート"):
             self.assertNotIn(word, code)
-        self.assertEqual(self.W.count("window.cockpitSpeak(t"), 1)              # the page's own line, with the 音声 OFF switch
-        self.assertIn("hot(f,h,guide.length>0||stopOn())", self.W)               # skipped with a 案内 or the stop-loss voice
+        self.assertEqual(self.W.count("window.cockpitSpeak(t"), 2)              # the page's own line, with the 音声 OFF switch
+        self.assertIn("hot(f,h,guide.length>0||stopOn()||Date.now()-bigAt<45000)", self.W)               # skipped with a 案内 or the stop-loss voice
         self.assertIn("window.realGuardFresh():null;return !!(g&&Array.isArray(g.stop)&&g.stop.length)", self.W)
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
@@ -176,6 +202,27 @@ o.d2=decide(f(933,[T("宇宙",2,true)],{fresh:false}),M());o.dold=decide(f(933,[
         self.assertNotIn("4位", d)
         self.assertTrue("".join(o["d2"]).startswith("大引けです。強いテーマは、1位、宇宙"))
         self.assertIn("約20分おくれの値です。", "".join(o["late"]))
+        self.short(o)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_big_money_check(self):
+        """OWNER 2026-12-21 「大口の確認」: once at each time, skipped with the stop-loss voice, the sides are an estimate"""
+        o = self.run_js("""
+const L=(name,d)=>({name,d}),F=(name,x)=>({name,x}),r=(slot,z)=>({day:"d",slot,lots:[L("架空の重工",25.6),L("架空の電機",-0.42),L("架空の銀行",0)],five:{top:[F("架空の機械（1）",4.25),F("架空の化学",3.1),F("架空の三",3)]},...z}),m={};
+o.early=decideBig(r("09:15"),554,m,false);o.a=decideBig(r("09:15"),556,m,false);o.once=decideBig(r("09:15"),557,m,false);
+o.stop=decideBig(r("09:30"),571,m,true);o.skipped=decideBig(r("09:30"),572,m,false);o.late=decideBig(r("10:00"),605,m,false);
+o.none=decideBig(r("10:30",{lots:[L("架空の銀行",0)],five:{top:[]}}),631,m,false);o.lots=bigLines(r("13:00",{five:null}));o.five=bigLines(r("15:20",{lots:null}));
+o.long=bigLines(r("10:00",{lots:[L("架空のとても長い長い長い名前の会社",123),L("架空のとても長い長い長い名前の銀行",-456)]}));o.over=bigLines(r("10:00",{lots:null,five:{top:[F("架空の小型",2062)]}}));o.b=button();
+""")
+        self.assertEqual("".join(o["over"]), "10時、大口の確認です。5分の売買代金は、架空の小型がふだんの100倍以上。")
+        for k in ("early", "once", "stop", "skipped", "late", "none"):
+            self.assertEqual(o[k], [], k)
+        self.assertEqual("".join(o["a"]), "9時15分、大口の確認です。1000万円以上の売買は、推定で、買いが多いのは架空の重工、差は26億円。売りが多いのは架空の電機、差は4000万円。"
+                                         "5分の売買代金は、架空の機械がふだんの4.3倍、架空の化学がふだんの3.1倍。")
+        self.assertTrue("".join(o["lots"]).startswith("13時、大口の確認です。1000万円以上"))
+        self.assertNotIn("5分の", "".join(o["lots"]))
+        self.assertEqual("".join(o["five"]), "15時20分、大口の確認です。5分の売買代金は、架空の機械がふだんの4.3倍、架空の化学がふだんの3.1倍。")
+        self.assertIn('data-hm-voice="big"', o["b"])
         self.short(o)
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")

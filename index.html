@@ -6800,8 +6800,69 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(smp.day!==now.day){smp={day:now.day,first:{},at:{}};try{const k=JSON.parse(localStorage.getItem(SMP)||"null");if(k&&k.day===now.day&&k.first&&k.at)smp=k;}catch(_){}}
     const t=outMin(),slot=Math.floor(t/5)*5,put=t-slot<=1.5&&!smp.at[slot]?{}:null;let fresh=false;
     Object.entries(out.quotes).forEach(([c,q])=>{const y=outYen(q);if(y===null)return;if(!smp.first[c]){smp.first[c]=[t,y];fresh=true;}if(put)put[c]=Math.round(y*1000)/1000;});
-    if(put&&Object.keys(put).length){smp.at[slot]=put;fresh=true;}
+    if(put&&Object.keys(put).length){smp.at[slot]=put;(smp.t=smp.t||{})[slot]=t;fresh=true;}
     if(fresh)try{localStorage.setItem(SMP,JSON.stringify(smp));}catch(_){}
+  }
+  // OWNER 2026-12-21 「大口の確認」: at fixed times, (1) SCALP8: the prints of 10 million yen or more since the time before, by side (an estimate),
+  // (2) the stocks of this tab with 3 times or more of the usual turnover of the same 5 minutes, the first five. The usual is of past days only.
+  const BIG_AT=["09:05","09:15","09:30","10:00","10:30","11:00","13:00","13:30","14:00","14:30","15:00","15:20"],BIG="cockpitBigCheckV1",MARKS="cockpitHeatMarksV1";
+  let marks={day:"",at:{}},big=null,bigBusy=false;
+  const stored=(k,day)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&v.day===day?v:null;}catch(_){return null;}};
+  // the turnover of the 100 at every 5 minutes (the last three are kept)
+  function mark(){
+    const now=jst(),t=toMin(rowsTime)+Number(rowsTime.slice(6,8))/60,slot=Math.floor(t/5)*5;
+    if(marks.day!==now.day)marks=stored(MARKS,now.day)||{day:now.day,at:{}};
+    if(!(t-slot<=1.5)||now.min-t>1.5||marks.at[slot])return;
+    const o={};rows.forEach((r,c)=>{const v=num(r.volume),w=num(r.vwap);if(v>0&&w>0&&String(r.source_timestamp_at||"").slice(0,10)===now.day)o[c]=[t,v*w/1e8];});
+    if(!Object.keys(o).length)return;
+    marks.at[slot]=o;Object.keys(marks.at).map(Number).sort((a,b)=>b-a).slice(3).forEach(k=>delete marks.at[k]);
+    try{localStorage.setItem(MARKS,JSON.stringify(marks));}catch(_){}
+  }
+  // [turnover, times the usual] between two readings about 5 minutes apart; null = cannot be said
+  function fiveRatio(base,base5,i,a,b){
+    if(!a||!b||!(b[0]>a[0])||!(b[1]>a[1]))return null;
+    const w=Array.isArray(base5)?num(base5[i]):null,u2=usual(base,b[0]),u1=a[0]<=540?0:usual(base,a[0]),u=w>0?w*(b[0]-a[0])/5:u2!==null&&u1!==null?u2-u1:null;
+    return u>0?[b[1]-a[1],(b[1]-a[1])/u]:null;
+  }
+  function five(slot,now){
+    const i=(feed.slots||[]).indexOf(String(Math.floor(slot/60)).padStart(2,"0")+":"+String(slot%60).padStart(2,"0")),l=[];let seen=0,n=0;
+    const at=(s,c,m)=>s.in100===true?m===540?[540,0]:marks.day===now.day&&marks.at[m]&&marks.at[m][c]:smp.day===now.day&&smp.at[m]&&num(smp.at[m][c])!==null&&smp.t&&smp.t[m]?[smp.t[m],smp.at[m][c]]:null;
+    Object.keys(feed.stocks).forEach(c=>{const s=feed.stocks[c];n++;
+      const r=fiveRatio(s.base,s.base5,i,at(s,c,slot-5),at(s,c,slot));if(!r)return;seen++;
+      if(r[1]>=HOT){const v=value(c,now);l.push({code:c,name:s.name||c,yen:r[0],x:r[1],chg:v?v.chg:null});}});
+    return seen?{seen,of:n,top:l.sort((a,b)=>b.x-a.x).slice(0,5)}:null;
+  }
+  const lotsOf=(v,slot)=>v.stocks.map(s=>{const z=Array.isArray((s.lots||{})[slot])?s.lots[slot]:[0,0,0,0,0,0];return {code:String(s.code||""),name:(s.code==="1570"&&String(s.name||"1570")==="1570"?"日経レバレッジ":String(s.name||s.code||"")).replace(/（[^）]*）\s*$/,""),bn:z[0],by:z[1]/1e8,sn:z[2],sy:z[3]/1e8,un:z[4],d:(z[1]-z[3])/1e8};}).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  async function bigTick(){
+    const now=jst(),wd=new Date(Date.now()+9*3600e3).getUTCDay(),slot=BIG_AT.filter(t=>toMin(t)<=now.min).pop();
+    if(bigBusy||wd<1||wd>5)return;
+    if(!big||big.day!==now.day)big=stored(BIG,now.day);
+    if(marks.day!==now.day)marks=stored(MARKS,now.day)||{day:now.day,at:{}};
+    if(!slot||(big&&big.slot===slot&&big.done))return;
+    bigBusy=true;
+    try{
+      if(!feed||feed.day!==now.day)await loadFeed();
+      const v=await get("/scalp8_board.json"),ok=v&&v.schema_version==="100b-v10-scalp8-board-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.day===now.day&&Array.isArray(v.stocks)&&typeof v.lots_to==="string";
+      const m=toMin(slot),late=now.min>=m+3,lots=ok&&v.lots_to>=slot+":00"?lotsOf(v,slot):null,has=!!feed&&feed.day===now.day;
+      const inOk=marks.day===now.day&&!!marks.at[m],outOk=!outLive(now.day)||(smp.day===now.day&&!!smp.at[m]);
+      if(!late&&!(lots&&inOk&&outOk))return;                                  // wait for every reading of that time, at most 3 minutes
+      const f=has?five(m,now):null;if(!lots&&!f)return;
+      const same=big&&big.slot===slot;
+      big={day:now.day,slot,from:BIG_AT[BIG_AT.indexOf(slot)-1]||"09:00",lots,five:same&&big.five?big.five:f,done:!!lots||now.min>=m+10};
+      try{localStorage.setItem(BIG,JSON.stringify(big));}catch(_){}
+      if(active())draw();
+    }catch(_){}finally{bigBusy=false;}
+  }
+  const hmj=t=>Number(t.slice(0,2))+":"+t.slice(3,5);
+  function bigCard(day){
+    const r=big&&big.day===day?big:null,h='<section class="hm-k hm-big"><b class="hm-kn">大口の確認'+(r?"　"+hmj(r.slot)+"の回":"")+'</b>';
+    if(!r)return h+'<div class="hm-none">9:05から決まった時刻に出ます（15:20まで）</div></section>';
+    const m=toMin(r.slot),oku1=v=>v>=10?Math.round(v)+"億":v>=1?v.toFixed(1)+"億":v>=0.01?Math.round(v*100)*100+"万":v>0?"100万未満":"0",c=v=>v>0?"hm-up":v<0?"hm-dn":"",unk=r.lots?r.lots.reduce((a,s)=>a+s.un,0):0;
+    return h+'<div class="hm-b2"><div><small>'+hmj(r.from)+"〜"+hmj(r.slot)+'　1件1,000万円以上の売買（買い・売りは推定）</small>'+(r.lots?'<table class="hm-t" data-keep-table><thead><tr><th>銘柄</th><th>買い</th><th>売り</th><th>差</th></tr></thead><tbody>'+
+      r.lots.map(s=>'<tr><td>'+esc(s.name)+(s.name===s.code?"":"（"+esc(s.code)+"）")+'</td><td>'+esc(s.bn)+"件 "+esc(oku1(s.by))+'</td><td>'+esc(s.sn)+"件 "+esc(oku1(s.sy))+'</td><td class="'+c(s.d)+'">'+(s.d>0?"+":s.d<0?"−":"")+esc(oku1(Math.abs(s.d)))+'</td></tr>').join("")+'</tbody></table><small class="hm-none">寄り付きの約定は入っていません。買いか売りか分からない約定 '+esc(unk)+'件</small>':'<div class="hm-none">歩み値の記録を読めません</div>')+
+      '</div><div><small>'+hmj(String(Math.floor((m-5)/60)).padStart(2,"0")+":"+String((m-5)%60).padStart(2,"0"))+"〜"+hmj(r.slot)+'　売買代金がふだんの同じ5分の3倍以上</small>'+(!r.five?'<div class="hm-none">この5分の値が取れていません</div>':(r.five.top.length?'<table class="hm-t" data-keep-table><thead><tr><th>銘柄</th><th>倍率</th><th>5分の売買代金</th><th>前日比</th></tr></thead><tbody>'+
+      r.five.top.map(s=>'<tr><td>'+esc(s.name)+"（"+esc(s.code)+'）</td><td>'+esc(s.x>=100?"100倍以上":s.x.toFixed(1)+"倍")+'</td><td>'+esc(oku1(s.yen))+'</td><td class="'+c(s.chg)+'">'+(s.chg===null?"—":esc(pc(s.chg)))+'</td></tr>').join("")+'</tbody></table>':'<div class="hm-none">3倍以上の銘柄はありません</div>')+'<small class="hm-none">比べられた銘柄 '+esc(r.five.seen)+"/"+esc(r.five.of)+'</small>')+
+      '</div></div><small class="hm-none">だれが売買したかは分かりません。売買の合図ではありません。</small></section>';
   }
   const trade=m=>m<=690?m:m<750?690:Math.min(m,930)-60;
   // [times the usual, true when it is only a guide]; null = cannot be said. t = the minute of the Excel reading, made = the minute the delayed quotes were read
@@ -6897,7 +6958,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       recall(now);
       const old=((now.min>=541&&now.min<690)||(now.min>=751&&now.min<930))&&Date.now()-readyAt>60000;
       const list=feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>stat(t,now)).sort((p,q)=>q.yen-p.yen),bx=list.map(s=>box(s,now));
-      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍率も今の値から（「約」は朝9:40ごろまでの目安）':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
+      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍率も今の値から（「約」は朝9:40ごろまでの目安）':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+bigCard(now.day)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
     }catch(_){b.innerHTML='<p class="hm-g">ヒートマップを表示できません（材料の形が違います）。</p>';}
   }
   function mount(){
@@ -6913,15 +6974,16 @@ document.addEventListener("DOMContentLoaded",()=>{
     try{if(localStorage.getItem("cockpitTabV5")==="theme-heatmap")b.click();}catch(_){}
     setInterval(()=>{if(active())loadFeed();},60000);
     setInterval(()=>{const n=jst().min;if(active()||(n>=550&&n<=935))loadOut();},15000);
+    setInterval(bigTick,15000);setTimeout(bigTick,4000);
   }
   document.addEventListener("ms2RssUpdate",e=>{
     const d=e.detail||{},a=Array.isArray(d.all_targets)?d.all_targets:[];if(!a.length)return;
     rows=new Map(a.filter(Boolean).map(r=>[String(r.ticker||"").replace(/\.T$/,""),r]));if(window.cockpitMs2ScreenReady?.(d)===true)readyAt=Date.now();rowsTime=String(d.updated_at||"").slice(11,19);
-    keep(jst().day);
+    keep(jst().day);if(readyAt&&Date.now()-readyAt<60000)mark();
     if(active()&&Date.now()-drawnAt>=10000)draw();
   });
   // the same figures for the 声の案内 below (it reads them, this tab says nothing itself)
-  window.cockpitThemeFigures={load:()=>loadOut().then(loadFeed),read(){
+  window.cockpitThemeFigures={big:()=>big,load:()=>loadOut().then(loadFeed),read(){
     const now=jst();recall(now);
     if(!feed||feed.day!==now.day)return null;
     const made=Date.parse(String(feed.made_at||"").replace(" ","T")+"+09:00");
@@ -6930,7 +6992,8 @@ document.addEventListener("DOMContentLoaded",()=>{
       // the stocks of the tab with a known "times the usual" (a figure from the delayed quotes is not given to the voice)
       stocks:Object.keys(feed.stocks).map(c=>value(c,now)).filter(o=>o&&o.x>0&&o.chg!==null&&!o.late&&!o.xLate).map(o=>({code:o.code,name:o.name,x:o.x,chg:o.chg,guide:o.guide}))};}};
   const css=document.createElement("style");
-  css.textContent='.hm-vb{display:flex;justify-content:flex-end;gap:6px;margin:8px 0 0}.hm-vb button{padding:5px 14px;border-radius:999px;border:1px solid #33373D;background:#141518;color:#C4C9D1;font-size:13px;font-weight:700;cursor:pointer}.hm-vb button.on{background:#E6E8EB;color:#111;border-color:#E6E8EB}'+
+  css.textContent='.hm-big{margin:0 0 14px}.hm-big small{color:#9aa0a6;font-size:12px}.hm-b2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin:4px 0}@media(max-width:760px){.hm-b2{grid-template-columns:1fr}}'+
+    '.hm-vb{display:flex;justify-content:flex-end;gap:6px;margin:8px 0 0}.hm-vb button{padding:5px 14px;border-radius:999px;border:1px solid #33373D;background:#141518;color:#C4C9D1;font-size:13px;font-weight:700;cursor:pointer}.hm-vb button.on{background:#E6E8EB;color:#111;border-color:#E6E8EB}'+
     '.hm-kh{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:8px 0;font-size:16px}.hm-kh small{font-size:12px;font-weight:400;color:#9aa0a6}.hm-ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}@media(max-width:760px){.hm-ks{grid-template-columns:1fr}}.hm-k{border:1px solid #5a4a2f;border-radius:12px;background:#16140f;padding:10px 14px;min-width:0}.hm-kn{display:block;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
     '.hm-kf{display:flex;flex-wrap:wrap;gap:2px 14px;margin:4px 0 6px;font-size:13px;color:#c8ccd2}.hm-kf b{font-size:15px;color:#fff}.hm-kr{display:flex;gap:8px;padding:3px 0;border-top:1px solid #2a261c;font-size:13px}.hm-kr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-kr b{white-space:nowrap}.hm-none{color:#80868b!important;font-size:11px;font-weight:400}'+
     '.hm-t{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:12px}.hm-t th{text-align:left;font-size:11px;font-weight:400;color:#9aa0a6;padding:2px 6px;border-bottom:1px solid #303033}.hm-t td{text-align:left;padding:3px 6px;border-bottom:1px solid #222225}'+
@@ -6952,11 +7015,11 @@ document.addEventListener("DOMContentLoaded",()=>{
 // voice comes in between two sentences and the Collector never waits for it). It never says buy or sell: no signal, no order card, no order.
 // Every sentence stays under 75 characters (the voice engine refuses 100). Two buttons in the tab turn (a)(c)(d) and (b) off.
 (()=>{
-  const ON="cockpitThemeVoiceV1",SAID="cockpitThemeVoiceSaidV1",LATE=3,AGAIN=30;
+  const BON="cockpitBigVoiceV1",ON="cockpitThemeVoiceV1",SAID="cockpitThemeVoiceSaidV1",LATE=3,AGAIN=30;
   const TIMES=["09:15","09:45","10:15","10:45","11:15","12:45","13:15","13:45","14:15","14:45","15:15"],ENDS=[["11:31","前引けです。"],["15:33","大引けです。"]];
   const HON="cockpitHotVoiceV1",HSAID="cockpitHotVoiceSaidV1",HOT=3,EVERY=3,MAX_NEW=3,WINDOW=5;
-  let on=true,hotOn=true,lead="",looks=0,said=null,hotSaid=null;
-  try{on=localStorage.getItem(ON)!=="off";hotOn=localStorage.getItem(HON)!=="off";}catch(_){}
+  let bigOn=true,saidAt=0,bigAt=0,on=true,hotOn=true,lead="",looks=0,said=null,hotSaid=null;
+  try{bigOn=localStorage.getItem(BON)!=="off";on=localStorage.getItem(ON)!=="off";hotOn=localStorage.getItem(HON)!=="off";}catch(_){}
   const toMin=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
   const p1=v=>(v>=0?"プラス":"マイナス")+Math.abs(v).toFixed(1).replace(/\.0$/,"")+"%";
   const times=x=>"ふだんの"+(x>=10?Math.floor(x):x.toFixed(1))+"倍";
@@ -7006,24 +7069,47 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!cur||!m.now||now-m.at<EVERY-0.2)return [];
     m.at=now;return [hotLine(cur,"")];
   }
+  // 大口の確認 (OWNER 2026-12-21): what the card of the ヒートマップ tab shows, once at each of its times. The sides are an estimate and it says so
+  const BIG_LATE=5,yenJ=v=>v>=10?Math.round(v)+"億円":v>=1?v.toFixed(1).replace(/\.0$/,"")+"億円":Math.round(v*10)*1000+"万円";
+  function bigLines(r){
+    const o=[],l=r.lots||[],b=l.filter(s=>s.d>=0.05).sort((x,y)=>y.d-x.d)[0],s=l.filter(z=>z.d<=-0.05).sort((x,y)=>x.d-y.d)[0],t=r.five?r.five.top.slice(0,2):[];
+    if(b||s)o.push("1000万円以上の売買は、推定で、"+[b&&"買いが多いのは"+plain(b.name,16)+"、差は"+yenJ(b.d),s&&"売りが多いのは"+plain(s.name,16)+"、差は"+yenJ(-s.d)].filter(Boolean).join("。")+"。");
+    if(t.length)o.push("5分の売買代金は、"+t.map(z=>plain(z.name,16)+"が"+(z.x>=100?"ふだんの100倍以上":times(z.x))).join("、")+"。");
+    return o.length?pack([Number(r.slot.slice(0,2))+"時"+(r.slot.slice(3)==="00"?"":Number(r.slot.slice(3))+"分")+"、大口の確認です。"].concat(o.flatMap(x=>x.length>75?x.split(/(?<=。)/):[x]))):[];
+  }
+  // stop = the stop-loss voice is on: this time is skipped
+  function decideBig(r,min,m,stop){
+    m.big=Array.isArray(m.big)?m.big:[];
+    if(!r||m.big.includes(r.slot)||min<toMin(r.slot)||min>=toMin(r.slot)+BIG_LATE)return [];
+    m.big.push(r.slot);return stop?[]:bigLines(r);
+  }
+  function lookBig(){
+    const d=new Date(Date.now()+9*3600e3),w=d.getUTCDay(),n=d.getUTCHours()*60+d.getUTCMinutes(),F=window.cockpitThemeFigures,r=F&&F.big?F.big():null,day=d.toISOString().slice(0,10);
+    if(!bigOn||w<1||w>5||!r||r.day!==day||typeof window.cockpitSpeak!=="function"||Date.now()-saidAt<25000)return;   // after the other 案内, not on top of it
+    const m=memory(day),say=decideBig(r,n,m,stopOn());
+    try{localStorage.setItem(SAID,JSON.stringify(m));}catch(_){}
+    if(say.length){bigAt=Date.now();say.forEach(t=>window.cockpitSpeak(t,"CALM"));}
+  }
   const stopOn=()=>{const g=typeof window.realGuardFresh==="function"?window.realGuardFresh():null;return !!(g&&Array.isArray(g.stop)&&g.stop.length);};
   async function look(){
     const d=new Date(Date.now()+9*3600e3),w=d.getUTCDay(),n=d.getUTCHours()*60+d.getUTCMinutes(),F=window.cockpitThemeFigures;
     if((!on&&!hotOn)||!F||w<1||w>5||n<550||n>940||typeof window.cockpitSpeak!=="function")return;
     try{await F.load();const f=F.read();if(!f)return;
-      const m=memory(f.now.day),h=hotMemory(f.now.day),guide=on?decide(f,m):[],say=guide.concat(hotOn?hot(f,h,guide.length>0||stopOn()):[]);
+      const m=memory(f.now.day),h=hotMemory(f.now.day),guide=on?decide(f,m):[],say=guide.concat(hotOn?hot(f,h,guide.length>0||stopOn()||Date.now()-bigAt<45000):[]);
       try{localStorage.setItem(SAID,JSON.stringify(m));localStorage.setItem(HSAID,JSON.stringify(h));}catch(_){}
+      if(say.length)saidAt=Date.now();
       say.forEach(t=>window.cockpitSpeak(t,"CALM"));}catch(_){}
   }
   const one=(k,v,t,tip)=>'<button type="button" data-hm-voice="'+k+'" class="'+(v?"on":"")+'" title="'+tip+'">'+t+(v?" ON":" OFF")+'</button>';
   const button=()=>'<div class="hm-vb">'+one("guide",on,"テーマの声","9:15から30分ごと、1位が替わった時、前引けと大引けに読みます（売買の合図ではありません）")+
-    one("hot",hotOn,"3倍の銘柄の声","売買代金がふだんの3倍以上になった銘柄を、次の銘柄が出るまで3分ごとに読みます。損切りの声が鳴っている間は休みます（売買の合図ではありません）")+'</div>';
-  window.cockpitThemeVoice={decide,hot,button};
+    one("hot",hotOn,"3倍の銘柄の声","売買代金がふだんの3倍以上になった銘柄を、次の銘柄が出るまで3分ごとに読みます。損切りの声が鳴っている間は休みます（売買の合図ではありません）")+
+    one("big",bigOn,"大口の声","9:05・9:15・9:30と、そのあと30分ごと（11:30〜12:30は除く）、最後は15:20に読みます。買い・売りは推定です（売買の合図ではありません）")+'</div>';
+  window.cockpitThemeVoice={decide,hot,button,decideBig,bigLines};
   document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-hm-voice]");if(!b)return;
-    const k=b.dataset.hmVoice;if(k==="hot")hotOn=!hotOn;else on=!on;
-    try{localStorage.setItem(k==="hot"?HON:ON,(k==="hot"?hotOn:on)?"on":"off");}catch(_){}
+    const k=b.dataset.hmVoice;if(k==="hot")hotOn=!hotOn;else if(k==="big")bigOn=!bigOn;else on=!on;
+    try{localStorage.setItem(k==="hot"?HON:k==="big"?BON:ON,(k==="hot"?hotOn:k==="big"?bigOn:on)?"on":"off");}catch(_){}
     const box=b.closest(".hm-vb");if(box)box.outerHTML=button();});
-  document.addEventListener("DOMContentLoaded",()=>{setInterval(look,60000);});
+  document.addEventListener("DOMContentLoaded",()=>{setInterval(look,60000);setInterval(lookBig,15000);});
 })();
 </script>
 <script>

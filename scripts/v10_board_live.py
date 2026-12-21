@@ -14,6 +14,8 @@ Rules (the same as the research script board_analyst.py):
   - 壁 (wall): a top-5 level of 5x the stock's usual level size or more; 消えた壁: a wall that loses 80 % within 60 s
     while the prints at that price stay under 20 % of what went (a suspicion only, orders can be cancelled)
   - 大きな約定: a print of 10x the median print size and at least the 99th percentile of the day so far
+  - 大口の確認 (OWNER 2026-12-21): prints of 10 million yen or more, count and yen, by the times of the check; the opening
+    auctions are not in it (no side), the side is an estimate
 Everything is unverified (on 10/26-11/2 none of these shapes passed the research pass line). real_submit_allowed is false.
 """
 import bisect
@@ -30,6 +32,9 @@ OUT_FILE = "scalp8_board_live_v1.json"
 MAX_READ_BYTES = 4 * 1024 * 1024
 WALL_X = 5.0
 BIG_X = 10.0
+LOT_YEN = 1e7
+LOT_SLOTS = ("09:05", "09:15", "09:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30", "15:00", "15:20")
+_LOT_ENDS = [int(x[:2]) * 3600 + int(x[3:]) * 60 for x in LOT_SLOTS]
 
 
 def _sec(t):
@@ -80,7 +85,7 @@ def _stock(st, code):
         "name": code, "levels": None, "board_at": None, "sizes": [], "prev": {}, "walls": {}, "vanished": [],
         "ratio_hist": {}, "price_hist": {}, "prints": [], "recent": [], "vols": [], "big": [], "big_th": None, "big_th_at": -1,
         "keys": set(), "key_order": [], "last_price": 0.0, "am_open": None, "pm_open": None,
-        "over": None, "under": None, "uo_at": None})
+        "over": None, "under": None, "uo_at": None, "lots": {}})
 
 
 def _continuous(sk, s):
@@ -92,6 +97,7 @@ def _feed_ticks(st, rows):
         if r.get("batch") == "initial":
             continue
         cap, t = _sec(r.get("captured_at", "")[11:19]), _sec(r.get("exchange_time", ""))
+        st["lots_to"] = r.get("captured_at", "")[11:19] or st.get("lots_to")
         p, v = _num(r.get("price")), _num(r.get("volume"))
         if cap is None or t is None or not p or not v or t > cap + 4 or not (32400 <= t <= 55800):
             continue
@@ -117,6 +123,12 @@ def _feed_ticks(st, rows):
         sk["price_hist"]["%02d:%02d" % (t // 3600, t % 3600 // 60)] = p   # the last continuous print of each minute
         while sk["recent"] and sk["recent"][0][0] < t - 120:
             sk["recent"].pop(0)
+        i = bisect.bisect_right(_LOT_ENDS, t)
+        if p * v >= LOT_YEN and i < len(LOT_SLOTS):                       # [buys, yen, sells, yen, side unknown, yen]
+            lot = sk["lots"].setdefault(LOT_SLOTS[i], [0, 0, 0, 0, 0, 0])
+            k = {"BUY": 0, "SELL": 2}.get(side, 4)
+            lot[k] += 1
+            lot[k + 1] += int(p * v)
         bisect.insort(sk["vols"], v)
         th = sk["big_th"]
         if th and v >= th:
@@ -242,8 +254,9 @@ def build(runtime, *, now=None, state=None):
             "usual_level_qty": int(usual) if usual else None, "walls": walls, "vanished": sk["vanished"],
             "big": sk["big"], "big_threshold": int(sk["big_th"]) if sk["big_th"] else None,
             "absorb": absorb.get(code, [])[-10:], "ratio_hist": sorted(sk["ratio_hist"].items()),
-            "price_hist": sorted(sk["price_hist"].items())})
+            "price_hist": sorted(sk["price_hist"].items()), "lots": sk["lots"]})
     view = {"schema_version": SCHEMA, "generated_at": now.isoformat(timespec="seconds"), "day": day, "stocks": stocks,
+            "lots_to": state.get("lots_to"), "lot_yen": int(LOT_YEN),
             "unverified": True, "note": "表示だけ・未検証。壁・消えた壁・大口吸収は売買の合図ではない",
             "real_submit_allowed": False, "trade_instruction": False}
     out = os.path.join(str(runtime), OUT_FILE)
