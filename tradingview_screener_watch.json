@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-21 18:42:59 JST",
+  "updated_at": "2026-12-21 22:35:33 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -1240,7 +1240,7 @@
         },
         {
           "code": "4576",
-          "name": "D.WESTERN THERAPEUTICS INST INC",
+          "name": "D.Western Therapeutics Institute, Inc.",
           "exchange": "TSE",
           "price": 51,
           "change_pct": 0,
@@ -3521,7 +3521,7 @@
     },
     {
       "code": "4576",
-      "name": "D.WESTERN THERAPEUTICS INST INC",
+      "name": "D.Western Therapeutics Institute, Inc.",
       "exchange": "TSE",
       "price": 51,
       "change_pct": 0,
@@ -6081,7 +6081,7 @@
     },
     {
       "code": "6619",
-      "name": "W-SCOPE CORPORATION",
+      "name": "W-SCOPE Corporation.",
       "exchange": "TSE",
       "price": 73,
       "change_pct": 2.8169014084507045,
