@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18 22:16:44 JST",
+  "updated_at": "2026-12-22 01:04:55 JST",
   "source": "固定監視リスト（JPX取得失敗）",
   "universe_count": 100,
   "scanned_count": 100,
@@ -5989,8 +5989,8 @@
   ],
   "investor_regime": {
     "model_version": "investor-regime-1.2.0",
-    "generated_at": "2026-12-18T22:16:38+09:00",
-    "decision_at": "2026-12-18T22:16:38+09:00",
+    "generated_at": "2026-12-22T01:04:49+09:00",
+    "decision_at": "2026-12-22T01:04:49+09:00",
     "source": {
       "equity_page": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/index.html",
       "derivative_page": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/index.html",
@@ -16153,10 +16153,10 @@
       "phase": "底打ち準備",
       "score": 92,
       "close": 7093.0,
-      "trigger": 7120,
+      "trigger": 7125,
       "stop": 6815,
-      "target1": 7580,
-      "target2": 7880,
+      "target1": 7590,
+      "target2": 7900,
       "volume_ratio": 1.59,
       "fall_from_10d": 9.25,
       "ma5": 7106.0,
@@ -16521,7 +16521,7 @@
         },
         {
           "o": 7050.0,
-          "h": 7115.0,
+          "h": 7116.0,
           "l": 6996.0,
           "c": 7093.0
         }
@@ -16912,5 +16912,5 @@
   ],
   "note": "日足終値ベース。準備足高値を翌日以降に上抜いた場合のみIN。最終判断は板・出来高・会社IRで確認。",
   "horizon": "day",
-  "tagged_at": "2026-12-18 22:22:48 JST"
+  "tagged_at": "2026-12-22 01:13:59 JST"
 }
