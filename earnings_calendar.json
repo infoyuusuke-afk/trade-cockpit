@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19T00:20:33.030814+09:00",
+  "updated_at": "2026-12-21T10:33:20.459236+09:00",
   "calendar": [
     {
       "code": "1840",
@@ -11,13 +11,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "警戒材料あり",
-        "recent_tags": [
-          "訂正・取消確認"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261216597933.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -1951,13 +1947,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261216597661.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -1978,13 +1970,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261215597338.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -2005,13 +1993,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261217598492.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -2032,13 +2016,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261217598271.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -2059,13 +2039,9 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "関連開示を確認",
-        "recent_tags": [
-          "決算発表"
-        ],
-        "evidence_urls": [
-          "https://www.release.tdnet.info/inbs/140120261214596079.pdf"
-        ],
+        "label": "未発表・期待判断の根拠不足",
+        "recent_tags": [],
+        "evidence_urls": [],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -2189,13 +2165,6 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
-      },
-      "momentum": {
-        "available": true,
-        "last_close": 550.0,
-        "return_5d_pct": -1.08,
-        "return_20d_pct": -4.35,
-        "momentum_direction": "中立"
       }
     },
     {
@@ -2219,6 +2188,13 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
+      },
+      "momentum": {
+        "available": true,
+        "last_close": 11120.0,
+        "return_5d_pct": 9.39,
+        "return_20d_pct": 13.15,
+        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -2242,6 +2218,13 @@
           "決算前の株価上昇・織り込み"
         ],
         "note": "直近開示の整理。次回上方修正や株価上昇の予測ではありません。"
+      },
+      "momentum": {
+        "available": true,
+        "last_close": 770.0,
+        "return_5d_pct": 2.53,
+        "return_20d_pct": 11.43,
+        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
     {
@@ -12195,6 +12178,20 @@
   ],
   "catalysts": [
     {
+      "code": "8411",
+      "name": "みずほ",
+      "title": "2027年3月期中間決算短信〔米国会計基準〕(連結）",
+      "published_at": "2026-12-21T08:45:00+09:00",
+      "date": "2026-12-21",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261217598861.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "2612",
       "name": "かどや製油",
       "title": "（株）ITG-Gホールディングスによる公開買付届出書の訂正に伴う「かどや製油（株）の普通株式に対する公開買付けの開始に関するお知らせ」の変更について",
@@ -12830,959 +12827,6 @@
       "basis": "TDnet表題。数値・本文はリンク先で確認",
       "forecast_probability": null,
       "watched": false
-    },
-    {
-      "code": "4933",
-      "name": "Ｉｎｅ",
-      "title": "（訂正）ジャンボ株式会社による公開買付届出書の訂正届出書の提出に伴う公開買付開始公告の訂正に関するお知らせ",
-      "published_at": "2026-12-17T17:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598676.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7363",
-      "name": "Ｇ－ベビーカレンダー",
-      "title": "連結決算への移行に伴う連結業績予想の公表、個別業績予想の取下げ及び特別利益の計上（見込み）に関するお知らせ",
-      "published_at": "2026-12-17T17:15:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598652.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "406A",
-      "name": "Ｐ－環境のミカタＨＤ",
-      "title": "補助金収入による特別利益の計上に関するお知らせ",
-      "published_at": "2026-12-17T17:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598651.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8111",
-      "name": "ゴルドウイン",
-      "title": "通期業績予想の修正及び中期経営計画（数値目標）の取り下げに関するお知らせ",
-      "published_at": "2026-12-17T17:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598685.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4582",
-      "name": "Ｇ－シンバイオ製薬",
-      "title": "通期連結業績予想の修正に関するお知らせ",
-      "published_at": "2026-12-17T16:40:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261209593542.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "2122",
-      "name": "Ｉスペース",
-      "title": "（訂正）「2025年９月期  決算短信〔日本基準〕（連結）」の一部訂正に関するお知らせ",
-      "published_at": "2026-12-17T16:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598527.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "2122",
-      "name": "Ｉスペース",
-      "title": "（訂正・数値データ訂正）「2026年９月期  決算短信〔日本基準〕（連結）」の一部訂正に関するお知らせ",
-      "published_at": "2026-12-17T16:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598534.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "504A",
-      "name": "Ｇ－イノバセル",
-      "title": "ICEF15の国内市場展開に向けたパートナー選定進捗状況及び通期連結業績予想の修正に関するお知らせ",
-      "published_at": "2026-12-17T16:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215596948.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "5257",
-      "name": "ノバシステム",
-      "title": "通期業績予想の修正及び配当予想の修正（増配及び特別配当）に関するお知らせ",
-      "published_at": "2026-12-17T16:15:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598634.pdf",
-      "tags": [
-        "増配",
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "5257",
-      "name": "ノバシステム",
-      "title": "（開示事項の経過）投資有価証券売却益（特別利益）の計上に関するお知らせ",
-      "published_at": "2026-12-17T16:15:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598577.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3189",
-      "name": "ＡＮＡＰ",
-      "title": "2027年８月期第1四半期決算短信の開示が四半期末後45日を超えることに関するお知らせ",
-      "published_at": "2026-12-17T16:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598442.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3358",
-      "name": "Ｔｒａｉｌｈｅａｄ",
-      "title": "（訂正）「第三者割当による新株式及び第6回新株予約権の発行並びに主要株主の異動に関するお知らせ」の一部訂正について",
-      "published_at": "2026-12-17T16:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598554.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6063",
-      "name": "ＥＡＪ",
-      "title": "通期連結業績予想及び期末配当予想の修正に関するお知らせ",
-      "published_at": "2026-12-17T15:35:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215597371.pdf",
-      "tags": [
-        "業績修正・方向要確認",
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "1773",
-      "name": "ＹＴＬ",
-      "title": "（訂正）従業員株式オプション制度に基づくオプションの付与について",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598509.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "2678",
-      "name": "アスクル",
-      "title": "2027年5月期第2四半期（中間期）決算短信〔日本基準〕(連結)",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598492.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3451",
-      "name": "Ｒ－トーセイ・リート",
-      "title": "2026年10月期 決算短信（ＲＥＩＴ）",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598271.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3925",
-      "name": "ダブルスタンダード",
-      "title": "業績予想の修正に関するお知らせ",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261214596240.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4165",
-      "name": "Ｇ－プレイド",
-      "title": "特別損失（賃貸借契約解約損）の計上に関するお知らせ",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598361.pdf",
-      "tags": [
-        "一過性損失"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": true
-    },
-    {
-      "code": "8708",
-      "name": "アイザワ証Ｇ",
-      "title": "特別利益（投資有価証券売却益）の計上に関するお知らせ",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598355.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8972",
-      "name": "Ｒ－ＫＤＸ不動産",
-      "title": "2026年10月期　決算短信（REIT）",
-      "published_at": "2026-12-17T15:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261214596079.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "3131",
-      "name": "シンデンハイテク",
-      "title": "株式分割に係る配当予想の修正に関するお知らせ",
-      "published_at": "2026-12-17T15:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261207592358.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "1662",
-      "name": "石油資源",
-      "title": "米国における坑井権益の譲渡および特別損失の計上について",
-      "published_at": "2026-12-17T14:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598244.pdf",
-      "tags": [
-        "一過性損失"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "376A",
-      "name": "米債７－１０ヘ有７５",
-      "title": "NEXT FUNDS ブルームバーグ米国国債（7-10年）インデックス（75％為替ヘッジあり）連動型上場投信 決算短信",
-      "published_at": "2026-12-17T13:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598152.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7527",
-      "name": "システムソフト",
-      "title": "（訂正・数値データ訂正）「2026年9月期 決算短信[日本基準]（連結）」の一部訂正について",
-      "published_at": "2026-12-17T12:00:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598203.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "1897",
-      "name": "金下建設",
-      "title": "業績予想および配当予想の修正（特別配当）に関するお知らせ",
-      "published_at": "2026-12-17T11:30:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261211595560.pdf",
-      "tags": [
-        "業績修正・方向要確認",
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "153A",
-      "name": "Ｇ－カウリス",
-      "title": "2026年12月期 配当予想の修正（増配）に関するお知らせ",
-      "published_at": "2026-12-17T08:40:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217598072.pdf",
-      "tags": [
-        "増配"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "4462",
-      "name": "石原ケミカル",
-      "title": "（訂正）「自己株式立会外買付取引（ToSTNeT-3）による自己株式の買付けに関するお知らせ」の一部訂正について",
-      "published_at": "2026-12-17T07:45:00+09:00",
-      "date": "2026-12-17",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261217597868.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2023年３月期　第１四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597976.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2023年３月期　第２四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597981.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2023年３月期　第３四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597984.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2023年３月期　決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597985.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2024年３月期　第１四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597986.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2024年３月期　第２四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597989.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2024年３月期　第３四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597991.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2024年３月期　決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597993.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2025年３月期　第１四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597995.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2025年３月期　第２四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598003.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2025年３月期　第３四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598005.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2025年３月期　決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598006.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2026年３月期　第１四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598008.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2026年３月期　第２四半期（中間期）決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598009.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2026年３月期　第３四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598012.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2026年３月期　決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598013.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "（訂正・数値データ訂正）「2027年３月期　第１四半期決算短信〔日本基準〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598015.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "2027年３月期　第２四半期（中間期）決算短信〔日本基準〕（連結）",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598020.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6659",
-      "name": "メディアリンクス",
-      "title": "過年度の有価証券報告書等に係る訂正報告書の提出及び過年度の決算短信等に係る訂正に関するお知らせ",
-      "published_at": "2026-12-16T19:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216598017.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "1840",
-      "name": "土屋ＨＤ",
-      "title": "（訂正）「役員の異動に関するお知らせ」の一部訂正について",
-      "published_at": "2026-12-16T17:45:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597933.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "2695",
-      "name": "くら寿司",
-      "title": "剰余金の配当に関するお知らせ",
-      "published_at": "2026-12-16T17:00:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215597348.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7374",
-      "name": "Ｇ－コンフィデンスＩ",
-      "title": "2027年３月期通期連結業績予想の修正に関するお知らせ",
-      "published_at": "2026-12-16T17:00:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261203591084.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6176",
-      "name": "ブランジスタ",
-      "title": "(訂正・数値データ訂正) 2026年９月期 決算短信〔日本基準〕(連結) の一部訂正について",
-      "published_at": "2026-12-16T16:40:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597853.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6574",
-      "name": "Ｇ－コンヴァノ",
-      "title": "有価証券報告書の訂正報告書の提出及び決算短信の訂正に関するお知らせ",
-      "published_at": "2026-12-16T16:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261211595571.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6574",
-      "name": "Ｇ－コンヴァノ",
-      "title": "（再々訂正・数値データ訂正）「2026年３月期 決算短信〔IFRS〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T16:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261214595878.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6574",
-      "name": "Ｇ－コンヴァノ",
-      "title": "（訂正・数値データ訂正）「2027年３月期第１四半期決算短信〔IFRS〕（連結）」の一部訂正について",
-      "published_at": "2026-12-16T16:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261214595908.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "7462",
-      "name": "ＣＡＰＩＴＡ",
-      "title": "固定資産の譲渡及び特別利益の計上に関するお知らせ",
-      "published_at": "2026-12-16T16:00:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597531.pdf",
-      "tags": [
-        "一過性利益"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "6594",
-      "name": "ニデック",
-      "title": "2027年３月期第１四半期決算短信及び2027年３月期半期報告書のレビュー結論不表明に関するお知らせ",
-      "published_at": "2026-12-16T15:40:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597465.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": true
-    },
-    {
-      "code": "6594",
-      "name": "ニデック",
-      "title": "2027年３月期第２四半期連結業績予想と実績との差異及び通期連結業績予想の修正に関するお知らせ",
-      "published_at": "2026-12-16T15:40:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597499.pdf",
-      "tags": [
-        "業績修正・方向要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": true
-    },
-    {
-      "code": "6594",
-      "name": "ニデック",
-      "title": "2027年3月期 第2四半期（中間期）決算短信〔ＩＦＲＳ〕（連結）",
-      "published_at": "2026-12-16T15:40:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597748.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": true
-    },
-    {
-      "code": "6594",
-      "name": "ニデック",
-      "title": "2027年3月期 第1四半期決算短信〔ＩＦＲＳ〕（連結）",
-      "published_at": "2026-12-16T15:40:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597740.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": true
-    },
-    {
-      "code": "143A",
-      "name": "Ｇ－イシン",
-      "title": "株主還元方針（DOE）の策定、配当予想の修正（初配当・記念配当）及び株主優待制度の導入に関するお知らせ",
-      "published_at": "2026-12-16T15:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215596621.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "143A",
-      "name": "Ｇ－イシン",
-      "title": "株主還元方針（DOE）の策定、配当予想の修正（初配当・記念配当）及び株主優待制度の導入に関する補足説明資料",
-      "published_at": "2026-12-16T15:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215596635.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "593A",
-      "name": "Ｇ－ティアフォー",
-      "title": "(訂正・数値データ訂正)「2026年9月期 決算短信〔日本基準〕(連結)」の一部訂正について",
-      "published_at": "2026-12-16T15:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261214596308.pdf",
-      "tags": [
-        "訂正・取消確認",
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": true
-    },
-    {
-      "code": "6718",
-      "name": "アイホン",
-      "title": "「中期経営計画（2026～2028 年度）に関するお知らせ」の一部訂正について",
-      "published_at": "2026-12-16T15:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597615.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8956",
-      "name": "Ｒ－ＮＴＴ都市開発Ｒ",
-      "title": "2026年10月期　決算短信（ＲＥＩＴ）",
-      "published_at": "2026-12-16T15:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597661.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "8975",
-      "name": "Ｒ－いちごオフィス",
-      "title": "2026年10月期　決算短信（ＲＥＩＴ）",
-      "published_at": "2026-12-16T15:30:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215597338.pdf",
-      "tags": [
-        "決算発表"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "229A",
-      "name": "Ｐ－アスミＨＤ",
-      "title": "(訂正)TOKYO PRO Marketにおける当社株式の上場廃止申請及び定款一部変更に関するお知らせ",
-      "published_at": "2026-12-16T15:00:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261216597393.pdf",
-      "tags": [
-        "訂正・取消確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
-    },
-    {
-      "code": "624A",
-      "name": "かがやきＨＤ",
-      "title": "2027年６月期配当予想の修正に関するお知らせ",
-      "published_at": "2026-12-16T12:00:00+09:00",
-      "date": "2026-12-16",
-      "source_url": "https://www.release.tdnet.info/inbs/140120261215597298.pdf",
-      "tags": [
-        "配当変更・内容要確認"
-      ],
-      "basis": "TDnet表題。数値・本文はリンク先で確認",
-      "forecast_probability": null,
-      "watched": false
     }
   ],
   "sources": [
@@ -13797,6 +12841,16 @@
   ],
   "disclosure_coverage": [
     {
+      "date": "2026-12-21",
+      "pages": 1,
+      "truncated": false
+    },
+    {
+      "date": "2026-12-20",
+      "pages": 1,
+      "truncated": false
+    },
+    {
       "date": "2026-12-19",
       "pages": 1,
       "truncated": false
@@ -13805,16 +12859,6 @@
       "date": "2026-12-18",
       "pages": 4,
       "truncated": false
-    },
-    {
-      "date": "2026-12-17",
-      "pages": 2,
-      "truncated": false
-    },
-    {
-      "date": "2026-12-16",
-      "pages": 2,
-      "truncated": false
     }
   ],
   "errors": [],
@@ -13822,9 +12866,9 @@
   "coverage_note": "JPX掲載月次表の前7日〜先60日（掲載対象のみ、全銘柄網羅ではない）。TDnetは直近4暦日・各日最大8ページ。",
   "kabutan_calendar_url": "https://s.kabutan.jp/warnings/news_schedule/",
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
-  "momentum_target_date": "2026-12-21",
+  "momentum_target_date": "2026-12-22",
   "momentum_validation": {
-    "resolved_n": 3471,
+    "resolved_n": 3474,
     "hit_rate_pct": 35.0,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
