@@ -71,7 +71,7 @@ class HeatmapTab(unittest.TestCase):
         self.assertIn('b.dataset.tab="theme-heatmap"', self.W)
         self.assertIn('pane.dataset.pane="theme-heatmap"', self.W)
         self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z_]+\.json)"\)', self.W))), ["/theme_heatmap.json", "/theme_outside.json"])
-        self.assertEqual(re.findall(r"localStorage\.setItem\(([^)]*)\)", self.W), ['"cockpitTabV5","theme-heatmap"'])
+        self.assertEqual(sorted(re.findall(r"localStorage\.setItem\(([^()]*)", self.W)), ['"cockpitTabV5","theme-heatmap"', "KEEP,JSON.stringify"])
         for bad in NO_ACTION:
             self.assertNotIn(bad, self.W)
 
@@ -79,6 +79,16 @@ class HeatmapTab(unittest.TestCase):
         self.assertIn("const HOT=3,", self.W)
         self.assertIn("hot=s.x>=HOT", self.W)
         self.assertIn(".sort((p,q)=>q.yen-p.yen)", self.W)                 # themes by turnover
+        # OWNER 2026-12-21: 札, 8 tiles and a table, 値なし small and grey
+        self.assertIn("TILES=8,CARDS=3", self.W)
+        self.assertIn("shown=v.slice(0,TILES)", self.W)
+        self.assertIn("rest.push(...v.slice(TILES))", self.W)
+        self.assertIn("<th>名前</th><th>コード</th><th>前日比</th><th>ふだんの倍率</th>", self.W)
+        self.assertIn('<small class="hm-none">値なし ', self.W)
+        self.assertIn("!s.few&&s.nx>=3&&s.x>=1&&s.avg>0&&s.up*2>s.ch", self.W)
+        self.assertIn("s.v.filter(z=>z.x>=HOT).sort((a,b)=>b.x-a.x).slice(0,3)", self.W)
+        self.assertIn("if(rows.size||now.min<930)return;", self.W)              # the kept rows are for after the close only
+        self.assertIn("k.day!==now.day", self.W)
         self.assertIn("v*w/1e8", self.W)
         self.assertIn('+"分前"', self.W)
         self.assertEqual(self.W.count("real_submit_allowed===false&&v.trade_instruction===false"), 2)
@@ -88,6 +98,84 @@ class HeatmapTab(unittest.TestCase):
         self.assertIn("if(window.cockpitMs2ScreenReady?.(d)===true)readyAt=Date.now();", self.W)
         for field in ("s.name", "s.code", "t.theme", "feed.day", "tip"):
             self.assertIn("esc(%s" % field, self.W)
+
+
+class ThemeVoice(unittest.TestCase):
+    """OWNER 2026-12-21: (a) the first theme every 30 minutes, (b) a stock at 3 times the usual until the next one, (c) another first theme, (d) three at the ends"""
+    W = part(HTML, "the 声の案内 of the themes.", "</script>")
+    JS = ("global.window={};global.document={addEventListener(){}};global.localStorage={getItem(){return null},setItem(){}};" + W[W.index("(()=>{"):] +
+          "\nconst {decide,hot,button}=window.cockpitThemeVoice,o={};\n")
+
+    def run_js(self, js):
+        r = subprocess.run(["node", "-e", self.JS + js + "\nconsole.log(JSON.stringify(o));"], capture_output=True, timeout=60)
+        return json.loads(r.stdout.decode("utf-8"))
+
+    def short(self, o):
+        for v in o.values():
+            if isinstance(v, list):
+                self.assertLessEqual(len(v), 6)                                  # the page keeps 6 voices waiting
+                for y in v:
+                    self.assertLessEqual(len(y), 75)
+
+    def test_information_only(self):
+        for bad in ("speechSynthesis", "/order", "submit(", '"POST"', "sendBeacon", "XMLHttpRequest", "new Audio", ".play(", "renderCockpitCard", "orderCard", "fetch("):
+            self.assertNotIn(bad, self.W)
+        code = self.W[self.W.index("(()=>{"):]
+        for word in ("買い", "売り", "ロング", "ショート"):
+            self.assertNotIn(word, code)
+        self.assertEqual(self.W.count("window.cockpitSpeak(t"), 1)              # the page's own line, with the 音声 OFF switch
+        self.assertIn("hot(f,h,guide.length>0||stopOn())", self.W)               # skipped with a 案内 or the stop-loss voice
+        self.assertIn("window.realGuardFresh():null;return !!(g&&Array.isArray(g.stop)&&g.stop.length)", self.W)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_themes(self):
+        o = self.run_js("""
+const T=(n,x,late)=>({theme:n,x,avg:3.2,ch:6,up:5,v:[{late:!!late}]}),M=()=>({day:"d",times:[],lead:"",themes:{}}),m=M();
+const f=(min,themes,z)=>({now:{day:"d",min},fresh:true,rowsTime:"15:29:50",feedAge:1,themes,...z}),long="架空の法案「あ」・架空の会社「い」（27年度予算で計約1.9兆円）架空の長い長い長い名前です";
+o.before=decide(f(554,[T(long,9)]),m);o.a=decide(f(555,[T("業種の上位3：機械",5.27)]),m);o.once=decide(f(556,[T("業種の上位3：機械",5.2)]),m);
+o.look1=decide(f(570,[T("宇宙",3)]),m);o.c=decide(f(571,[T("宇宙",3)]),m);o.look3=decide(f(572,[T("宇宙",3)]),m);
+decide(f(573,[T("業種の上位3：機械",4)]),m);o.back=decide(f(574,[T("業種の上位3：機械",4)]),m);
+o.none=decide(f(585,[]),M());o.stale=decide(f(585,[T("a",3)],{fresh:false}),M());o.old=decide(f(585,[T("a",3)],{feedAge:21}),M());
+o.noon=decide(f(705,[T("a",3)]),M());o.d1=decide(f(691,[T(long,31.6),T("宇宙",2),T("ゲーム",1.5),T("ＩＰＯ",1.2)],{rowsTime:"11:30:00"}),M());
+o.d2=decide(f(933,[T("宇宙",2,true)],{fresh:false}),M());o.dold=decide(f(933,[T("宇宙",2)],{fresh:false,rowsTime:"10:00:00"}),M());o.late=decide(f(615,[T(long,1.2,true)]),M());
+""")
+        for k in ("before", "once", "look1", "look3", "back", "stale", "old", "noon", "dold"):
+            self.assertEqual(o[k], [], k)
+        self.assertEqual(o["a"], ["いま強いテーマの1位は機械。ふだんの5.3倍。6銘柄のうち5つが上げ、平均プラス3.2%。"])
+        self.assertEqual(o["c"], ["1位のテーマが替わりました。宇宙。ふだんの3.0倍。6銘柄のうち5つが上げ、平均プラス3.2%。"])
+        self.assertEqual(o["none"], ["いま、強いテーマはありません。"])
+        d = "".join(o["d1"])
+        self.assertTrue(d.startswith("前引けです。強いテーマは、1位、"))
+        self.assertIn("3位、ゲーム、ふだんの1.5倍、平均プラス3.2%。", d)
+        self.assertNotIn("4位", d)
+        self.assertTrue("".join(o["d2"]).startswith("大引けです。強いテーマは、1位、宇宙"))
+        self.assertIn("約20分おくれの値です。", "".join(o["late"]))
+        self.short(o)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_a_hot_stock_is_read_until_the_next_one(self):
+        o = self.run_js("""
+const S=(code,x,late,chg=30)=>({code,name:"架空"+code+"（"+code+"）",x,chg,late:!!late}),N=()=>({day:"d",seen:{},now:"",at:-999}),m=N(),f=(min,stocks,z)=>({now:{day:"d",min},fresh:true,feedAge:3,stocks,...z}),A=S("A",31.6);
+o.low=hot(f(600,[S("Z",2.9)]),m);o.first=hot(f(600,[A]),m);o.soon=hot(f(602,[A]),m);o.again=hot(f(603,[S("A",33,false,-4.2)]),m);
+o.busy=hot(f(606,[A]),m,true);o.skipped=hot(f(607,[A]),m);o.after=hot(f(609,[A]),m);
+o.wait=hot(f(610,[A,S("B",4.48,true)]),m,true);o.next=hot(f(611,[A,S("B",4.48,true)]),m);o.then=hot(f(614,[A,S("B",4.6,true)]),m);
+o.under=hot(f(617,[A,S("B",2.9)]),m);o.up=hot(f(620,[A,S("B",3.2)]),m);
+const many=["C","D","E","F","G"].map((c,i)=>S(c,5+i));o.many=hot(f(630,many),m);o.full=hot(f(631,many),m);o.rest=hot(f(635,many),m);
+o.stale=hot(f(640,[S("N",9)],{fresh:false}),m);o.noon=hot(f(690,[S("N",9)]),m);o.noon2=hot(f(749,[S("N",9)]),m);o.pm=hot(f(750,[S("N",9)]),m);o.last=hot(f(925,[S("N",9)]),m);o.closed=hot(f(926,[S("P",9)]),m);o.b=button();
+""")
+        for k in ("low", "soon", "busy", "skipped", "wait", "under", "up", "full", "stale", "noon", "noon2", "closed"):
+            self.assertEqual(o[k], [], k)
+        self.assertEqual(o["first"], ["新しく3倍を超えました。架空A、ふだんの31倍、プラス30%。"])
+        self.assertEqual(o["again"], ["架空A、ふだんの33倍、マイナス4.2%。"])
+        self.assertEqual(o["after"], ["架空A、ふだんの31倍、プラス30%。"])
+        self.assertEqual(o["next"], ["新しく3倍を超えました。架空B、ふだんの4.5倍、プラス30%。倍は約20分おくれです。"])
+        self.assertEqual(o["then"], ["架空B、ふだんの4.6倍、プラス30%。倍は約20分おくれです。"])
+        self.assertEqual("".join(o["many"]).count("架空"), 3)                     # at most 3 new ones in 5 minutes
+        self.assertTrue(o["many"][0].startswith("新しく3倍を超えました。架空G"))
+        self.assertEqual("".join(o["rest"]).count("架空"), 2)
+        self.assertEqual((len(o["pm"]), len(o["last"])), (1, 1))
+        self.assertIn('data-hm-voice="hot"', o["b"])
+        self.short(o)
 
 
 class DayRange(unittest.TestCase):

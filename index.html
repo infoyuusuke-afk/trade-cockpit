@@ -6758,6 +6758,9 @@ document.addEventListener("DOMContentLoaded",()=>{
 // 監視100の外の銘柄は…取れなければ遅れのある値段で「◯分前」と出す。…表示だけで注文はしない」
 // The 100 rows come with every ms2RssUpdate (volume x VWAP). The others: /theme_outside.json (the Collector's extra sheet in the same
 // workbook) when it is fresh, else the delayed price of /theme_heatmap.json with its age. Display only: no voice, no signal, no order card.
+// OWNER 2026-12-21 「上に『いま強いテーマ』札（テーマ名・上げ数・平均・3倍以上の上位3銘柄）／タイルは大きい順に8つまで、残りは下の表（名前・コード・前日比・
+// ふだんの倍率）／『値なし』は灰色の小さい字」. And after the close the 100 rows of the day are kept in this browser: the Gateway gives no rows then,
+// so they were missing after a reload (「まだ値が来ていません」).
 (()=>{
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const num=v=>{const x=Number(v);return v===null||v===undefined||v===""||!Number.isFinite(x)?null:x;};
@@ -6766,7 +6769,19 @@ document.addEventListener("DOMContentLoaded",()=>{
   const jst=()=>{const d=new Date(Date.now()+9*3600e3);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60};};
   const toMin=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
   const HOT=3,W=540,H=300;
-  let pane=null,feed=null,out=null,rows=new Map(),readyAt=0,rowsTime="",drawnAt=0;
+  const KEEP="cockpitHeatRowsV1",FEW=0.6,TILES=8,CARDS=3;
+  let pane=null,feed=null,out=null,rows=new Map(),readyAt=0,rowsTime="",drawnAt=0,keptAt=0;
+  // the day's last rows of the 100, only for after the close
+  function keep(day){
+    if(Date.now()-keptAt<60000)return;keptAt=Date.now();
+    const r={};rows.forEach((v,c)=>{if(num(v.price)>0&&String(v.source_timestamp_at||"").slice(0,10)===day)r[c]=[v.price,v.volume,v.vwap,v.change_pct,v.source_timestamp_at];});
+    if(Object.keys(r).length)try{localStorage.setItem(KEEP,JSON.stringify({day,time:rowsTime,rows:r}));}catch(_){}
+  }
+  function recall(now){
+    if(rows.size||now.min<930)return;
+    try{const k=JSON.parse(localStorage.getItem(KEEP)||"null");if(!k||k.day!==now.day||!k.rows||typeof k.rows!=="object")return;
+      rows=new Map(Object.entries(k.rows).filter(([,v])=>Array.isArray(v)).map(([c,v])=>[c,{price:v[0],volume:v[1],vwap:v[2],change_pct:v[3],source_timestamp_at:v[4]}]));rowsTime=String(k.time||"");}catch(_){}
+  }
   const active=()=>!!pane&&pane.classList.contains("active");
   const outLive=day=>!!out&&out.day===day&&out.state==="READY"&&Date.now()-Date.parse(out.read_at)<90000;
   async function get(u){try{const r=await fetch(u+"?t="+Date.now(),{cache:"no-store"});return r.ok?await r.json():null;}catch(_){return null;}}
@@ -6810,29 +6825,47 @@ document.addEventListener("DOMContentLoaded",()=>{
     return res;
   }
   function color(c){if(c===null)return "#2a2d33";const z=Math.max(-1,Math.min(1,c/4)),b=[44,46,52],t=z>0?[15,150,92]:[214,52,66];return "rgb("+b.map((v,i)=>Math.round(v+(t[i]-v)*Math.abs(z))).join(",")+")";}
-  function box(t,now){
-    const all=t.codes.map(c=>value(c,now)).filter(Boolean),v=all.filter(s=>s.yen>0).sort((a,b)=>b.yen-a.yen);
-    if(!v.length)return {yen:0,html:'<section class="hm-box"><h3>'+esc(t.theme)+'</h3><p class="hm-g">'+(now.min<541?'今日の売買はまだありません':'値をまだ確かめられません')+'（'+esc(all.length)+'銘柄）。</p></section>'};
-    const yen=v.reduce((a,s)=>a+s.yen,0),ch=v.filter(s=>s.chg!==null),up=ch.filter(s=>s.chg>0).length,avg=ch.length?ch.reduce((a,s)=>a+s.chg,0)/ch.length:null;
-    const wx=v.filter(s=>s.x>0),x=wx.length?wx.reduce((a,s)=>a+s.yen,0)/wx.reduce((a,s)=>a+s.yen/s.x,0):null,pos=squarify(v.map(s=>s.yen),W,H);
-    const cells=v.map((s,i)=>{
-      const [a,b,w,h]=pos[i],hot=s.x>=HOT,ago=s.old,fs=Math.min(17,h/(ago?5.4:4.4),w/6.4),full=fs>=8.5,small=!full&&w>=34&&h>=24;
+  // the figures of one theme; few = too many members without a quote (the figures are of a part only)
+  function stat(t,now){
+    const all=t.codes.map(c=>value(c,now)).filter(Boolean),v=all.filter(s=>s.yen>0).sort((a,b)=>b.yen-a.yen),yen=v.reduce((a,s)=>a+s.yen,0),ch=v.filter(s=>s.chg!==null),wx=v.filter(s=>s.x>0);
+    return {theme:String(t.theme||""),source:String(t.source||""),all:all.length,v,yen,ch:ch.length,up:ch.filter(s=>s.chg>0).length,avg:ch.length?ch.reduce((a,s)=>a+s.chg,0)/ch.length:null,
+      x:wx.length?wx.reduce((a,s)=>a+s.yen,0)/wx.reduce((a,s)=>a+s.yen/s.x,0):null,nx:wx.length,few:v.length<3||v.length<all.length*FEW};
+  }
+  // いま強いテーマ = enough members with a quote, the average up, more than half of them up, the turnover not under the usual; by the times of the usual
+  const strong=list=>list.filter(s=>!s.few&&s.nx>=3&&s.x>=1&&s.avg>0&&s.up*2>s.ch).sort((a,b)=>b.x-a.x);
+  function cards(list){
+    const top=strong(list).slice(0,CARDS);
+    return '<h3 class="hm-kh">いま強いテーマ<small>上げが半分より多く、平均がプラスのテーマを、売買代金がふだんの何倍かの順に</small></h3>'+(top.length?'<div class="hm-ks">'+top.map((s,i)=>{
+      const hot=s.v.filter(z=>z.x>=HOT).sort((a,b)=>b.x-a.x).slice(0,3);
+      return '<section class="hm-k" title="'+esc(s.theme)+'"><b class="hm-kn">'+esc(i+1)+'位　'+esc(s.theme)+'</b><div class="hm-kf"><span>ふだんの <b>'+esc(s.x.toFixed(1))+'倍</b></span><span>上げ <b>'+esc(s.up)+'/'+esc(s.ch)+'</b></span><span>平均 <b class="hm-up">'+esc(pc(s.avg))+'</b></span></div>'+
+        (hot.length?hot.map(z=>'<div class="hm-kr"><span>'+esc(z.name)+'（'+esc(z.code)+'）</span><b>'+esc(z.x.toFixed(1))+'倍</b><b class="'+(z.chg>0?"hm-up":z.chg<0?"hm-dn":"")+'">'+esc(pc(z.chg))+'</b></div>').join(""):'<div class="hm-none">3倍以上の銘柄はありません</div>')+'</section>';}).join("")+'</div>':'<p class="hm-g">いまは、当てはまるテーマがありません。</p>');
+  }
+  function box(s,now){
+    const {v,yen,x,avg,up}=s,all={length:s.all},ch={length:s.ch},t={theme:s.theme},shown=v.slice(0,TILES);
+    if(!v.length)return {html:'<section class="hm-box" data-hm-box="'+esc(t.theme)+'"><h3>'+esc(t.theme)+'</h3><p class="hm-g">'+(now.min<541?'今日の売買はまだありません':'値をまだ確かめられません')+'（'+esc(all.length)+'銘柄）。</p></section>'};
+    // a tile too small for its name is also in the table below
+    const pos=squarify(shown.map(s=>s.yen),W,H),rest=[];
+    const cells=shown.map((s,i)=>{
+      const [a,b,w,h]=pos[i],hot=s.x>=HOT,ago=s.old,fs=Math.min(17,h/(ago?5.4:4.4),w/6.4),full=fs>=9;if(!full)rest.push(s);
       const tip=s.name+"（"+s.code+"） "+pc(s.chg)+"・売買代金 "+oku(s.yen)+"・ふだんの "+(s.x===null?"—":s.x.toFixed(1)+"倍")+(ago?"・"+ago:"");
       return '<div class="hm-c'+(hot?" hm-hot":"")+'" title="'+esc(tip)+'" style="left:'+(a/W*100).toFixed(2)+'%;top:'+(b/H*100).toFixed(2)+'%;width:'+(w/W*100).toFixed(2)+'%;height:'+(h/H*100).toFixed(2)+'%;background:'+color(s.chg)+(full?';font-size:'+fs.toFixed(1)+'px':'')+'">'+
-        (full?'<b>'+esc(s.name)+'</b><i>'+esc(s.code)+'</i><span>'+esc(pc(s.chg))+(s.x===null?"":" "+esc(s.x.toFixed(1))+"倍")+'</span>'+(ago?'<i>'+esc(ago)+'</i>':''):small?'<i class="hm-s">'+esc(s.code)+'<br>'+esc(pc(s.chg))+'</i>':'')+'</div>';}).join("");
+        (full?'<b>'+esc(s.name)+'</b><i>'+esc(s.code)+'</i><span>'+esc(pc(s.chg))+(s.x===null?"":" "+esc(s.x.toFixed(1))+"倍")+'</span>'+(ago?'<i>'+esc(ago)+'</i>':''):'')+'</div>';}).join("");
+    rest.push(...v.slice(TILES));
     const hot=v.filter(s=>s.x>=HOT).sort((a,b)=>b.x-a.x);
-    return {yen,html:'<section class="hm-box"><h3>'+esc(t.theme)+'</h3><div class="hm-h"><b>'+esc(oku(yen))+'</b><span>ふだんの '+(x===null?"—":esc(x.toFixed(1))+"倍")+'</span><span>上げ '+esc(up)+'/'+esc(ch.length)+'</span><span class="'+(avg>0?"hm-up":avg<0?"hm-dn":"")+'">平均 '+esc(pc(avg))+'</span>'+(all.length>v.length?'<span class="hm-dn">値なし '+esc(all.length-v.length)+'銘柄（合計に入っていません）</span>':'')+'</div><div class="hm-m">'+cells+'</div>'+
-      (hot.length?'<p class="hm-hotl">3倍以上：'+hot.slice(0,6).map(s=>esc(s.name)+'（'+esc(s.code)+'）'+esc(s.x.toFixed(1))+'倍 '+esc(pc(s.chg))).join("・")+'</p>':'')+'</section>'};
+    return {html:'<section class="hm-box" data-hm-box="'+esc(t.theme)+'"><h3>'+esc(t.theme)+'</h3><div class="hm-h"><b>'+esc(oku(yen))+'</b><span>ふだんの '+(x===null?"—":esc(x.toFixed(1))+"倍")+'</span><span>上げ '+esc(up)+'/'+esc(ch.length)+'</span><span class="'+(avg>0?"hm-up":avg<0?"hm-dn":"")+'">平均 '+esc(pc(avg))+'</span>'+(all.length>v.length?'<small class="hm-none">値なし '+esc(all.length-v.length)+'銘柄（合計に入っていません）</small>':'')+'</div><div class="hm-m">'+cells+'</div>'+
+      (hot.length?'<p class="hm-hotl">3倍以上：'+hot.slice(0,6).map(s=>esc(s.name)+'（'+esc(s.code)+'）'+esc(s.x.toFixed(1))+'倍 '+esc(pc(s.chg))).join("・")+'</p>':'')+
+      (rest.length?'<table class="hm-t" data-keep-table><thead><tr><th>名前</th><th>コード</th><th>前日比</th><th>ふだんの倍率</th></tr></thead><tbody>'+rest.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.code)+'</td><td class="'+(s.chg>0?"hm-up":s.chg<0?"hm-dn":"")+'">'+esc(pc(s.chg))+'</td><td>'+(s.x===null?'<small class="hm-none">値なし</small>':esc(s.x.toFixed(1))+"倍")+'</td></tr>').join("")+'</tbody></table>':'')+'</section>'};
   }
   function draw(){
     const b=document.getElementById("hm-body");if(!b||!active())return;drawnAt=Date.now();
     try{
-      const now=jst(),head='<div class="hm-title"><h2>テーマ別ヒートマップ</h2><small>大きさ＝今日の売買代金・色＝前日比（緑 上げ／赤 下げ）・黄色い太い枠＝売買代金がふだんの同じ時刻の3倍以上・売買代金の多い順。表示だけで売買の合図ではありません</small></div>';
+      const now=jst(),head='<div class="hm-title"><h2>テーマ別ヒートマップ</h2><small>大きさ＝売買代金・緑＝上げ・赤＝下げ・黄色い枠＝ふだんの3倍以上。売買の合図ではありません</small></div>';
       if(!feed){b.innerHTML=head+'<p class="hm-g">テーマの材料をまだ読めません（PCの theme_heatmap_v1.json）。</p>';return;}
       if(feed.day!==now.day){b.innerHTML=head+'<p class="hm-g">今日の材料はまだありません（平日の朝8:50ごろから。最後は '+esc(feed.day)+'）。</p>';return;}
+      recall(now);
       const old=((now.min>=541&&now.min<690)||(now.min>=751&&now.min<930))&&Date.now()-readyAt>60000;
-      const bx=feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>box(t,now)).sort((p,q)=>q.yen-p.yen);
-      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍だけ、おくれた値から':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p><div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
+      const list=feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>stat(t,now)).sort((p,q)=>q.yen-p.yen),bx=list.map(s=>box(s,now));
+      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍だけ、おくれた値から':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
     }catch(_){b.innerHTML='<p class="hm-g">ヒートマップを表示できません（材料の形が違います）。</p>';}
   }
   function mount(){
@@ -6852,10 +6885,24 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("ms2RssUpdate",e=>{
     const d=e.detail||{},a=Array.isArray(d.all_targets)?d.all_targets:[];if(!a.length)return;
     rows=new Map(a.filter(Boolean).map(r=>[String(r.ticker||"").replace(/\.T$/,""),r]));if(window.cockpitMs2ScreenReady?.(d)===true)readyAt=Date.now();rowsTime=String(d.updated_at||"").slice(11,19);
+    keep(jst().day);
     if(active()&&Date.now()-drawnAt>=10000)draw();
   });
+  // the same figures for the 声の案内 below (it reads them, this tab says nothing itself)
+  window.cockpitThemeFigures={load:()=>loadOut().then(loadFeed),read(){
+    const now=jst();recall(now);
+    if(!feed||feed.day!==now.day)return null;
+    const made=Date.parse(String(feed.made_at||"").replace(" ","T")+"+09:00");
+    return {now,fresh:Date.now()-readyAt<60000,rowsTime,feedAge:(Date.now()-made)/60000,
+      themes:strong(feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>stat(t,now))),
+      // the stocks of the tab with a known "times the usual" (outside the 100 that figure comes from the delayed quotes)
+      stocks:Object.keys(feed.stocks).map(c=>value(c,now)).filter(o=>o&&o.x>0&&o.chg!==null).map(o=>({code:o.code,name:o.name,x:o.x,chg:o.chg,late:feed.stocks[o.code].in100!==true}))};}};
   const css=document.createElement("style");
-  css.textContent='#hm-body{grid-column:1/-1;width:100%;padding:0 4px 16px;color:#E8EAED;font-size:13px}.hm-title{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.hm-title h2{margin:0;font-size:18px}.hm-title small,.hm-g{color:#9aa0a6;font-size:12px}'+
+  css.textContent='.hm-vb{display:flex;justify-content:flex-end;gap:6px;margin:8px 0 0}.hm-vb button{padding:5px 14px;border-radius:999px;border:1px solid #33373D;background:#141518;color:#C4C9D1;font-size:13px;font-weight:700;cursor:pointer}.hm-vb button.on{background:#E6E8EB;color:#111;border-color:#E6E8EB}'+
+    '.hm-kh{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:8px 0;font-size:16px}.hm-kh small{font-size:12px;font-weight:400;color:#9aa0a6}.hm-ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}@media(max-width:760px){.hm-ks{grid-template-columns:1fr}}.hm-k{border:1px solid #5a4a2f;border-radius:12px;background:#16140f;padding:10px 14px;min-width:0}.hm-kn{display:block;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '.hm-kf{display:flex;flex-wrap:wrap;gap:2px 14px;margin:4px 0 6px;font-size:13px;color:#c8ccd2}.hm-kf b{font-size:15px;color:#fff}.hm-kr{display:flex;gap:8px;padding:3px 0;border-top:1px solid #2a261c;font-size:13px}.hm-kr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-kr b{white-space:nowrap}.hm-none{color:#80868b!important;font-size:11px;font-weight:400}'+
+    '.hm-t{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:12px}.hm-t th{text-align:left;font-size:11px;font-weight:400;color:#9aa0a6;padding:2px 6px;border-bottom:1px solid #303033}.hm-t td{text-align:left;padding:3px 6px;border-bottom:1px solid #222225}'+
+    '#hm-body{grid-column:1/-1;width:100%;padding:0 4px 16px;color:#E8EAED;font-size:13px}.hm-title{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.hm-title h2{margin:0;font-size:18px}.hm-title small,.hm-g{color:#9aa0a6;font-size:12px}'+
     '.hm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:760px){.hm-grid{grid-template-columns:1fr}}.hm-box{border:1px solid #303033;border-radius:12px;background:#111113;padding:10px 12px;min-width:0}.hm-box h3{margin:0;font-size:14px;line-height:1.4}'+
     '.hm-h{display:flex;flex-wrap:wrap;gap:2px 14px;margin:2px 0 6px;font-size:13px;color:#c8ccd2}.hm-h b{color:#fff}.hm-up{color:#5cddb0!important}.hm-dn{color:#f0616c!important}'+
     '.hm-m{position:relative;width:100%;aspect-ratio:540/300;background:#0c0d0f;overflow:hidden}.hm-c{position:absolute;box-sizing:border-box;border:1px solid #0c0d0f;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2;color:#fff;overflow:hidden}'+
@@ -6863,6 +6910,88 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.head.appendChild(css);
   // after the 今日の作戦 tab mounts (it is the anchor for the button's place)
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,60));else setTimeout(mount,60);
+})();
+</script>
+<script>
+// OWNER 2026-12-21 「もっと使いやすい画面で、音声で情報をもっとだして」: the 声の案内 of the themes. 「今の声の列を使い、案内が先・損切りは必ず鳴らす順を守る。
+// (a)9:15から30分ごとに1位テーマを読む (b)売買代金がふだんの3倍以上に新しくなった銘柄を、次の銘柄が出るまで3分ごとに繰り返して読む…次の銘柄が出たらそちらに替える。
+// その銘柄が3倍を割ったとき、11:30〜12:30、15:25より後は止める。案内・損切りと重なった回は飛ばす (c)1位テーマが入れ替わったら1回 (d)前引け・大引けに強いテーマ3つ」
+// It reads out figures of the ヒートマップ tab only, through this page's own voice line (one sentence at a time to the voice bridge, so the stop-loss
+// voice comes in between two sentences and the Collector never waits for it). It never says buy or sell: no signal, no order card, no order.
+// Every sentence stays under 75 characters (the voice engine refuses 100). Two buttons in the tab turn (a)(c)(d) and (b) off.
+(()=>{
+  const ON="cockpitThemeVoiceV1",SAID="cockpitThemeVoiceSaidV1",LATE=3,AGAIN=30;
+  const TIMES=["09:15","09:45","10:15","10:45","11:15","12:45","13:15","13:45","14:15","14:45","15:15"],ENDS=[["11:31","前引けです。"],["15:33","大引けです。"]];
+  const HON="cockpitHotVoiceV1",HSAID="cockpitHotVoiceSaidV1",HOT=3,EVERY=3,MAX_NEW=3,WINDOW=5;
+  let on=true,hotOn=true,lead="",looks=0,said=null,hotSaid=null;
+  try{on=localStorage.getItem(ON)!=="off";hotOn=localStorage.getItem(HON)!=="off";}catch(_){}
+  const toMin=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+  const p1=v=>(v>=0?"プラス":"マイナス")+Math.abs(v).toFixed(1).replace(/\.0$/,"")+"%";
+  const times=x=>"ふだんの"+(x>=10?Math.floor(x):x.toFixed(1))+"倍";
+  const plain=(t,n)=>String(t||"").normalize("NFKC").replace(/[(「][^)」]*[)」]/g,"").replace(/^業種の上位\d:/,"").replace(/[^\p{L}\p{N}・ー ]/gu,"").trim().slice(0,n);
+  // short sentences are joined up to 75 characters
+  function pack(list){const o=[];list.filter(Boolean).forEach(x=>{const l=o.length-1;if(l>=0&&(o[l]+x).length<=75)o[l]+=x;else o.push(x.slice(0,75));});return o;}
+  const theme=(s,head)=>[head+plain(s.theme,20)+"。"+times(s.x)+"。"+s.ch+"銘柄のうち"+s.up+"つが上げ、平均"+p1(s.avg)+"。",s.v.filter(z=>z.late).length>s.v.length/2?"約20分おくれの値です。":""];
+  function memory(day){
+    if(said&&said.day===day)return said;
+    said={day,times:[],lead:"",themes:{}};
+    try{const m=JSON.parse(localStorage.getItem(SAID)||"null");if(m&&m.day===day&&Array.isArray(m.times)&&m.themes&&typeof m.themes==="object")said=m;}catch(_){}
+    return said;
+  }
+  // (a)(c)(d): what to say now, [] = nothing. Changes only the memory it is given
+  function decide(f,m){
+    const now=f.now.min,top=f.themes[0]||null,due=t=>now>=toMin(t)&&now<toMin(t)+LATE&&!m.times.includes(t),end=ENDS.find(([t])=>due(t)),slot=TIMES.find(due);
+    if(end){
+      if(f.feedAge>LATE+2||!(f.rowsTime>=(now>=930?"15:20":"11:20")))return [];   // figures of the end of the session only
+      m.times.push(end[0]);if(top){m.lead=top.theme;m.themes[top.theme]=now;}
+      return pack([end[1]+(top?"強いテーマは、":"強いテーマは、ありません。")].concat(f.themes.slice(0,3).map((s,i)=>(i+1)+"位、"+plain(s.theme,20)+"、"+times(s.x)+"、平均"+p1(s.avg)+"。")));
+    }
+    if(!f.fresh||f.feedAge>20)return [];
+    if(slot){m.times.push(slot);if(top){m.lead=top.theme;m.themes[top.theme]=now;}return pack(top?theme(top,"いま強いテーマの1位は"):["いま、強いテーマはありません。"]);}
+    if(!top||now<555||(now>=690&&now<755)||now>=925){lead="";looks=0;return [];}
+    // another first theme, the same at two looks a minute apart (a tie would change every minute); one theme at most once in 30 minutes
+    if(top.theme===lead)looks++;else{lead=top.theme;looks=1;}
+    if(looks<2||top.theme===m.lead||now-(m.themes[top.theme]??-999)<AGAIN)return [];
+    m.lead=top.theme;m.themes[top.theme]=now;
+    return pack(theme(top,"1位のテーマが替わりました。"));
+  }
+  function hotMemory(day){
+    if(hotSaid&&hotSaid.day===day)return hotSaid;
+    hotSaid={day,seen:{},now:"",at:-999};
+    try{const m=JSON.parse(localStorage.getItem(HSAID)||"null");if(m&&m.day===day&&m.seen&&typeof m.seen==="object")hotSaid=m;}catch(_){}
+    return hotSaid;
+  }
+  const hotLine=(s,head)=>head+plain(s.name,20)+"、"+times(s.x)+"、"+p1(s.chg)+"。"+(s.late?"倍は約20分おくれです。":"");
+  // (b): busy = a 案内 at this look, or the stop-loss voice is on: this time is skipped (a new stock is not lost, it is read when the way is free)
+  function hot(f,m,busy){
+    const now=f.now.min,cur=f.stocks.find(s=>s.code===m.now);
+    if(cur&&cur.x<HOT)m.now="";                                             // under 3 times: no more of it
+    if(!f.fresh||f.feedAge>20||now<550||(now>=690&&now<750)||now>925)return [];
+    if(busy){if(m.now&&now-m.at>=EVERY-0.2)m.at=now;return [];}
+    const room=MAX_NEW-Object.values(m.seen).filter(t=>now-t<WINDOW).length;
+    const news=f.stocks.filter(s=>s.x>=HOT&&m.seen[s.code]===undefined).sort((a,b)=>b.x-a.x).slice(0,Math.max(0,room));
+    if(news.length){news.forEach(s=>{m.seen[s.code]=now;});m.now=news[0].code;m.at=now;return pack(news.map((s,i)=>hotLine(s,i?"":"新しく3倍を超えました。")));}
+    if(!cur||!m.now||now-m.at<EVERY-0.2)return [];
+    m.at=now;return [hotLine(cur,"")];
+  }
+  const stopOn=()=>{const g=typeof window.realGuardFresh==="function"?window.realGuardFresh():null;return !!(g&&Array.isArray(g.stop)&&g.stop.length);};
+  async function look(){
+    const d=new Date(Date.now()+9*3600e3),w=d.getUTCDay(),n=d.getUTCHours()*60+d.getUTCMinutes(),F=window.cockpitThemeFigures;
+    if((!on&&!hotOn)||!F||w<1||w>5||n<550||n>940||typeof window.cockpitSpeak!=="function")return;
+    try{await F.load();const f=F.read();if(!f)return;
+      const m=memory(f.now.day),h=hotMemory(f.now.day),guide=on?decide(f,m):[],say=guide.concat(hotOn?hot(f,h,guide.length>0||stopOn()):[]);
+      try{localStorage.setItem(SAID,JSON.stringify(m));localStorage.setItem(HSAID,JSON.stringify(h));}catch(_){}
+      say.forEach(t=>window.cockpitSpeak(t,"CALM"));}catch(_){}
+  }
+  const one=(k,v,t,tip)=>'<button type="button" data-hm-voice="'+k+'" class="'+(v?"on":"")+'" title="'+tip+'">'+t+(v?" ON":" OFF")+'</button>';
+  const button=()=>'<div class="hm-vb">'+one("guide",on,"テーマの声","9:15から30分ごと、1位が替わった時、前引けと大引けに読みます（売買の合図ではありません）")+
+    one("hot",hotOn,"3倍の銘柄の声","売買代金がふだんの3倍以上になった銘柄を、次の銘柄が出るまで3分ごとに読みます。損切りの声が鳴っている間は休みます（売買の合図ではありません）")+'</div>';
+  window.cockpitThemeVoice={decide,hot,button};
+  document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-hm-voice]");if(!b)return;
+    const k=b.dataset.hmVoice;if(k==="hot")hotOn=!hotOn;else on=!on;
+    try{localStorage.setItem(k==="hot"?HON:ON,(k==="hot"?hotOn:on)?"on":"off");}catch(_){}
+    const box=b.closest(".hm-vb");if(box)box.outerHTML=button();});
+  document.addEventListener("DOMContentLoaded",()=>{setInterval(look,60000);});
 })();
 </script>
 <script>
