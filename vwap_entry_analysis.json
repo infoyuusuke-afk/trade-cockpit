@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-21 11:37:20 JST",
+  "generated_at": "2026-12-21 14:52:13 JST",
   "note": "entryがVWAP(引け時点)未満だったか以上だったかで成績を分けた分析。経路（押し目の有無）そのものではなく代理指標であることに注意。n<30のため『試運転・検証中』のまま扱うこと。",
   "below_vwap_entry": {
-    "n": 129,
-    "win_rate_pct": 79.1,
-    "avg_r": 0.556,
-    "profit_factor": 11.89,
+    "n": 132,
+    "win_rate_pct": 79.5,
+    "avg_r": 0.553,
+    "profit_factor": 12.08,
     "status": "参考値（要検証）"
   },
   "above_vwap_entry": {
@@ -16,7 +16,7 @@
     "status": "参考値（要検証）"
   },
   "avg_entry_extension_pct": {
-    "wins": -1.776,
+    "wins": -1.728,
     "losses": 0.057
   }
 }

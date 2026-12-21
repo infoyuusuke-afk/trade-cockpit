@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-21 11:37:20 JST",
+  "generated_at": "2026-12-21 14:52:13 JST",
   "note": "resolved_n が30件未満の区分は、勝率・PFを『確立した手法』として扱わないこと。95%信頼区間の幅が広いほど、まだ結論を出せる段階ではない。by_strategy/by_regimeはstrategy_schema.py導入(2026-09-17)以降のレコードのみ区分でき、それ以前のレコードはUNTAGGED_LEGACYにまとめている。",
   "by_side": {
     "LONG": {
-      "total_recorded": 410,
-      "resolved_n": 201,
-      "win_rate_pct": 59.7,
+      "total_recorded": 413,
+      "resolved_n": 204,
+      "win_rate_pct": 60.3,
       "win_rate_95ci": [
-        52.8,
-        66.2
+        53.4,
+        66.8
       ],
-      "avg_r": 0.262,
-      "profit_factor": 2.79,
+      "avg_r": 0.264,
+      "profit_factor": 2.83,
       "max_drawdown_r": 4.55,
       "status": "参考値（要検証）",
       "min_n_threshold": 30
@@ -33,15 +33,15 @@
   },
   "by_strategy": {
     "day_rank_long": {
-      "total_recorded": 227,
-      "resolved_n": 151,
-      "win_rate_pct": 64.2,
+      "total_recorded": 230,
+      "resolved_n": 154,
+      "win_rate_pct": 64.9,
       "win_rate_95ci": [
-        56.3,
-        71.4
+        57.1,
+        72.0
       ],
-      "avg_r": 0.33,
-      "profit_factor": 3.46,
+      "avg_r": 0.331,
+      "profit_factor": 3.52,
       "max_drawdown_r": 4.15,
       "status": "参考値（要検証）",
       "min_n_threshold": 30
