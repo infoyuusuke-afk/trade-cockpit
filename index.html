@@ -6804,8 +6804,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(fresh)try{localStorage.setItem(SMP,JSON.stringify(smp));}catch(_){}
   }
   // OWNER 2026-12-21 「大口の確認」: at fixed times, (1) SCALP8: the prints of 10 million yen or more since the time before, by side (an estimate),
-  // (2) the stocks of this tab with 3 times or more of the usual turnover of the same 5 minutes, the first five. The usual is of past days only.
-  const BIG_AT=["09:05","09:15","09:30","10:00","10:30","11:00","13:00","13:30","14:00","14:30","15:00","15:20"],BIG="cockpitBigCheckV1",MARKS="cockpitHeatMarksV1";
+  // (2) the stocks of this tab with 3 times or more of the usual turnover of the same 5 minutes and 100 million yen or more in them, the first five. The usual is of past days only.
+  const BIG_AT=["09:05","09:15","09:30","10:00","10:30","11:00","13:00","13:30","14:00","14:30","15:00","15:20"],BIG_YEN=1,BIG="cockpitBigCheckV1",MARKS="cockpitHeatMarksV1";
   let marks={day:"",at:{}},big=null,bigBusy=false;
   const stored=(k,day)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v&&v.day===day?v:null;}catch(_){return null;}};
   // the 100 only: what traded between two updates, by side (an estimate: against the quotes of the update before, else up or down)
@@ -6834,7 +6834,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   // [turnover, times the usual] between two readings about 5 minutes apart; null = cannot be said
   function fiveRatio(base,base5,i,a,b){
     if(!a||!b||!(b[0]>a[0])||!(b[1]>a[1]))return null;
-    const w=Array.isArray(base5)?num(base5[i]):null,u2=usual(base,b[0]),u1=a[0]<=540?0:usual(base,a[0]),u=w>0?w*(b[0]-a[0])/5:u2!==null&&u1!==null?u2-u1:null;
+    if(Array.isArray(base5)){const w=num(base5[i]);return w===null?null:[b[1]-a[1],(b[1]-a[1])/(Math.max(w,0.01)*(b[0]-a[0])/5)];}   // hardly ever traded: taken as 1 million yen
+    const u2=usual(base,b[0]),u1=a[0]<=540?0:usual(base,a[0]),u=u2!==null&&u1!==null?u2-u1:null;                             // material without the figure of the 5 minutes
     return u>0?[b[1]-a[1],(b[1]-a[1])/u]:null;
   }
   // bought less sold in those 5 minutes; null = outside the 100, or the page did not follow the whole time
@@ -6844,7 +6845,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     const at=(s,c,m)=>s.in100===true?m===540?[540,0]:marks.day===now.day&&marks.at[m]&&marks.at[m][c]:smp.day===now.day&&smp.at[m]&&num(smp.at[m][c])!==null&&smp.t&&smp.t[m]?[smp.t[m],smp.at[m][c]]:null;
     Object.keys(feed.stocks).forEach(c=>{const s=feed.stocks[c];n++;
       const r=fiveRatio(s.base,s.base5,i,at(s,c,slot-5),at(s,c,slot));if(!r)return;seen++;
-      if(r[1]>=HOT){const v=value(c,now);l.push({code:c,name:s.name||c,yen:r[0],x:r[1],chg:v?v.chg:null,net:netOf(s.in100===true,at(s,c,slot-5),at(s,c,slot))});}});
+      if(r[1]>=HOT&&r[0]>=BIG_YEN){const v=value(c,now);l.push({code:c,name:s.name||c,yen:r[0],x:r[1],chg:v?v.chg:null,net:netOf(s.in100===true,at(s,c,slot-5),at(s,c,slot))});}});
     return seen?{seen,of:n,top:l.sort((a,b)=>b.x-a.x).slice(0,5)}:null;
   }
   const lotsOf=(v,slot)=>v.stocks.map(s=>{const z=Array.isArray((s.lots||{})[slot])?s.lots[slot]:[0,0,0,0,0,0];return {code:String(s.code||""),name:(s.code==="1570"&&String(s.name||"1570")==="1570"?"日経レバレッジ":String(s.name||s.code||"")).replace(/（[^）]*）\s*$/,""),bn:z[0],by:z[1]/1e8,sn:z[2],sy:z[3]/1e8,un:z[4],d:(z[1]-z[3])/1e8};}).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
@@ -6876,8 +6877,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     const m=toMin(r.slot),oku1=v=>v>=10?Math.round(v)+"億":v>=1?v.toFixed(1)+"億":v>=0.01?Math.round(v*100)*100+"万":v>0?"100万未満":"0",c=v=>v>0?"hm-up":v<0?"hm-dn":"",unk=r.lots?r.lots.reduce((a,s)=>a+s.un,0):0;
     return h+'<div class="hm-b2"><div><small>'+hmj(r.from)+"〜"+hmj(r.slot)+'　1件1,000万円以上の売買（買い・売りは推定）</small>'+(r.lots?'<table class="hm-t" data-keep-table><thead><tr><th>銘柄</th><th>買い</th><th>売り</th><th>差</th></tr></thead><tbody>'+
       r.lots.map(s=>'<tr><td>'+esc(s.name)+(s.name===s.code?"":"（"+esc(s.code)+"）")+'</td><td>'+esc(s.bn)+"件 "+esc(oku1(s.by))+'</td><td>'+esc(s.sn)+"件 "+esc(oku1(s.sy))+'</td><td class="'+c(s.d)+'">'+(s.d>0?"+":s.d<0?"−":"")+esc(oku1(Math.abs(s.d)))+'</td></tr>').join("")+'</tbody></table><small class="hm-none">寄り付きの約定は入っていません。買いか売りか分からない約定 '+esc(unk)+'件</small>':'<div class="hm-none">歩み値の記録を読めません</div>')+
-      '</div><div><small>'+hmj(String(Math.floor((m-5)/60)).padStart(2,"0")+":"+String((m-5)%60).padStart(2,"0"))+"〜"+hmj(r.slot)+'　売買代金がふだんの同じ5分の3倍以上</small>'+(!r.five?'<div class="hm-none">この5分の値が取れていません</div>':(r.five.top.length?'<table class="hm-t" data-keep-table><thead><tr><th>銘柄</th><th>倍率</th><th>5分の売買代金</th><th>買い−売り（推定）</th><th>前日比</th></tr></thead><tbody>'+
-      r.five.top.map(s=>'<tr><td>'+esc(s.name)+"（"+esc(s.code)+'）</td><td>'+esc(s.x>=100?"100倍以上":s.x.toFixed(1)+"倍")+'</td><td>'+esc(oku1(s.yen))+'</td><td class="'+c(net(s))+'">'+(net(s)===null?"—":(net(s)>0?"+":net(s)<0?"−":"")+esc(oku1(Math.abs(net(s)))))+'</td><td class="'+c(s.chg)+'">'+(s.chg===null?"—":esc(pc(s.chg)))+'</td></tr>').join("")+'</tbody></table>':'<div class="hm-none">3倍以上の銘柄はありません</div>')+'<small class="hm-none">比べられた銘柄 '+esc(r.five.seen)+"/"+esc(r.five.of)+'。買い−売りは監視100の銘柄だけ</small>')+
+      '</div><div><small>'+hmj(String(Math.floor((m-5)/60)).padStart(2,"0")+":"+String((m-5)%60).padStart(2,"0"))+"〜"+hmj(r.slot)+'　売買代金がふだんの同じ5分の3倍以上・1億円以上</small>'+(!r.five?'<div class="hm-none">この5分の値が取れていません</div>':(r.five.top.length?'<table class="hm-t" data-keep-table><thead><tr><th>銘柄</th><th>倍率</th><th>5分の売買代金</th><th>買い−売り（推定）</th><th>前日比</th></tr></thead><tbody>'+
+      r.five.top.map(s=>'<tr><td>'+esc(s.name)+"（"+esc(s.code)+'）</td><td>'+esc(s.x>=100?"100倍以上":s.x.toFixed(1)+"倍")+'</td><td>'+esc(oku1(s.yen))+'</td><td class="'+c(net(s))+'">'+(net(s)===null?"—":(net(s)>0?"+":net(s)<0?"−":"")+esc(oku1(Math.abs(net(s)))))+'</td><td class="'+c(s.chg)+'">'+(s.chg===null?"—":esc(pc(s.chg)))+'</td></tr>').join("")+'</tbody></table>':'<div class="hm-none">当てはまる銘柄はありません</div>')+'<small class="hm-none">比べられた銘柄 '+esc(r.five.seen)+"/"+esc(r.five.of)+'。買い−売りは監視100の銘柄だけ</small>')+
       '</div></div><small class="hm-none">だれが売買したかは分かりません。売買の合図ではありません。</small></section>';
   }
   const trade=m=>m<=690?m:m<750?690:Math.min(m,930)-60;

@@ -108,13 +108,16 @@ netOf(true,[540,0],m(545,6,8,"a",540.5)),netOf(true,[540,0],m(545,6,8,"a",543)),
         cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
         js = cut("  const num=", "  const pc=") + cut("  function usual(", "  function value(") + cut("  function fiveRatio(", "  function five(") + """
 const base=[10,12,15,16],f=(...a)=>{const r=fiveRatio(...a);return r&&r.map(v=>Math.round(v*100)/100);};
-console.log(JSON.stringify({open:f(base,null,0,[540,0],[545,30]),usual:f(base,null,2,[550,20],[555,29]),wide:f(base,null,2,[550,20],[556,29]),exact:f(base,[10,2,4,1],2,[550,20],[555,28]),
+console.log(JSON.stringify({open:f(base,null,0,[540,0],[545,30]),usual:f(base,null,2,[550,20],[555,29]),wide:f(base,null,2,[550,20],[556,29]),exact:f(base,[10,2,4,1],2,[550,20],[555,28]),rare:f(base,[10,2,0,1],2,[550,20],[555,22]),few:f(base,[10,2,null,1],2,[550,20],[555,28]),
 none:f(base,null,2,null,[555,28]),flat:f(base,null,2,[550,20],[555,20]),nobase:f(null,null,2,[550,20],[555,28])}));"""
         r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
         o = json.loads(r.stdout.decode("utf-8"))
         self.assertEqual((o["open"], o["usual"], o["exact"]), ([30, 3], [9, 3], [8, 2]))
         self.assertEqual(o["wide"], [9, 2.81])                                   # the usual of the same minutes, not of 5
-        self.assertEqual((o["none"], o["flat"], o["nobase"]), (None, None, None))
+        self.assertEqual((o["none"], o["flat"], o["nobase"], o["few"]), (None, None, None, None))
+        self.assertEqual(o["rare"], [2, 200])                                    # never a division by nothing
+        self.assertIn("if(r[1]>=HOT&&r[0]>=BIG_YEN){", self.W)                   # OWNER 2026-12-21: 100 million yen or more in the 5 minutes
+        self.assertIn("BIG_YEN=1,", self.W)
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
     def test_times_the_usual_of_now_outside_the_100(self):
