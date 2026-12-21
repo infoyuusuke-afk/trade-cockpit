@@ -6761,6 +6761,9 @@ document.addEventListener("DOMContentLoaded",()=>{
 // OWNER 2026-12-21 「上に『いま強いテーマ』札（テーマ名・上げ数・平均・3倍以上の上位3銘柄）／タイルは大きい順に8つまで、残りは下の表（名前・コード・前日比・
 // ふだんの倍率）／『値なし』は灰色の小さい字」. And after the close the 100 rows of the day are kept in this browser: the Gateway gives no rows then,
 // so they were missing after a reload (「まだ値が来ていません」).
+// OWNER 2026-12-21 「２０分遅れだと意味はないから何とかならないのか」: "times the usual" of the stocks outside the 100 is made from the Excel figures of now:
+// the delayed quotes count only up to the last 5 minutes they have finished, and what the Excel turnover grew by since that minute is added.
+// Until the delayed quotes reach the first Excel reading (about 9:40) it is the growth since that reading against the usual growth: marked 約.
 (()=>{
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const num=v=>{const x=Number(v);return v===null||v===undefined||v===""||!Number.isFinite(x)?null:x;};
@@ -6769,7 +6772,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   const jst=()=>{const d=new Date(Date.now()+9*3600e3);return {day:d.toISOString().slice(0,10),min:d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60};};
   const toMin=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
   const HOT=3,W=540,H=300;
-  const KEEP="cockpitHeatRowsV1",FEW=0.6,TILES=8,CARDS=3;
+  const KEEP="cockpitHeatRowsV1",SMP="cockpitHeatOutV1",FEW=0.6,TILES=8,CARDS=3;
   let pane=null,feed=null,out=null,rows=new Map(),readyAt=0,rowsTime="",drawnAt=0,keptAt=0;
   // the day's last rows of the 100, only for after the close
   function keep(day){
@@ -6788,7 +6791,32 @@ document.addEventListener("DOMContentLoaded",()=>{
   async function loadFeed(){const v=await get("/theme_heatmap.json");
     feed=v&&v.schema_version==="100b-v10-theme-heatmap-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&Array.isArray(v.themes)&&v.stocks&&typeof v.stocks==="object"?v:null;draw();}
   async function loadOut(){const v=await get("/theme_outside.json");
-    out=v&&v.schema_version==="100b-v10-theme-outside-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.quotes&&typeof v.quotes==="object"?v:null;}
+    out=v&&v.schema_version==="100b-v10-theme-outside-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.quotes&&typeof v.quotes==="object"?v:null;sample();}
+  // the Excel turnover of each outside stock at the first reading of the day and at every 5 minutes (kept in this browser for the day)
+  let smp={day:"",first:{},at:{}};
+  const outYen=q=>q&&q.time>="09:00:00"&&num(q.volume)>0&&num(q.vwap)>0?num(q.volume)*num(q.vwap)/1e8:null,outMin=()=>toMin(String(out.read_at).slice(11,16))+Number(String(out.read_at).slice(17,19))/60;
+  function sample(){
+    const now=jst();if(!outLive(now.day))return;
+    if(smp.day!==now.day){smp={day:now.day,first:{},at:{}};try{const k=JSON.parse(localStorage.getItem(SMP)||"null");if(k&&k.day===now.day&&k.first&&k.at)smp=k;}catch(_){}}
+    const t=outMin(),slot=Math.floor(t/5)*5,put=t-slot<=1.5&&!smp.at[slot]?{}:null;let fresh=false;
+    Object.entries(out.quotes).forEach(([c,q])=>{const y=outYen(q);if(y===null)return;if(!smp.first[c]){smp.first[c]=[t,y];fresh=true;}if(put)put[c]=Math.round(y*1000)/1000;});
+    if(put&&Object.keys(put).length){smp.at[slot]=put;fresh=true;}
+    if(fresh)try{localStorage.setItem(SMP,JSON.stringify(smp));}catch(_){}
+  }
+  const trade=m=>m<=690?m:m<750?690:Math.min(m,930)-60;
+  // [times the usual, true when it is only a guide]; null = cannot be said. t = the minute of the Excel reading, made = the minute the delayed quotes were read
+  function liveRatio(base,slots,late,made,code,t,yen,s){
+    if(!Array.isArray(base))return null;
+    if(t>925){yen=num(s.at[925]&&s.at[925][code]);t=925;if(yen===null)return null;}      // the closing auction is not in the usual figures
+    const u=usual(base,t);if(!(u>0))return null;
+    if(late&&num(late.x)>0){
+      const up=Math.min(toMin(late.at),Math.floor((made-25)/5)*5+5),b=num(base[slots.indexOf(String(Math.floor(up/60)).padStart(2,"0")+":"+String(up%60).padStart(2,"0"))]),y=num(s.at[up]&&s.at[up][code]);
+      if(b>0&&y!==null&&up<=t)return [(num(late.x)*b+Math.max(0,yen-y))/u,false];
+    }
+    const f=s.first[code];if(!f||trade(t)-trade(f[0])<5)return null;
+    const u0=usual(base,f[0]);
+    return u0!==null&&u-u0>0?[Math.max(0,yen-f[1])/(u-u0),true]:null;
+  }
   // the usual turnover up to this minute: the slots are 5 minutes apart with the lunch break taken out
   function usual(base,min){
     if(!Array.isArray(base)||min<545)return null;
@@ -6797,7 +6825,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
   function value(code,now){
     const s=feed.stocks[code];if(!s)return null;
-    const o={code,name:s.name||code,yen:null,chg:null,x:null,old:"",late:false};
+    const o={code,name:s.name||code,yen:null,chg:null,x:null,old:"",late:false,guide:false,xLate:false};
     if(s.in100===true){
       const r=rows.get(code);if(!r)return o;
       const p=num(r.price),v=num(r.volume),w=num(r.vwap);
@@ -6810,9 +6838,13 @@ document.addEventListener("DOMContentLoaded",()=>{
     const q0=outLive(now.day)?out.quotes[code]:null,q=q0&&/^\d\d:\d\d:\d\d$/.test(q0.time)&&q0.time>="09:00:00"?q0:null,l=s.late&&typeof s.late==="object"?s.late:null,prev=num(q&&q.prev)>0?num(q.prev):num(s.prev);
     if(q&&num(q.price)>0&&num(q.volume)>0&&num(q.vwap)>0){o.yen=num(q.volume)*num(q.vwap)/1e8;o.chg=prev>0?(num(q.price)/prev-1)*100:null;}
     else if(l&&num(l.price)>0){o.late=true;o.yen=num(l.yen);o.chg=prev>0?(num(l.price)/prev-1)*100:null;}
-    if(l){o.x=num(l.x);const at=toMin(l.at);o.old=!o.late?"":now.min<930?Math.max(0,Math.round(now.min-at))+"分前":at<930?String(l.at)+"の値":"";}
+    const made=toMin(String(feed.made_at||"").slice(11,16)),r=q&&o.yen!==null&&!o.late&&!(l&&toMin(l.at)>=930)&&smp.day===now.day?liveRatio(s.base,feed.slots||[],l,made,code,outMin(),o.yen,smp):null;
+    if(r){o.x=r[0];o.guide=r[1];}else if(l&&num(l.x)!==null){o.x=num(l.x);o.xLate=now.min<930;}
+    if(l){const at=toMin(l.at);o.old=!o.late?"":now.min<930?Math.max(0,Math.round(now.min-at))+"分前":at<930?String(l.at)+"の値":"";}
     return o;
   }
+  // 約 = only a guide (the first half hour), おくれ = from the delayed quotes
+  const xt=s=>s.x===null?"—":(s.guide?"約":"")+s.x.toFixed(1)+"倍"+(s.xLate?"（おくれ）":"");
   function squarify(vals,w,h){
     const sum=vals.reduce((a,b)=>a+b,0),v=vals.map(z=>z*w*h/sum),res=[];let x=0,y=0,i=0;
     while(i<v.length){
@@ -6838,7 +6870,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     return '<h3 class="hm-kh">いま強いテーマ<small>上げが半分より多く、平均がプラスのテーマを、売買代金がふだんの何倍かの順に</small></h3>'+(top.length?'<div class="hm-ks">'+top.map((s,i)=>{
       const hot=s.v.filter(z=>z.x>=HOT).sort((a,b)=>b.x-a.x).slice(0,3);
       return '<section class="hm-k" title="'+esc(s.theme)+'"><b class="hm-kn">'+esc(i+1)+'位　'+esc(s.theme)+'</b><div class="hm-kf"><span>ふだんの <b>'+esc(s.x.toFixed(1))+'倍</b></span><span>上げ <b>'+esc(s.up)+'/'+esc(s.ch)+'</b></span><span>平均 <b class="hm-up">'+esc(pc(s.avg))+'</b></span></div>'+
-        (hot.length?hot.map(z=>'<div class="hm-kr"><span>'+esc(z.name)+'（'+esc(z.code)+'）</span><b>'+esc(z.x.toFixed(1))+'倍</b><b class="'+(z.chg>0?"hm-up":z.chg<0?"hm-dn":"")+'">'+esc(pc(z.chg))+'</b></div>').join(""):'<div class="hm-none">3倍以上の銘柄はありません</div>')+'</section>';}).join("")+'</div>':'<p class="hm-g">いまは、当てはまるテーマがありません。</p>');
+        (hot.length?hot.map(z=>'<div class="hm-kr"><span>'+esc(z.name)+'（'+esc(z.code)+'）</span><b>'+esc(xt(z))+'</b><b class="'+(z.chg>0?"hm-up":z.chg<0?"hm-dn":"")+'">'+esc(pc(z.chg))+'</b></div>').join(""):'<div class="hm-none">3倍以上の銘柄はありません</div>')+'</section>';}).join("")+'</div>':'<p class="hm-g">いまは、当てはまるテーマがありません。</p>');
   }
   function box(s,now){
     const {v,yen,x,avg,up}=s,all={length:s.all},ch={length:s.ch},t={theme:s.theme},shown=v.slice(0,TILES);
@@ -6847,14 +6879,14 @@ document.addEventListener("DOMContentLoaded",()=>{
     const pos=squarify(shown.map(s=>s.yen),W,H),rest=[];
     const cells=shown.map((s,i)=>{
       const [a,b,w,h]=pos[i],hot=s.x>=HOT,ago=s.old,fs=Math.min(17,h/(ago?5.4:4.4),w/6.4),full=fs>=9;if(!full)rest.push(s);
-      const tip=s.name+"（"+s.code+"） "+pc(s.chg)+"・売買代金 "+oku(s.yen)+"・ふだんの "+(s.x===null?"—":s.x.toFixed(1)+"倍")+(ago?"・"+ago:"");
+      const tip=s.name+"（"+s.code+"） "+pc(s.chg)+"・売買代金 "+oku(s.yen)+"・ふだんの "+xt(s)+(ago?"・"+ago:"");
       return '<div class="hm-c'+(hot?" hm-hot":"")+'" title="'+esc(tip)+'" style="left:'+(a/W*100).toFixed(2)+'%;top:'+(b/H*100).toFixed(2)+'%;width:'+(w/W*100).toFixed(2)+'%;height:'+(h/H*100).toFixed(2)+'%;background:'+color(s.chg)+(full?';font-size:'+fs.toFixed(1)+'px':'')+'">'+
-        (full?'<b>'+esc(s.name)+'</b><i>'+esc(s.code)+'</i><span>'+esc(pc(s.chg))+(s.x===null?"":" "+esc(s.x.toFixed(1))+"倍")+'</span>'+(ago?'<i>'+esc(ago)+'</i>':''):'')+'</div>';}).join("");
+        (full?'<b>'+esc(s.name)+'</b><i>'+esc(s.code)+'</i><span>'+esc(pc(s.chg))+(s.x===null?"":" "+esc(xt(s)))+'</span>'+(ago?'<i>'+esc(ago)+'</i>':''):'')+'</div>';}).join("");
     rest.push(...v.slice(TILES));
     const hot=v.filter(s=>s.x>=HOT).sort((a,b)=>b.x-a.x);
     return {html:'<section class="hm-box" data-hm-box="'+esc(t.theme)+'"><h3>'+esc(t.theme)+'</h3><div class="hm-h"><b>'+esc(oku(yen))+'</b><span>ふだんの '+(x===null?"—":esc(x.toFixed(1))+"倍")+'</span><span>上げ '+esc(up)+'/'+esc(ch.length)+'</span><span class="'+(avg>0?"hm-up":avg<0?"hm-dn":"")+'">平均 '+esc(pc(avg))+'</span>'+(all.length>v.length?'<small class="hm-none">値なし '+esc(all.length-v.length)+'銘柄（合計に入っていません）</small>':'')+'</div><div class="hm-m">'+cells+'</div>'+
-      (hot.length?'<p class="hm-hotl">3倍以上：'+hot.slice(0,6).map(s=>esc(s.name)+'（'+esc(s.code)+'）'+esc(s.x.toFixed(1))+'倍 '+esc(pc(s.chg))).join("・")+'</p>':'')+
-      (rest.length?'<table class="hm-t" data-keep-table><thead><tr><th>名前</th><th>コード</th><th>前日比</th><th>ふだんの倍率</th></tr></thead><tbody>'+rest.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.code)+'</td><td class="'+(s.chg>0?"hm-up":s.chg<0?"hm-dn":"")+'">'+esc(pc(s.chg))+'</td><td>'+(s.x===null?'<small class="hm-none">値なし</small>':esc(s.x.toFixed(1))+"倍")+'</td></tr>').join("")+'</tbody></table>':'')+'</section>'};
+      (hot.length?'<p class="hm-hotl">3倍以上：'+hot.slice(0,6).map(s=>esc(s.name)+'（'+esc(s.code)+'）'+esc(xt(s))+' '+esc(pc(s.chg))).join("・")+'</p>':'')+
+      (rest.length?'<table class="hm-t" data-keep-table><thead><tr><th>名前</th><th>コード</th><th>前日比</th><th>ふだんの倍率</th></tr></thead><tbody>'+rest.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.code)+'</td><td class="'+(s.chg>0?"hm-up":s.chg<0?"hm-dn":"")+'">'+esc(pc(s.chg))+'</td><td>'+(s.x===null?'<small class="hm-none">値なし</small>':esc(xt(s)))+'</td></tr>').join("")+'</tbody></table>':'')+'</section>'};
   }
   function draw(){
     const b=document.getElementById("hm-body");if(!b||!active())return;drawnAt=Date.now();
@@ -6865,7 +6897,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       recall(now);
       const old=((now.min>=541&&now.min<690)||(now.min>=751&&now.min<930))&&Date.now()-readyAt>60000;
       const list=feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>stat(t,now)).sort((p,q)=>q.yen-p.yen),bx=list.map(s=>box(s,now));
-      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍だけ、おくれた値から':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
+      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍率も今の値から（「約」は朝9:40ごろまでの目安）':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
     }catch(_){b.innerHTML='<p class="hm-g">ヒートマップを表示できません（材料の形が違います）。</p>';}
   }
   function mount(){
@@ -6880,7 +6912,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       document.querySelectorAll(".tab-pane").forEach(x=>x.classList.toggle("active",x===pane));try{localStorage.setItem("cockpitTabV5","theme-heatmap");}catch(_){}loadOut().then(loadFeed);};
     try{if(localStorage.getItem("cockpitTabV5")==="theme-heatmap")b.click();}catch(_){}
     setInterval(()=>{if(active())loadFeed();},60000);
-    setInterval(()=>{if(active())loadOut();},15000);
+    setInterval(()=>{const n=jst().min;if(active()||(n>=550&&n<=935))loadOut();},15000);
   }
   document.addEventListener("ms2RssUpdate",e=>{
     const d=e.detail||{},a=Array.isArray(d.all_targets)?d.all_targets:[];if(!a.length)return;
@@ -6895,8 +6927,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     const made=Date.parse(String(feed.made_at||"").replace(" ","T")+"+09:00");
     return {now,fresh:Date.now()-readyAt<60000,rowsTime,feedAge:(Date.now()-made)/60000,
       themes:strong(feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>stat(t,now))),
-      // the stocks of the tab with a known "times the usual" (outside the 100 that figure comes from the delayed quotes)
-      stocks:Object.keys(feed.stocks).map(c=>value(c,now)).filter(o=>o&&o.x>0&&o.chg!==null).map(o=>({code:o.code,name:o.name,x:o.x,chg:o.chg,late:feed.stocks[o.code].in100!==true}))};}};
+      // the stocks of the tab with a known "times the usual" (a figure from the delayed quotes is not given to the voice)
+      stocks:Object.keys(feed.stocks).map(c=>value(c,now)).filter(o=>o&&o.x>0&&o.chg!==null&&!o.late&&!o.xLate).map(o=>({code:o.code,name:o.name,x:o.x,chg:o.chg,guide:o.guide}))};}};
   const css=document.createElement("style");
   css.textContent='.hm-vb{display:flex;justify-content:flex-end;gap:6px;margin:8px 0 0}.hm-vb button{padding:5px 14px;border-radius:999px;border:1px solid #33373D;background:#141518;color:#C4C9D1;font-size:13px;font-weight:700;cursor:pointer}.hm-vb button.on{background:#E6E8EB;color:#111;border-color:#E6E8EB}'+
     '.hm-kh{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:8px 0;font-size:16px}.hm-kh small{font-size:12px;font-weight:400;color:#9aa0a6}.hm-ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}@media(max-width:760px){.hm-ks{grid-template-columns:1fr}}.hm-k{border:1px solid #5a4a2f;border-radius:12px;background:#16140f;padding:10px 14px;min-width:0}.hm-kn{display:block;font-size:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
@@ -6961,7 +6993,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     try{const m=JSON.parse(localStorage.getItem(HSAID)||"null");if(m&&m.day===day&&m.seen&&typeof m.seen==="object")hotSaid=m;}catch(_){}
     return hotSaid;
   }
-  const hotLine=(s,head)=>head+plain(s.name,20)+"、"+times(s.x)+"、"+p1(s.chg)+"。"+(s.late?"倍は約20分おくれです。":"");
+  const hotLine=(s,head)=>head+plain(s.name,20)+"、"+times(s.x)+"、"+p1(s.chg)+"。"+(s.guide?"倍は、朝の目安です。":"");
   // (b): busy = a 案内 at this look, or the stop-loss voice is on: this time is skipped (a new stock is not lost, it is read when the way is free)
   function hot(f,m,busy){
     const now=f.now.min,cur=f.stocks.find(s=>s.code===m.now);

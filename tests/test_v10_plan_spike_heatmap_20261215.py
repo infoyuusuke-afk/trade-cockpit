@@ -71,9 +71,35 @@ class HeatmapTab(unittest.TestCase):
         self.assertIn('b.dataset.tab="theme-heatmap"', self.W)
         self.assertIn('pane.dataset.pane="theme-heatmap"', self.W)
         self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z_]+\.json)"\)', self.W))), ["/theme_heatmap.json", "/theme_outside.json"])
-        self.assertEqual(sorted(re.findall(r"localStorage\.setItem\(([^()]*)", self.W)), ['"cockpitTabV5","theme-heatmap"', "KEEP,JSON.stringify"])
+        self.assertEqual(sorted(re.findall(r"localStorage\.setItem\(([^()]*)", self.W)), ['"cockpitTabV5","theme-heatmap"', "KEEP,JSON.stringify", "SMP,JSON.stringify"])
         for bad in NO_ACTION:
             self.assertNotIn(bad, self.W)
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_times_the_usual_of_now_outside_the_100(self):
+        """OWNER 2026-12-21 「２０分遅れだと意味はないから何とかならないのか」"""
+        cut = lambda a, b: self.W[self.W.index(a):self.W.index(b)]
+        js = cut("  const num=", "  const pc=") + cut("  const toMin=", "  const HOT=") + cut("  function usual(", "  // the figures of one theme")[:0] + cut("  function usual(", "  function value(") + cut("  const trade=", "  // the usual turnover up to this minute") + """
+const slots=[];for(let m=545;m<=690;m+=5)slots.push(m);for(let m=755;m<=930;m+=5)slots.push(m);
+const name=slots.map(m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")),base=slots.map((m,i)=>i);      // the usual: 1 for every 5 minutes after 9:05
+// today: 7 at the opening (not in the usual), then twice the usual, and from 10:00 ten times
+const ex=t=>{const k=(trade(t)-545)/5;return 2*Math.min(k,11)+10*Math.max(0,k-11);},live=t=>7+ex(t);
+const s={first:{A:[553,live(553)]},at:{}};slots.filter(m=>m>=555).forEach(m=>{s.at[m]={A:live(m)};});
+const late=up=>({at:name[slots.indexOf(up)],x:ex(up)/base[slots.indexOf(up)]}),r=(t,up,made,z)=>liveRatio(base,name,up?late(up):null,made,"A",t,live(t),z||s),f=v=>v&&[Math.round(v[0]*100)/100,v[1]];
+console.log(JSON.stringify({early:f(r(556,null,551)),guide:f(r(570,null,566)),now:f(r(625,600,621)),truth:ex(625)/usual(base,625),late:late(600).x,
+lunch:f(r(757,690,756)),lunchTruth:ex(757)/usual(base,757),wrong:f(liveRatio(base,name,{at:"10:05",x:ex(600)/base[slots.indexOf(600)]},621,"A",625,live(625),s)),
+end:f(liveRatio(base,name,late(905),926,"A",931,live(930)+500,s)),endTruth:ex(925)/usual(base,925),nosample:f(r(625,600,621,{first:{A:[624,1]},at:{}})),nobase:f(liveRatio(null,name,null,621,"A",625,9,s))}));"""
+        r = subprocess.run(["node", "-e", js], capture_output=True, timeout=60)
+        o = json.loads(r.stdout.decode("utf-8"))
+        self.assertIsNone(o["early"])                                          # under 5 minutes of Excel figures: nothing is said
+        self.assertEqual(o["guide"], [2, True])                                  # the opening is not in it
+        self.assertAlmostEqual(o["now"][0], o["truth"], delta=0.006); self.assertFalse(o["now"][1])
+        self.assertGreater(o["truth"], o["late"] * 1.5)                          # the delayed figure did not know the rise yet
+        self.assertAlmostEqual(o["lunch"][0], o["lunchTruth"], delta=0.006); self.assertFalse(o["lunch"][1])
+        self.assertEqual(o["wrong"], o["now"])                                  # a bar still in the making is not taken as finished
+        self.assertAlmostEqual(o["end"][0], o["endTruth"], delta=0.006); self.assertFalse(o["end"][1])             # without the closing auction
+        self.assertIsNone(o["nosample"])
+        self.assertIsNone(o["nobase"])
 
     def test_rules(self):
         self.assertIn("const HOT=3,", self.W)
@@ -155,7 +181,7 @@ o.d2=decide(f(933,[T("宇宙",2,true)],{fresh:false}),M());o.dold=decide(f(933,[
     @unittest.skipUnless(shutil.which("node"), "node is needed")
     def test_a_hot_stock_is_read_until_the_next_one(self):
         o = self.run_js("""
-const S=(code,x,late,chg=30)=>({code,name:"架空"+code+"（"+code+"）",x,chg,late:!!late}),N=()=>({day:"d",seen:{},now:"",at:-999}),m=N(),f=(min,stocks,z)=>({now:{day:"d",min},fresh:true,feedAge:3,stocks,...z}),A=S("A",31.6);
+const S=(code,x,late,chg=30)=>({code,name:"架空"+code+"（"+code+"）",x,chg,guide:!!late}),N=()=>({day:"d",seen:{},now:"",at:-999}),m=N(),f=(min,stocks,z)=>({now:{day:"d",min},fresh:true,feedAge:3,stocks,...z}),A=S("A",31.6);
 o.low=hot(f(600,[S("Z",2.9)]),m);o.first=hot(f(600,[A]),m);o.soon=hot(f(602,[A]),m);o.again=hot(f(603,[S("A",33,false,-4.2)]),m);
 o.busy=hot(f(606,[A]),m,true);o.skipped=hot(f(607,[A]),m);o.after=hot(f(609,[A]),m);
 o.wait=hot(f(610,[A,S("B",4.48,true)]),m,true);o.next=hot(f(611,[A,S("B",4.48,true)]),m);o.then=hot(f(614,[A,S("B",4.6,true)]),m);
@@ -168,8 +194,8 @@ o.stale=hot(f(640,[S("N",9)],{fresh:false}),m);o.noon=hot(f(690,[S("N",9)]),m);o
         self.assertEqual(o["first"], ["新しく3倍を超えました。架空A、ふだんの31倍、プラス30%。"])
         self.assertEqual(o["again"], ["架空A、ふだんの33倍、マイナス4.2%。"])
         self.assertEqual(o["after"], ["架空A、ふだんの31倍、プラス30%。"])
-        self.assertEqual(o["next"], ["新しく3倍を超えました。架空B、ふだんの4.5倍、プラス30%。倍は約20分おくれです。"])
-        self.assertEqual(o["then"], ["架空B、ふだんの4.6倍、プラス30%。倍は約20分おくれです。"])
+        self.assertEqual(o["next"], ["新しく3倍を超えました。架空B、ふだんの4.5倍、プラス30%。倍は、朝の目安です。"])
+        self.assertEqual(o["then"], ["架空B、ふだんの4.6倍、プラス30%。倍は、朝の目安です。"])
         self.assertEqual("".join(o["many"]).count("架空"), 3)                     # at most 3 new ones in 5 minutes
         self.assertTrue(o["many"][0].startswith("新しく3倍を超えました。架空G"))
         self.assertEqual("".join(o["rest"]).count("架空"), 2)
