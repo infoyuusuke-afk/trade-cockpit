@@ -89,7 +89,10 @@ class Screen(unittest.TestCase):
 
     def test_total_counts_each_word(self):
         self.assertIn('const k=r.skipLabel||"見送り";m[k]=(m[k]||0)+1;', HTML)
-        self.assertIn("'・待ち '+n(\"wait\")+skipCount(list)+'</td>", HTML)
+        # OWNER 2026-12-22: waiting rows are counted by their own words too (待ち when a row has none, 待ち 0 when there is none)
+        self.assertIn("'・負け '+n(\"lose\")+waitCount(list)+skipCount(list)+'</td>", HTML)
+        self.assertIn('if(!w.length)return "・待ち 0";', HTML)
+        self.assertIn('const k=r.waitLabel||"待ち";', HTML)
         self.assertNotIn("(n(\"skip\")?'・見送り '+n(\"skip\"):'')", HTML)
 
 

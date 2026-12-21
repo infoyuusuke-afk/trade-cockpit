@@ -26,7 +26,8 @@ class SharedTable(unittest.TestCase):
         self.assertIn('<span class="hl-badge lose">負け \'+yen(r.resultYen)+\'</span>', self.js)
         # OWNER 2026-11-18: a 0-share row shows its own words (枠が足りず0株 …); 見送り only when a row has none
         self.assertIn('<span class="hl-badge skip">\'+esc(r.skipLabel||"見送り")+\'</span>', self.js)
-        self.assertIn('<span class="hl-badge wait">待ち</span>', self.js)
+        # OWNER 2026-12-22: a row may carry its own words for waiting (保有中／IN待ち); 待ち when it has none
+        self.assertIn('<span class="hl-badge wait">\'+esc(r.waitLabel||"待ち")+\'</span>', self.js)
         self.assertIn(".hl-tbl tr.hl-skip td{opacity:.45}", HTML)
 
     def test_order_band_total(self):
@@ -52,8 +53,10 @@ class SharedTable(unittest.TestCase):
 
 class EachTab(unittest.TestCase):
     def test_swing_and_long(self):
-        self.assertIn('return window.cockpitHoldList?window.cockpitHoldList(rows,label+"（仮想・100株ずつ・費用なし）　含み損の大きい順"):"";', HTML)
-        self.assertIn("holdTable(open,all,label)+(open.length?'<details class=\"ht8-cards\"", HTML)
+        # OWNER 2026-12-22: 買い is written, and the IN待ち rows are at the bottom
+        self.assertIn('return window.cockpitHoldList?window.cockpitHoldList(rows,label+"（仮想・買い100株ずつ・費用なし）　含み損の大きい順・IN待ちは下"):"";', HTML)
+        # OWNER 2026-12-22: the table also gets the time limit, the kind and the IN待ち rows
+        self.assertIn("holdTable(open,all,label,limit,k,pend)+(open.length?'<details class=\"ht8-cards\"", HTML)
         self.assertIn('if(d&&d.classList&&d.classList.contains("ht8-cards"))cardsOpen[d.dataset.k]=d.open;', HTML)
 
     def test_overnight(self):

@@ -18,7 +18,8 @@ class RenovationV1(unittest.TestCase):
 
     def test_switch_and_lists(self):
         b = self.block()
-        self.assertIn('muteShortRebound:true,muteHoldVoice:true,noCloseTabSwitch:true', b)
+        # OWNER 2026-12-22 「SWING 5とVALUE 5のIN・OUTを…分かるようにする」: the hold voice is on again; the switch stays
+        self.assertIn('muteShortRebound:true,muteHoldVoice:false,noCloseTabSwitch:true', b)
         # OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: brain is no longer in the list
         self.assertIn('refTabs:["pre-next","analysts","kioxia-calendar","swing","value","closing-auction"]', b)
         self.assertNotIn('"brain"', b)
@@ -54,7 +55,8 @@ class RenovationV1(unittest.TestCase):
     def test_the_old_voices_and_switch_code_stay(self):
         # 戻すときに使う元の文は残す
         self.assertIn('if(st.first.length<=8)say("ショートリバ初動。"+short(r.name)+"。まだショートしない。")', HTML)
-        self.assertIn('"仮想で入りました、"+yenTxt:"仮想で出ました、"+e.how+"、"+yenTxt', HTML)
+        # the hold voice is on again (2026-12-22) and says 銘柄・向き・株数・値段・理由
+        self.assertIn('"、買い100株、"+(e.what==="IN"?"仮想でIN、"+yenTxt+"、"+(e.gap?"寄りがIN価格より上":"IN価格に届いた"):"仮想でOUT、"+yenTxt+"、"+e.how)', HTML)
         self.assertIn('if(!m.ca)go("closing-auction","ca");', HTML)
 
     def test_gpt_cards_look_like_the_others(self):

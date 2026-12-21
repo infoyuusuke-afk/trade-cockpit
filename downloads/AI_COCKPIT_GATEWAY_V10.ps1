@@ -809,6 +809,30 @@ function Get-HoldTrackView([string]$RuntimeDir) {
     }
 }
 
+# OWNER 2026-12-22 「SWING 5とVALUE 5のIN・OUTを、前もって…分かるようにする」①: RuntimeDir\hold_plan_v1.json (the plan of the next day, fixed after the close by
+# hold_plan.py on this PC; virtual, no account data). Served as-is (the bytes keep their SHA-256) when its flags are safe. Display only.
+function Get-HoldPlanView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'hold_plan_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'HOLD_PLAN_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 1048576) {
+            return (& $fail 'HOLD_PLAN_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-hold-plan-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'HOLD_PLAN_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'HOLD_PLAN_UNREADABLE')
+    }
+}
+
 function Get-MarginKindView([string]$RuntimeDir) {
     $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
     try {
@@ -3695,6 +3719,11 @@ try {
             if ($path -eq '/hold_track.json') {
                 $holdView = Get-HoldTrackView $RuntimeDir
                 Send-Response $stream $holdView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$holdView.body))
+                continue
+            }
+            if ($path -eq '/hold_plan.json') {
+                $holdPlanView = Get-HoldPlanView $RuntimeDir
+                Send-Response $stream $holdPlanView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$holdPlanView.body))
                 continue
             }
             if ($path -eq '/margin_kind.json') {

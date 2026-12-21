@@ -21,7 +21,9 @@ class HoldTimes(unittest.TestCase):
 
     def test_live_in_out_only_with_a_fresh_price_in_the_session(self):
         b = self.block
-        self.assertIn('lp&&Date.now()-lp.at<=30000&&n.wd>=1&&n.wd<=5&&n.hms>="09:00:00"&&n.hms<="15:30:00"', b)
+        # 2026-12-22: the weekday test is kept in a name (weekday=n.wd>=1&&n.wd<=5) and used the same way
+        self.assertIn('weekday=n.wd>=1&&n.wd<=5', b)
+        self.assertIn('lp&&Date.now()-lp.at<=30000&&weekday&&n.hms>="09:00:00"&&n.hms<="15:30:00"', b)
         self.assertIn('String(q.added)<n.day&&px>=lv(q.trigger)', b)
         # a missing level never counts as reached (null -> 0 would fire at once)
         self.assertIn('const how=lv(o.stop)!==null&&px<=o.stop?"損切り":lv(o.target)!==null&&px>=o.target?"利確":null;', b)
@@ -34,7 +36,8 @@ class HoldTimes(unittest.TestCase):
         self.assertIn("e.spoken=true;saveMem();", b)
         self.assertNotIn("orderCard", b)
         # 『スイング、三菱商事、8058、仮想で入りました、5,375円』: 仮想 is always said
-        self.assertIn('"仮想で入りました、"+yenTxt:"仮想で出ました、"+e.how+"、"+yenTxt', b)
+        # OWNER 2026-12-22: 「銘柄・向き・株数・値段・理由」 — 仮想 is still always said
+        self.assertIn('"仮想でIN、"+yenTxt+"、"+(e.gap?"寄りがIN価格より上":"IN価格に届いた"):"仮想でOUT、"+yenTxt+"、"+e.how', b)
         for banned in ("RssOrder", "real_positions", "orderCardCopy"):
             self.assertNotIn(banned, b)
 

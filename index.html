@@ -829,7 +829,8 @@ document.addEventListener("DOMContentLoaded",()=>{
 // - 声を3つ止める：スイング・長期の「仮想で入りました・出ました」、ショートリバ、15:23の引けの板寄せへの自動切替（表示と記録は続く）
 // 画面の並びと声だけの変更。データ・記録・注文の仕組みは変えない。戻すときは下の一覧から外すだけ。
 (()=>{
-  const R={version:"2026-11-27-v1",muteShortRebound:true,muteHoldVoice:true,noCloseTabSwitch:true,
+  // OWNER 2026-12-22 「SWING 5とVALUE 5のIN・OUTを、前もって・その時・記録で分かるようにする」: the voice of the virtual IN / OUT is on again
+  const R={version:"2026-11-27-v1",muteShortRebound:true,muteHoldVoice:false,noCloseTabSwitch:true,
     // OWNER 2026-12-11 「BRAINタブ、下髭タブ参考から除外して上部にだして」: brain is no longer moved into 参考
     refTabs:["pre-next","analysts","kioxia-calendar","swing","value","closing-auction"],
     // audit 7d810e5: ec-plan / ec-past are looked up inside their panel on every refresh, so they are not folded (the panel would make them again)
@@ -4252,7 +4253,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("DOMContentLoaded",()=>{check();setInterval(check,5000);});
 })();
 </script>
-<style>.ht8-live{font-size:13px;margin:4px 0 8px;padding:6px 10px;border:1px solid #f7a600;border-radius:8px;color:#E8EAED}.ht8-sum{color:#C4C9D1;font-size:13px;margin:4px 0 8px}.ht8-none{color:#9AA0AA;font-size:13px;padding:8px}.ht8 table{width:100%;border-collapse:collapse;font-size:13px}.ht8 td,.ht8 th{padding:4px 8px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}.ht8-up{color:#5cddb0}.ht8-dn{color:#f0616c}.ht8-total{color:#E6E8EB;font-size:15px;margin:4px 0 2px}.ht8-total b{font-size:18px;font-variant-numeric:tabular-nums}.ht8-note{color:#9AA0AA;font-size:12px;margin-left:8px}
+<style>.ht8-plan,.ht8-today{margin:4px 0 10px;padding:8px 12px;border:1px solid #3b82f6;border-radius:8px}.ht8-today{border-color:#f7a600}.ht8-noplan{border-color:#9AA0A6}.ht8-plan h3,.ht8-today h3{margin:0 0 6px;font-size:15px;color:#E8EAED}.ht8-plan table,.ht8-today table{width:100%;font-size:13px}.ht8-plan small{color:#9AA0A6}.ht8-end{color:#f7a600}.hl-sub{font-size:12px;color:#9AA0A6}.ht8-live{font-size:13px;margin:4px 0 8px;padding:6px 10px;border:1px solid #f7a600;border-radius:8px;color:#E8EAED}.ht8-sum{color:#C4C9D1;font-size:13px;margin:4px 0 8px}.ht8-none{color:#9AA0AA;font-size:13px;padding:8px}.ht8 table{width:100%;border-collapse:collapse;font-size:13px}.ht8 td,.ht8 th{padding:4px 8px;border-bottom:1px solid #22252A;text-align:left;white-space:nowrap}.ht8-up{color:#5cddb0}.ht8-dn{color:#f0616c}.ht8-total{color:#E6E8EB;font-size:15px;margin:4px 0 2px}.ht8-total b{font-size:18px;font-variant-numeric:tabular-nums}.ht8-note{color:#9AA0AA;font-size:12px;margin-left:8px}
 .ht8 .ht8-tbl{margin:4px 0 8px;font-variant-numeric:tabular-nums}.ht8 .ht8-tbl th{color:#9AA0AA;font-weight:600;font-size:12px}.ht8 .ht8-tbl .r{text-align:right}
 .ht8 .ht8-tbl td{padding:6px 8px}.ht8-tag{display:block;color:#9AA0AA;font-size:11px}
 .ht8-bar{position:relative;display:inline-block;width:110px;height:8px;border-radius:4px;background:#2A2D33;vertical-align:middle}
@@ -4294,12 +4295,15 @@ document.addEventListener("DOMContentLoaded",()=>{
   const yen=v=>!fin(v)?"—":(Number(v)>0?"+":Number(v)<0?"−":"")+Math.abs(Math.round(Number(v))).toLocaleString("ja-JP")+"円";
   const pct=v=>!fin(v)?"—":(Number(v)>0?"+":Number(v)<0?"−":"")+Math.abs(Number(v)).toFixed(2)+"%";
   const cls=v=>!fin(v)||Number(v)===0?"":Number(v)>0?"hl-up":"hl-dn";
-  const badge=r=>r.result==="win"?'<span class="hl-badge win">勝ち '+yen(r.resultYen)+'</span>':r.result==="lose"?'<span class="hl-badge lose">負け '+yen(r.resultYen)+'</span>':
-    r.result==="skip"?'<span class="hl-badge skip">'+esc(r.skipLabel||"見送り")+'</span>':'<span class="hl-badge wait">待ち</span>';
+  const badge=r=>r.endLabel&&(r.result==="win"||r.result==="lose")?'<span class="hl-badge '+r.result+'">'+esc(r.endLabel)+' '+yen(r.resultYen)+'</span>':   // OWNER 2026-12-22: 終わり
+    r.result==="win"?'<span class="hl-badge win">勝ち '+yen(r.resultYen)+'</span>':r.result==="lose"?'<span class="hl-badge lose">負け '+yen(r.resultYen)+'</span>':
+    r.result==="skip"?'<span class="hl-badge skip">'+esc(r.skipLabel||"見送り")+'</span>':'<span class="hl-badge wait">'+esc(r.waitLabel||"待ち")+'</span>';   // OWNER 2026-12-22: 保有中／IN待ち
   // OWNER 2026-11-18 「枠が足りない銘柄は『枠が足りず0株（要る金額・残りの枠）』…次の日の結果でも『見送り』ではなく同じ言葉にする。合計の数も直す」:
   // a 0-share row carries its own words (skipLabel); the total counts each word apart, 見送り only for a row without words.
   const skipCount=list=>{const m={};list.filter(r=>r.result==="skip").forEach(r=>{const k=r.skipLabel||"見送り";m[k]=(m[k]||0)+1;});
     return Object.keys(m).map(k=>"・"+esc(k)+" "+m[k]).join("");};   // audit 351ad58: escaped
+  const waitCount=list=>{const w=list.filter(r=>r.result==="wait"),m={};if(!w.length)return "・待ち 0";
+    w.forEach(r=>{const k=r.waitLabel||"待ち";m[k]=(m[k]||0)+1;});return Object.keys(m).map(k=>"・"+esc(k)+" "+m[k]).join("");};
   window.cockpitHoldList=(rows,caption)=>{
     const list=(rows||[]).slice().sort((a,b)=>(a.result==="skip")-(b.result==="skip")||(fin(a.yen)?Number(a.yen):1e15)-(fin(b.yen)?Number(b.yen):1e15));
     if(!list.length)return '<div class="hl-wrap"><div class="hl-cap">'+esc(caption||"")+'</div><div class="hl-g">保有・持ち越しはありません</div></div>';
@@ -4319,7 +4323,7 @@ document.addEventListener("DOMContentLoaded",()=>{
           '<td class="'+(near?"hl-dn":"")+'">'+pct(r.stopPct)+'</td><td>'+pct(r.targetPct)+'</td><td>'+esc(r.days||"—")+'</td></tr>'+
           (r.sub?'<tr class="'+(r.result==="skip"?"hl-skip":"")+'"><td></td><td colspan="9" class="hl-sub">'+esc(r.sub)+'</td></tr>':'');
       }).join("")+
-      '<tr class="hl-total"><td>合計</td><td>勝ち '+n("win")+'・負け '+n("lose")+'・待ち '+n("wait")+skipCount(list)+'</td><td></td>'+
+      '<tr class="hl-total"><td>合計</td><td>勝ち '+n("win")+'・負け '+n("lose")+waitCount(list)+skipCount(list)+'</td><td></td>'+
       '<td><span class="hl-sh">'+sh.toLocaleString("ja-JP")+'<small>株</small></span></td><td></td><td></td><td class="'+cls(tot)+'"><b>'+yen(tot)+'</b></td><td></td><td></td><td></td></tr></table></div>';
   };
 })();
@@ -4364,15 +4368,42 @@ document.addEventListener("DOMContentLoaded",()=>{
   // entry), the day count and the entry time. The same numbers as the cards (valued()); the cards stay below, folded. Display only.
   const cardsOpen={};
   document.addEventListener("toggle",ev=>{const d=ev.target;if(d&&d.classList&&d.classList.contains("ht8-cards"))cardsOpen[d.dataset.k]=d.open;},true);
-  function holdTable(open,closed,label){
-    const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  // OWNER 2026-12-22 「SWING 5とVALUE 5のIN・OUTを、前もって・その時・記録で分かるようにする」:
+  // ① the plan of the day: hold_plan.py fixes it after the close (/hold_plan.json, its SHA-256 in a ledger); shown on top as a card, said at 8:45
+  // ② at an IN / OUT the voice says at once 銘柄・向き・株数・値段・理由; the time limit is told in the morning and said at the close
+  // ③ every row: the time it was decided, the IN and the OUT (time and price); 保有中／IN待ち／終わり; today's IN / OUT with times on top
+  // The rules (hold_track.py, 16:3x, daily bars) are not changed: what is seen during the session is marked as such, the record confirms it.
+  const nm=x=>String(x&&x.name||"").replace(/（[0-9A-Z]{4}）$/,"");
+  const hm=t=>{const m=String(t||"").match(/^\d{4}-(\d\d)-(\d\d)[ T](\d\d:\d\d)/);return m?m[1]+"/"+m[2]+" "+m[3]:"";};
+  const lastDay=(o,limit)=>Number.isFinite(Number(o.days))&&Number(o.days)+1>=limit;      // last_day is before the day shown
+  let plan=null,planSha="";
+  function planNow(){const t=jnow().day;return plan&&plan.for_day>=t?plan:null;}
+  function planItem(k,code,hold){return plan?plan.items.find(i=>i.kind===k&&i.code===String(code)&&(hold?i.what!=="IN予定":i.what==="IN予定"))||null:null;}
+  function decidedOf(k,code,hold){
+    const i=planItem(k,code,hold);if(!plan)return "予定のファイルなし";if(!i)return "—";
+    const t=hold?i.in_decided_at:i.decided_at;return t?hm(t):"記録を始める前";
+  }
+  const pxNow=c=>{const lp=window.cockpitLivePrices,x=lp&&Date.now()-lp.at<=30000?Number(lp.rows&&lp.rows[String(c)]):NaN;return Number.isFinite(x)&&x>0?x:null;};
+  const in100=c=>{const lp=window.cockpitLivePrices,lq=window.cockpitLastPrices,a=!!((lp&&lp.rows&&Object.keys(lp.rows).length)||(lq&&lq.rows&&Object.keys(lq.rows).length));
+    return !a?null:!!((lp&&lp.rows&&String(c) in lp.rows)||(lq&&lq.rows&&String(c) in lq.rows));};
+  const evOf=(k,code,what)=>{const m=liveMem&&liveMem.day===jnow().day?liveMem.ev[k+"|"+code+"|"+what]:null;return m||null;};
+  function holdTable(open,closed,label,limit,k,pend){
+    const today=jnow().day;
     const dist=(lv,p)=>{const x=Number(lv);return Number.isFinite(x)&&x>0&&p?((x/p-1)*100):null;};
-    const rows=open.map(o=>{const v=valued(o);return {name:String(o.name||"").replace(/（[0-9A-Z]{4}）$/,""),code:String(o.code),side:1,shares:100,price:v.price,pct:v.pct,yen:v.yen,
-        stopPct:dist(o.stop,v.price),targetPct:dist(o.target,v.price),days:o.days+"日目",result:"wait",note:v.live?"":v.tag};})
+    const inTxt=o=>o.entry_day?"IN "+md(o.entry_day)+" "+(o.entry_time&&(o.entry_time_src==="歩み値"||o.entry_time_src==="引け")?o.entry_time:"時刻の記録なし")+" "+num(o.entry)+"円":"IN —";
+    const rows=pend.map(q=>{const c=String(q.code),p=pxNow(c),e=evOf(k,c,"IN");
+        return {name:nm(q),code:c,side:1,shares:100,price:p,pct:null,yen:null,stopPct:dist(q.stop,p),targetPct:dist(q.target,p),days:"IN待ち",result:"wait",
+          waitLabel:e?"保有中（場中にIN）":"IN待ち",note:"IN価格 "+num(q.trigger)+"円"+(in100(c)===false?"・100銘柄の外（16:00に日足で決まる）":""),
+          sub:"決めた "+decidedOf(k,c,false)+"・"+(e?"IN "+md(today)+" "+e.at+" "+num(e.level)+"円（場中・16:00の記録で確定）":"IN —")+"・OUT —"};})
+      .concat(open.map(o=>{const v=valued(o),c=String(o.code),e=evOf(k,c,"OUT");return {name:nm(o),code:c,side:1,shares:100,price:v.price,pct:v.pct,yen:v.yen,
+        stopPct:dist(o.stop,v.price),targetPct:dist(o.target,v.price),days:o.days+"日目",result:"wait",waitLabel:e?"終わり（場中）":o.entry_day===today?"保有中（今日IN）":"保有中",
+        note:[lastDay(o,limit)?"今日の引けで期限（"+limit+"営業日目）":"",v.live?"":v.tag].filter(Boolean).join("・"),
+        sub:"決めた "+decidedOf(k,c,true)+"・"+inTxt(o)+"・"+(e?"OUT "+md(today)+" "+e.at+" "+num(e.level)+"円 "+e.how+"（場中・16:00の記録で確定）":"OUT —")};}))
       .concat(closed.filter(x=>String(x.exit_day||"")===today).map(x=>{const y=Number.isFinite(Number(x.exit))&&Number.isFinite(Number(x.entry))?Math.round((Number(x.exit)-Number(x.entry))*100):null;
-        return {name:String(x.name||"").replace(/（[0-9A-Z]{4}）$/,""),code:String(x.code),side:1,shares:100,price:x.exit,pct:x.pct,yen:y,stopPct:null,targetPct:null,days:"今日出た",
-          result:y===null?"wait":y>0?"win":"lose",resultYen:y,note:String(x.how||"")+"で出た"};}));
-    return window.cockpitHoldList?window.cockpitHoldList(rows,label+"（仮想・100株ずつ・費用なし）　含み損の大きい順"):"";
+        return {name:nm(x),code:String(x.code),side:1,shares:100,price:x.exit,pct:x.pct,yen:y,stopPct:null,targetPct:null,days:"今日出た",
+          result:y===null?"wait":y>0?"win":"lose",resultYen:y,endLabel:"終わり",waitLabel:"終わり",note:String(x.how||"")+"で出た",
+          sub:"決めた "+decidedOf(k,x.code,true)+"・"+inTxt(x)+"・OUT "+md(x.exit_day)+" "+(x.exit_time||"時刻の記録なし")+" "+num(x.exit)+"円 "+String(x.how||"")};}));
+    return window.cockpitHoldList?window.cockpitHoldList(rows,label+"（仮想・買い100株ずつ・費用なし）　含み損の大きい順・IN待ちは下"):"";
   }
   // what was seen during the session today (kept in this browser for the day), spoken once each
   const LKEY="cockpitHoldLiveV1";
@@ -4384,11 +4415,27 @@ document.addEventListener("DOMContentLoaded",()=>{
     return liveMem;
   }
   const saveMem=()=>{try{localStorage.setItem(LKEY,JSON.stringify(liveMem));}catch(_){}};
+  // the IN待ち and the holds ending at today's close: from the fixed plan of today, else (no file) from the record (said so)
+  function todayPlan(k,st,limit){
+    const p=planNow(),t=jnow().day;
+    if(p&&p.for_day===t)return {file:true,pend:p.items.filter(i=>i.kind===k&&i.what==="IN予定"),ends:p.items.filter(i=>i.kind===k&&i.ends_at_close)};
+    return {file:false,pend:Object.values(st.pending||{}).filter(q=>String(q.added||"")<t),ends:(st.open||[]).filter(o=>lastDay(o,limit))};
+  }
   function watch(){
     const d=held,lp=window.cockpitLivePrices,n=jnow();
     if(!d||d.real_submit_allowed!==false)return;
-    const mem=memOf(n.day);
-    if(lp&&Date.now()-lp.at<=30000&&n.wd>=1&&n.wd<=5&&n.hms>="09:00:00"&&n.hms<="15:30:00"){
+    const mem=memOf(n.day),weekday=n.wd>=1&&n.wd<=5;
+    // ① 8:45: the plan of the day, one sentence a kind, then each hold that ends at today's close
+    if(weekday&&n.hms>="08:45:00"&&n.hms<"09:00:00")[["swing","スイング",20],["value","長期",60]].forEach(([k,lab,limit])=>{
+      const st=d[k];if(!st||mem.ev[k+"|PLAN"])return;
+      const tp=todayPlan(k,st,limit),p=tp.pend.map(nm);let s=lab+"、今日のIN予定は"+p.length+"銘柄、",i=0;
+      while(i<p.length&&(s+p[i]).length<=64)s+=(i?"、":"")+p[i++];
+      mem.ev[k+"|PLAN"]={kind:k,lab,what:"PLAN",spoken:false,text:p.length?s+(i<p.length?"、ほか"+(p.length-i)+"銘柄":"")+"。":lab+"、今日のIN予定はありません。"};
+      tp.ends.forEach(o=>{mem.ev[k+"|"+o.code+"|END"]={kind:k,lab,what:"END",code:String(o.code),name:o.name,spoken:false,
+        text:lab+"、"+nm(o)+"、"+o.code+"、買い100株、今日の引けで期限の手じまいの予定です。"};});
+      saveMem();
+    });
+    if(lp&&Date.now()-lp.at<=30000&&weekday&&n.hms>="09:00:00"&&n.hms<="15:30:00"){
       [["swing","スイング"],["value","長期"]].forEach(([k,lab])=>{
         const st=d[k];if(!st)return;
         const now=c=>{const x=Number(lp.rows&&lp.rows[String(c)]);return Number.isFinite(x)&&x>0?x:null;};
@@ -4398,7 +4445,9 @@ document.addEventListener("DOMContentLoaded",()=>{
           const key=k+"|"+q.code+"|IN",px=now(q.code);
           // from the next trading day after the listing, as the 16:00 run counts it
           if(px!==null&&lv(q.trigger)!==null&&/^\d{4}-\d{2}-\d{2}$/.test(String(q.added||""))&&String(q.added)<n.day&&px>=lv(q.trigger)&&!mem.ev[key])
-            mem.ev[key]={kind:k,lab,code:String(q.code),name:q.name,what:"IN",at:n.hms,price:px,level:Number(q.trigger),stop:Number(q.stop),target:Number(q.target),spoken:false};
+            mem.ev[key]={kind:k,lab,code:String(q.code),name:q.name,what:"IN",at:n.hms,price:px,level:Number(q.trigger),stop:Number(q.stop),target:Number(q.target),spoken:false,
+              // opened above the IN price -> the record's entry is the opening price (max(寄り, IN価格)): that price is said, with 約
+              ...(n.hms<"09:01:00"&&px>Number(q.trigger)?{gap:true,level:px}:{})};
         });
         (st.open||[]).map(o=>({code:String(o.code),name:o.name,stop:Number(o.stop),target:Number(o.target),after:""}))
           .concat(Object.values(mem.ev).filter(e=>e.kind===k&&e.what==="IN").map(e=>({code:e.code,name:e.name,stop:e.stop,target:e.target,after:e.at})))
@@ -4410,23 +4459,58 @@ document.addEventListener("DOMContentLoaded",()=>{
       });
       saveMem();
     }
+    // ② the time limit at the close: the hold ends at today's closing price (the last MS2 price of the day)
+    if(weekday&&n.hms>="15:30:00"&&n.hms<"15:45:00")[["swing","スイング",20],["value","長期",60]].forEach(([k,lab,limit])=>{
+      const st=d[k];if(!st)return;
+      (st.open||[]).filter(o=>lastDay(o,limit)).forEach(o=>{
+        const key=k+"|"+o.code+"|OUT";if(mem.ev[key])return;
+        const lq=window.cockpitLastPrices,x=lq&&lq.day===n.day?Number(lq.rows&&lq.rows[String(o.code)]):NaN;
+        mem.ev[key]={kind:k,lab,code:String(o.code),name:o.name,what:"OUT",how:"期限",at:"15:30",price:Number.isFinite(x)&&x>0?x:null,level:Number.isFinite(x)&&x>0?x:null,close:true,spoken:false};
+        saveMem();
+      });
+    });
     // one sentence per look, once per event; not while the real account's stop-loss band is on (its voice comes first, this waits)
     const g=typeof window.realGuardFresh==="function"?window.realGuardFresh():null,stopOn=!!(g&&Array.isArray(g.stop)&&g.stop.length);
     const e=Object.values(mem.ev).find(x=>!x.spoken);
-    if(window.cockpitRenovation&&window.cockpitRenovation.muteHoldVoice)return;   // OWNER 2026-11-27 版1：スイング・長期の仮想のIN・OUTの声は止める（表示と記録は続く）
+    if(window.cockpitRenovation&&window.cockpitRenovation.muteHoldVoice)return;   // OWNER 2026-11-27 版1で止め、2026-12-22 に戻した（スイッチは残す）
     if(e&&!stopOn&&typeof window.cockpitSpeak==="function"){
       e.spoken=true;saveMem();
       const nm=String(e.name||"").replace(/（[0-9A-Z]{4}）$/,"");
-      // OWNER 2026-11-12: 『スイング、三菱商事、8058、仮想で入りました、5,375円』（仮想と必ず言う）. cockpitSpeak keeps the voice OFF switch.
-      const yenTxt=Number(e.level).toLocaleString("ja-JP",{maximumFractionDigits:1})+"円";
-      try{window.cockpitSpeak(e.lab+"、"+nm+"、"+e.code+"、"+(e.what==="IN"?"仮想で入りました、"+yenTxt:"仮想で出ました、"+e.how+"、"+yenTxt),"WATCH");}catch(_){}
+      // OWNER 2026-11-12 『…仮想で入りました…』（仮想と必ず言う）→ 2026-12-22 「銘柄・向き・株数・値段・理由」. cockpitSpeak keeps the voice OFF switch.
+      const yenTxt=e.level===null||e.level===undefined?"引けの値":(e.gap?"約":"")+Number(e.level).toLocaleString("ja-JP",{maximumFractionDigits:1})+"円";
+      try{window.cockpitSpeak(e.text||(e.lab+"、"+nm+"、"+e.code+"、買い100株、"+(e.what==="IN"?"仮想でIN、"+yenTxt+"、"+(e.gap?"寄りがIN価格より上":"IN価格に届いた"):"仮想でOUT、"+yenTxt+"、"+e.how)),"WATCH");}catch(_){}
     }
   }
-  function liveLine(k){
-    const m=liveMem&&liveMem.day===jnow().day?Object.values(liveMem.ev).filter(e=>e.kind===k):[];
-    if(!m.length)return "";
-    return '<p class="ht8-live">今日の場中の検出（MS2・16:00の記録で確定）：'+m.map(e=>'<b class="'+(e.what==="IN"||e.how==="利確"?'ht8-up':'ht8-dn')+'">'+(e.what==="IN"?"IN":"OUT "+esc(e.how))+'</b> '+
-      esc(String(e.name||"").replace(/（[0-9A-Z]{4}）$/,""))+'('+esc(e.code)+') '+esc(e.at)+' '+num(e.price)+'円').join("／")+'</p>';
+  // ① the card of the plan (the fixed file), on top of the tab
+  function planCard(st,k,limit){
+    const p=planNow(),t=jnow().day;
+    if(!p){const tp=todayPlan(k,st,limit);
+      return '<div class="ht8-plan ht8-noplan"><h3>今日の予定：ファイルがありません</h3><small>予定は毎日の引け後（16:40）に固定してファイルに残します。下は記録（hold_track）から出した目安です：IN待ち '+
+        (tp.pend.map(q=>esc(nm(q))+'('+esc(q.code)+') '+num(q.trigger)+'円').join("／")||"なし")+(tp.ends.length?'・今日の引けで期限：'+tp.ends.map(o=>esc(nm(o))+'('+esc(o.code)+')').join("／"):'')+'</small></div>';}
+    const day=p.for_day===t?"今日":md(p.for_day)+"（次の営業日）",items=p.items.filter(i=>i.kind===k),pend=items.filter(i=>i.what==="IN予定"),ends=items.filter(i=>i.ends_at_close);
+    const rows=pend.map(i=>{const c=String(i.code),x=pxNow(c),tr=Number(i.in_price),gap=x&&tr>0?(tr/x-1)*100:null,e=evOf(k,c,"IN"),out=in100(c)===false;
+      return '<tr><td><b>'+esc(nm(i))+'</b>（'+esc(c)+'）</td><td class="ht8-up">'+esc(i.side)+' '+esc(i.shares)+'株</td><td><b>'+num(i.in_price)+'</b>円</td><td>'+(x?num(x):"—")+'</td><td class="'+(e?"ht8-up":"")+'">'+
+        (e?"IN "+esc(e.at):gap===null?"—":gap<=0?"届いた":"あと"+gap.toFixed(2)+"%")+'</td><td>'+num(i.stop)+'</td><td>'+num(i.target)+'</td><td>'+esc(i.decided_at?hm(i.decided_at):"記録を始める前")+'</td><td>'+
+        (out?'<span class="ht8-dn">100銘柄の外：場中は見られず16:00に日足で決まる</span>':in100(c)?"場中に見つけて声":"—")+'</td></tr>';}).join("");
+    return '<div class="ht8-plan"><h3>'+day+'の予定（'+esc(hm(p.decided_at))+'に固定'+(planSha?'・SHA-256 '+esc(planSha.slice(0,12)):'')+'）</h3>'+
+      (pend.length?'<table data-keep-table><tr><th>IN予定</th><th>向き・株数</th><th>IN価格</th><th>今の値</th><th>IN価格まで</th><th>損切り</th><th>利確</th><th>決めた時刻</th><th>場中</th></tr>'+rows+'</table>':'<p class="ht8-sum">'+day+'のIN予定はありません</p>')+
+      (ends.length?'<p class="ht8-sum ht8-end">'+day+'の引けで期限の手じまい：'+ends.map(i=>esc(nm(i))+'('+esc(i.code)+') '+esc(i.day_no)+'営業日目').join("／")+'</p>':'')+
+      '<small>入る：'+esc(p.rule_in)+'。出る：'+esc(p.rule_out)+'。8:45に'+(p.for_day===t?"":"その日の")+'予定を声で読みます。売買の合図ではありません</small></div>';
+  }
+  // ③ today's IN / OUT with times, on top: seen during the session, and what the 16:00 record decided
+  function todayList(k){
+    const t=jnow().day,st=held&&held[k]||{},m=liveMem&&liveMem.day===t?Object.values(liveMem.ev).filter(e=>e.kind===k&&(e.what==="IN"||e.what==="OUT")):[];
+    const rec=(st.open||[]).concat(st.closed||[]).filter(o=>o.entry_day===t).map(o=>({what:"IN",o,at:o.entry_time_src==="歩み値"?o.entry_time:"",price:o.entry,how:""}))
+      .concat((st.closed||[]).filter(o=>o.exit_day===t).map(o=>({what:"OUT",o,at:o.exit_time||"",price:o.exit,how:o.how||""})));
+    const L=m.map(e=>{const r=rec.find(x=>x.what===e.what&&String(x.o.code)===e.code);return {at:e.at,what:e.what,name:nm(e),code:e.code,price:r?r.price:e.level,how:e.what==="IN"?(e.gap?"寄りがIN価格より上":"IN価格に届いた"):e.how,
+        src:r?"場中に見つけ、16:00の記録で確定":"場中に見つけた（16:00の記録で確定）"};})
+      .concat(rec.filter(r=>!m.some(e=>e.what===r.what&&e.code===String(r.o.code))).map(r=>({at:r.at||"時刻の記録なし",what:r.what,name:nm(r.o),code:String(r.o.code),price:r.price,
+        how:r.what==="IN"?"IN価格に届いた":r.how,src:"16:00の記録（場中には見つけていない）"})))
+      .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+    if(!L.length)return '<p class="ht8-sum">今日のIN・OUT：まだありません</p>';
+    return '<div class="ht8-today"><h3>今日のIN・OUT</h3><table data-keep-table><tr><th>時刻</th><th></th><th>銘柄</th><th>向き・株数</th><th>値段</th><th>理由</th><th>出どころ</th></tr>'+
+      L.map(x=>'<tr><td>'+esc(x.at)+'</td><td><b class="'+(x.what==="IN"||x.how==="利確"?"ht8-up":"ht8-dn")+'">'+x.what+'</b></td><td>'+esc(x.name)+'（'+esc(x.code)+'）</td><td>買い 100株</td><td>'+
+        (x.price===null||x.price===undefined?"引けの値":num(x.price)+"円")+'</td><td>'+esc(x.how)+'</td><td><small>'+esc(x.src)+'</small></td></tr>').join("")+'</table></div>';
   }
   function body(st,label,limit,k){
     const open=st.open||[],pend=Object.values(st.pending||{}),closed=(st.closed||[]).slice(-5).reverse(),all=st.closed||[];
@@ -4435,14 +4519,17 @@ document.addEventListener("DOMContentLoaded",()=>{
     const plSum=open.length?'<p class="ht8-total">含み損益の合計（100株ずつ）：<b class="'+(tot>0?'ht8-up':tot<0?'ht8-dn':'')+'">'+(known.length?yen(tot):'値なし')+'</b>'+
       (known.length<open.length?'<span class="ht8-note">（値のない'+(open.length-known.length)+'銘柄は入っていません）</span>':'')+
       (closeOnly?'<span class="ht8-note">（'+closeOnly+'銘柄は場中の値ではなく最後の値・終値）</span>':'')+'</p>':'';
-    return liveLine(k)+plSum+'<p class="ht8-sum">保有 '+open.length+'銘柄・IN待ち '+pend.length+'銘柄・終わった '+all.length+'回'+(all.length?'（勝ち '+win+'回）':'')+'／損切り・利確・'+limit+'営業日で手じまい</p>'+
-      holdTable(open,all,label)+(open.length?'<details class="ht8-cards" data-k="'+k+'"'+(cardsOpen[k]?' open':'')+'><summary>カードで見る（前の形）</summary><div class="scalp-strip">'+open.map(x=>card(x,label)).join("")+'</div></details>':'')+
-      (pend.length?'<p class="ht8-sum">IN待ち：'+pend.map(x=>esc(String(x.name||"").replace(/（[0-9A-Z]{4}）$/,""))+"("+esc(x.code)+") "+num(x.trigger)+"円").join("／")+'</p>':'')+
+    return planCard(st,k,limit)+todayList(k)+plSum+'<p class="ht8-sum">保有 '+open.length+'銘柄・IN待ち '+pend.length+'銘柄・終わった '+all.length+'回'+(all.length?'（勝ち '+win+'回）':'')+'／損切り・利確・'+limit+'営業日で手じまい</p>'+
+      holdTable(open,all,label,limit,k,pend)+(open.length?'<details class="ht8-cards" data-k="'+k+'"'+(cardsOpen[k]?' open':'')+'><summary>カードで見る（前の形）</summary><div class="scalp-strip">'+open.map(x=>card(x,label)).join("")+'</div></details>':'')+
       (closed.length?'<table data-keep-table><tr><th>銘柄</th><th>入り（日時・値段）</th><th>出（日時・値段）</th><th>理由</th><th>損益</th></tr>'+closed.map(x=>'<tr><td>'+esc(String(x.name||"").replace(/（[0-9A-Z]{4}）$/,""))+'('+esc(x.code)+')</td><td>'+esc(tm(x.entry_day,x.entry_time,x.entry_time_src))+' '+num(x.entry)+'</td><td>'+esc(tm(x.exit_day,x.exit_time,x.exit_time_src))+' '+num(x.exit)+'</td><td>'+esc(x.how)+'</td><td class="'+(x.pct>=0?'ht8-up':'ht8-dn')+'">'+sgn(x.pct)+'</td></tr>').join("")+'</table>':'');
   }
   let held=null;
   async function load(){
-    let d=null;try{const r=await fetch("/hold_track.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){}
+    let d=null,p=null,s="";try{const r=await fetch("/hold_track.json?t="+Date.now(),{cache:"no-store"});d=r.ok?await r.json():null;}catch(_){}
+    // OWNER 2026-12-22 ①: the plan fixed after the close; its SHA-256 is the one in the ledger (the bytes as served)
+    try{const r=await fetch("/hold_plan.json?t="+Date.now(),{cache:"no-store"});if(r.ok){const b=await r.arrayBuffer();p=JSON.parse(new TextDecoder("utf-8").decode(b));
+      if(window.crypto&&crypto.subtle)s=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b))).map(x=>x.toString(16).padStart(2,"0")).join("");}}catch(_){p=null;s="";}
+    plan=p&&p.schema_version==="100b-v10-hold-plan-v1"&&p.real_submit_allowed===false&&p.trade_instruction===false&&Array.isArray(p.items)?p:null;planSha=plan?s:"";
     held=d;paint();
   }
   // the file changes once a day; the prices move every few seconds, so the cards are drawn again every 10 s from the same file
