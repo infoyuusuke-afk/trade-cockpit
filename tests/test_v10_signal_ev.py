@@ -54,20 +54,25 @@ class Replay(unittest.TestCase):
             ("D.T", "09:21:00", 995), ("D.T", "10:00:00", 1001),
         ])
         table = ev.build(self.records, now=NOW)
-        self.assertEqual(table["counts"], {"signals": 5, "filled": 3, "not_filled": 1, "invalid": 1, "overlapping_skipped": 0})
+        self.assertEqual(table["counts"], {"signals": 5, "filled": 3, "not_filled": 1, "invalid": 1, "overlapping_skipped": 0, "unknown": 0})
         buy_stats = table["by_strategy"]["OR15押し目|買いサイン"]
         self.assertEqual(buy_stats["n"], 2)
         self.assertEqual(buy_stats["exits"], {"TARGET": 1, "TIME_EXIT": 1})
         c_gross = (1005 / 1001 - 1) * 100   # C fills at the 1001 tick, not at the 1000 entry
         self.assertAlmostEqual(buy_stats["gross_ev_pct"], (1.0 + c_gross) / 2, places=3)
-        # 楽天ゼロコース: no commission; 制度信用 buyer interest 2.80 %/year for one day
-        self.assertAlmostEqual(buy_stats["ev_pct"], (1.0 + c_gross) / 2 - 2.80 / 365, places=3)
-        self.assertAlmostEqual(buy_stats["breakeven_slippage_pct_per_side"], ((1.0 + c_gross) / 2 - 2.80 / 365) / 2, places=3)
+        # 楽天ゼロコース: no commission; 制度信用 buyer interest 2.80 %/year for one day (the former light cost)
+        self.assertAlmostEqual(buy_stats["light_ev_pct"], (1.0 + c_gross) / 2 - 2.80 / 365, places=3)
+        # OWNER 2026-11-17 strict cost: + 0.10 % round trip + one tick (1 yen under 3,000) at the fill and at the exit
+        strict = ((0.10 + 100 / 1000 + 100 / 1010) + (0.10 + 100 / 1001 + 100 / 1005)) / 2
+        self.assertAlmostEqual(buy_stats["ev_pct"], (1.0 + c_gross) / 2 - 2.80 / 365 - strict, places=3)
+        self.assertEqual(buy_stats["cost_basis"], "STRICT")
+        self.assertAlmostEqual(buy_stats["breakeven_slippage_pct_per_side"], ((1.0 + c_gross) / 2 - 2.80 / 365 - strict) / 2, places=3)
         self.assertEqual(buy_stats["status"], "INSUFFICIENT")
         short_stats = table["by_strategy"]["OR15戻り|空売りサイン"]
         self.assertEqual(short_stats["exits"], {"STOP": 1})
         self.assertAlmostEqual(short_stats["gross_ev_pct"], -1.0, places=3)
-        self.assertAlmostEqual(short_stats["ev_pct"], -1.0 - 1.10 / 365, places=3)  # 貸株料 1.10 %/year, one day
+        self.assertAlmostEqual(short_stats["ev_pct"], -1.0 - 1.10 / 365 - (0.10 + 100 / 1000 + 100 / 1010), places=3)  # 貸株料 1.10 %/year, one day + strict
+        self.assertAlmostEqual(short_stats["light_ev_pct"], -1.0 - 1.10 / 365, places=3)
         self.assertEqual(table["assumptions"]["commission_pct_per_side"], 0.0)
         self.assertIs(table["real_submit_allowed"], False)
         self.assertIs(table["trade_instruction"], False)
@@ -156,6 +161,13 @@ class RuleShadow(unittest.TestCase):
         self.assertEqual(r2["n"], 1)
         # short: target 1000 - 3*10 = 970 not reached in 60 min; exits at the last tick by 10:31
         self.assertEqual((r2["recent"][0]["exit"], r2["recent"][0]["exit_price"]), ("TIME_EXIT", 985))
+        # OWNER 2026-12-10 「勝率順、最近20回の成績順など」: the newest 20 trades have the same figures (here the one trade)
+        self.assertEqual((r1["last20"]["n"], r1["last20"]["ev_pct"], r1["last20"]["win_rate_pct"], r1["last20"]["days"]), (1, r1["ev_pct"], r1["win_rate_pct"], 1))
+        self.assertEqual(ev.stats([{"return_pct": x, "gross_pct": x, "exit": "TARGET"} for x in range(30)][-20:])["n"], 20)
+        # 上位3日抜き: the 3 best days are left out whole; with one day nothing is left
+        self.assertEqual(r1["ex_top3"], {"n": 0, "ev_pct": None, "days_left_out": 1})
+        rows = [{"day": d, "return_pct": x} for d, x in (("d1", 5.0), ("d1", 1.0), ("d2", 3.0), ("d3", 2.0), ("d4", -1.0), ("d4", 0.5), ("d5", 0.1))]
+        self.assertEqual(ev.ex_top3_days(rows), {"n": 3, "ev_pct": round((-1.0 + 0.5 + 0.1) / 3, 3), "days_left_out": 3})
         self.assertIs(view["real_submit_allowed"], False)
 
     def test_gap_rules_follow_and_fade_from_the_open_to_ten(self):
@@ -169,11 +181,13 @@ class RuleShadow(unittest.TestCase):
         a, b = view["forward"]["R3A_1000"], view["forward"]["R3B_1000"]
         self.assertEqual((a["n"], b["n"]), (1, 1))
         gross = (1030 / 1020 - 1) * 100
-        self.assertAlmostEqual(a["recent"][0]["return_pct"], gross - 2.80 / 365, places=6)   # follow = long
-        self.assertAlmostEqual(b["recent"][0]["return_pct"], -gross - 1.10 / 365, places=6)  # fade = short
+        strict = 0.10 + 100 / 1020 + 100 / 1030   # OWNER 2026-11-17: 0.10 % + one tick in + one tick out
+        self.assertAlmostEqual(a["recent"][0]["return_pct"], gross - 2.80 / 365 - strict, places=6)   # follow = long
+        self.assertAlmostEqual(b["recent"][0]["return_pct"], -gross - 1.10 / 365 - strict, places=6)  # fade = short
         self.assertEqual(sorted(view["gap_rules"]), ["R3A_0915", "R3A_0930", "R3A_1000", "R3B_0915", "R3B_0930", "R3B_1000"])
-        self.assertEqual(view["forward"]["R3A_0915"]["n"], 1)   # 09:00:05 fill, exit at the same tick by 09:15
-        self.assertAlmostEqual(view["forward"]["R3A_0915"]["recent"][0]["return_pct"], -2.80 / 365, places=6)
+        # OWNER 2026-12-18: 09:00:05 fill and no other print by 09:15: the exit is not known, so it is counted apart, not as a flat trade
+        self.assertEqual((view["forward"]["R3A_0915"]["n"], view["forward"]["R3A_0915"]["unknown"]), (0, 1))
+        self.assertEqual((a["unknown"], b["unknown"]), (0, 0))
 
     def test_r4_needs_the_move_from_open_and_r5_a_gap_down(self):
         write_day(self.records, "2026-10-21", [], [("C.T", "15:24:00", 1000), ("E.T", "15:24:00", 1000)])
@@ -212,6 +226,41 @@ class RuleShadow(unittest.TestCase):
         ticks = [("09:21:00", 0, 1000), ("09:30:00", 1, 1010)]
         self.assertEqual(ev.replay(sig, ticks)["exit"], "TARGET")
         self.assertEqual(ev.replay(sig, ticks, target_mult=2, stop_mult=2)["exit"], "TIME_EXIT")
+
+    def test_a_fill_without_any_later_price_is_unknown(self):
+        # OWNER 2026-12-18 「買った後の値段の記録が無い取引は決済済みにせず、UNKNOWNとして別に数える」
+        sig = {"ticker": "A.T", "signal": "買いサイン", "strategy": "OR15押し目", "entry": "1000", "stop": "990", "target1": "1010",
+               "captured_at": "2026-10-22 09:30:00", "signal_bar": "b"}
+        got = ev.replay(sig, [("09:31:00", 0, 1000)])
+        self.assertEqual((got["state"], got["exit"], got["fill_price"], got["exit_limit"]), ("UNKNOWN", None, 1000, "15:20:00"))
+        self.assertFalse({"return_pct", "gross_pct", "exit_price", "exit_time"} & set(got))
+        # a print after the exit time does not show the exit either
+        self.assertEqual(ev.replay(sig, [("09:31:00", 0, 1000), ("15:21:00", 1, 1001)])["state"], "UNKNOWN")
+        got = ev.replay(sig, [("09:31:00", 0, 1000), ("10:40:00", 1, 1001)], max_hold_minutes=60)
+        self.assertEqual((got["state"], got["exit_limit"]), ("UNKNOWN", "10:31:00"))
+        # an unchanged price that WAS recorded is a normal time exit
+        got = ev.replay(sig, [("09:31:00", 0, 1000), ("10:00:00", 1, 1000)])
+        self.assertEqual((got["state"], got["exit"], got["gross_pct"]), ("FILLED", "TIME_EXIT", 0.0))
+
+    def test_unknown_is_counted_apart_everywhere(self):
+        buy = "買いサイン"
+        sigs = [("09:20:00", "A.T", buy, "OR15押し目", 1000, 990, 1010), ("09:40:00", "A.T", buy, "OR15押し目", 1000, 990, 1010),
+                ("09:20:00", "B.T", buy, "OR15押し目", 1000, 990, 1010)]
+        ticks = [("A.T", "09:21:00", 1000), ("B.T", "09:21:00", 1000), ("B.T", "09:30:00", 1025)]
+        write_day(self.records, "2026-10-22", sigs, ticks)
+        head = "captured_at,ticker,name,signal,strategy,signal_bar,entry,stop,target1,market_state,rule,score_pct,source\n"
+        (self.records / "2026-10-22" / "brain_picks.csv").write_text(head + "".join(
+            "2026-10-22 09:20:00,%s,n,%s,OR15押し目,b,1000,990,1010,,R1,0.1,RULE\n" % (t, buy) for t in ("A.T", "B.T")), encoding="utf-8-sig")
+        table = ev.build(self.records, now=NOW)
+        # the second A signal falls while the first is still held (its end is not known before 15:20): skipped
+        self.assertEqual(table["counts"], {"signals": 3, "filled": 1, "not_filled": 0, "invalid": 0, "overlapping_skipped": 1, "unknown": 1})
+        self.assertEqual(table["unknown"], {"OR15押し目|買いサイン": 1, "OR15押し目|買いサイン|A.T": 1})
+        self.assertEqual(table["by_strategy"]["OR15押し目|買いサイン"]["n"], 1)
+        self.assertNotIn("OR15押し目|買いサイン|A.T", table["by_strategy_ticker"])
+        fwd = ev.build_rule_shadow(self.records, now=NOW)["forward"]
+        for k in ("R1", "BRAIN"):
+            self.assertEqual((fwd[k]["n"], fwd[k]["unknown"], fwd[k]["exits"]), (1, 1, {"TARGET": 1}), k)
+            self.assertEqual([t["ticker"] for t in fwd[k]["recent"]], ["B.T"])
 
     def test_ui_marks_rule_matches(self):
         self.assertIn("const ruleFor=(x,nowMs)=>{", HTML)
