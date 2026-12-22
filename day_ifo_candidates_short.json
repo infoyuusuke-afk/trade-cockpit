@@ -1,7 +1,26 @@
 {
-  "updated_at": "2026-12-22 15:36:56 JST",
+  "updated_at": "2026-12-22 15:50:43 JST",
   "side": "SHORT",
   "status": "試運転・検証中",
-  "count": 0,
-  "candidates": []
+  "count": 1,
+  "candidates": [
+    {
+      "name": "セリア（2782）",
+      "code": "2782",
+      "ticker": "2782.T",
+      "side": "SHORT",
+      "score": 61,
+      "trigger": 3510.0,
+      "stop": 3630.0,
+      "target1": 3330.0,
+      "target2": 3210.0,
+      "rvol": 1.26,
+      "atr_pct": 3.18,
+      "supply_phase": null,
+      "margin_caution_flagged": false,
+      "reason": "下降配列（終値<5日線<20日線）／20日線からの乖離-8.1%／出来高比1.26倍／信用需給不明",
+      "caution": "貸借銘柄・在庫・逆日歩・空売り規制を楽天MS2で必ず確認。",
+      "status": "試運転・検証中（LONG側と異なりまだ実績なし）"
+    }
+  ]
 }
