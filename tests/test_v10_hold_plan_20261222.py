@@ -60,7 +60,9 @@ eval(js);
 const at=s=>{T=RD.parse("2030-01-08T"+s+"+09:00");};
 const run=async(a,b)=>{for(let t=RD.parse("2030-01-08T"+a+"+09:00");t<=RD.parse("2030-01-08T"+b+"+09:00");t+=10000){T=t;window.cockpitLivePrices={at:T,rows:{...rows}};
   window.cockpitLastPrices={day:"2030-01-08",asof:"15:30",rows:{...rows}};timers.forEach(f=>f());}};
-(async()=>{at("08:30:00");ready.forEach(f=>f());for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));
+(async()=>{at("08:30:00");ready.forEach(f=>f());
+  // the files are read once (fetch, then the SHA-256 of the plan): wait until the page has painted them, not a fixed number of ticks (slower on CI)
+  for(let i=0;i<500&&!(boxes["ht8-swing"]&&String(boxes["ht8-swing"].body.innerHTML).includes("架空A"));i++)await new Promise(r=>setTimeout(r,10));
   await run("08:44:00","08:46:00");
   rows["9001"]=1000;await run("09:30:00","09:30:20");                     // 架空A reaches its IN price
   stop=true;rows["9003"]=1890;await run("10:00:00","10:00:30");           // 架空C at its stop while the real stop-loss voice is on
