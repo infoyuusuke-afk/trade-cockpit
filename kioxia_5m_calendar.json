@@ -1,7 +1,7 @@
 {
   "name": "キオクシアHD（285A）",
   "ticker": "285A.T",
-  "updated_at": "2026-12-22 15:49:41 JST",
+  "updated_at": "2026-12-22 16:28:23 JST",
   "source": "Yahoo Finance 285A.T 5分足（取得可能な直近60日）",
   "calendar": [
     {
@@ -7438,87 +7438,80 @@
   "gap_studies": [
     {
       "bucket": "GD 5%以上",
-      "sample": 10,
+      "sample": 7,
       "usable": true,
-      "or15_up_rate": 50.0,
-      "close_up_rate": 30.0,
-      "gap_fill_rate": 10.0,
-      "median_day_ret": -2.92,
-      "median_max_up": 2.48,
-      "median_max_down": -4.66,
-      "median_or15_range": 3.91
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 14.3,
+      "gap_fill_rate": 0.0,
+      "median_day_ret": -2.78,
+      "median_max_up": 2.78,
+      "median_max_down": -4.58
     },
     {
       "bucket": "GD 3–5%",
-      "sample": 8,
+      "sample": 3,
       "usable": true,
-      "or15_up_rate": 50.0,
-      "close_up_rate": 62.5,
-      "gap_fill_rate": 50.0,
-      "median_day_ret": 1.19,
-      "median_max_up": 3.49,
-      "median_max_down": -2.42,
-      "median_or15_range": 2.6
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 66.7,
+      "gap_fill_rate": 33.3,
+      "median_day_ret": 2.6,
+      "median_max_up": 3.41,
+      "median_max_down": -2.99
     },
     {
       "bucket": "GD 1–3%",
-      "sample": 5,
+      "sample": 6,
       "usable": true,
-      "or15_up_rate": 20.0,
-      "close_up_rate": 80.0,
-      "gap_fill_rate": 80.0,
-      "median_day_ret": 1.46,
-      "median_max_up": 4.03,
-      "median_max_down": -1.88,
-      "median_or15_range": 2.17
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 66.7,
+      "gap_fill_rate": 83.3,
+      "median_day_ret": 3.16,
+      "median_max_up": 4.43,
+      "median_max_down": -1.71
     },
     {
       "bucket": "±1%以内",
-      "sample": 11,
+      "sample": 4,
       "usable": true,
-      "or15_up_rate": 45.5,
-      "close_up_rate": 18.2,
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 0.0,
       "gap_fill_rate": 100.0,
-      "median_day_ret": -2.63,
-      "median_max_up": 1.53,
-      "median_max_down": -3.98,
-      "median_or15_range": 2.68
+      "median_day_ret": -1.85,
+      "median_max_up": 3.31,
+      "median_max_down": -4.05
     },
     {
       "bucket": "GU 1–3%",
-      "sample": 10,
+      "sample": 5,
       "usable": true,
-      "or15_up_rate": 40.0,
-      "close_up_rate": 40.0,
-      "gap_fill_rate": 60.0,
-      "median_day_ret": -1.1,
-      "median_max_up": 1.51,
-      "median_max_down": -2.58,
-      "median_or15_range": 2.27
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 20.0,
+      "gap_fill_rate": 80.0,
+      "median_day_ret": -4.33,
+      "median_max_up": 1.33,
+      "median_max_down": -6.28
     },
     {
       "bucket": "GU 3–5%",
       "sample": 4,
       "usable": true,
-      "or15_up_rate": 100.0,
-      "close_up_rate": 100.0,
-      "gap_fill_rate": 0.0,
-      "median_day_ret": 6.25,
-      "median_max_up": 6.83,
-      "median_max_down": -0.92,
-      "median_or15_range": 3.49
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 50.0,
+      "gap_fill_rate": 25.0,
+      "median_day_ret": 2.67,
+      "median_max_up": 7.28,
+      "median_max_down": -2.31
     },
     {
       "bucket": "GU 5%以上",
-      "sample": 11,
+      "sample": 10,
       "usable": true,
-      "or15_up_rate": 54.5,
-      "close_up_rate": 27.3,
-      "gap_fill_rate": 36.4,
-      "median_day_ret": -3.24,
-      "median_max_up": 3.25,
-      "median_max_down": -5.18,
-      "median_or15_range": 3.77
+      "source": "検証済み日足OHLC",
+      "close_up_rate": 40.0,
+      "gap_fill_rate": 40.0,
+      "median_day_ret": -2.77,
+      "median_max_up": 3.46,
+      "median_max_down": -4.5
     }
   ],
   "forecast_turns": [
