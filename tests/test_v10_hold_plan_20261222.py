@@ -131,6 +131,82 @@ class HoldPlan(unittest.TestCase):
         v = json.loads(re.search(r"<LIST>(.*?)</LIST>", o["value"]).group(1))
         self.assertEqual((v[0]["waitLabel"], v[0]["days"]), ("IN待ち", "IN待ち"))
 
+
+# audit 2026-12-22 (2)-(4): a day made of steps [from, to, prices, stop-loss band on, MS2 prices of today came]
+RUN2 = r"""
+const H=JSON.parse(process.argv[1]),P=JSON.parse(process.argv[2]),S=JSON.parse(process.argv[3]),js=process.argv[4];
+let T=0,stop=false;const RD=Date,said=[],store={},timers=[],ready=[],boxes={};
+global.Date=class extends RD{constructor(...a){super(...(a.length?a:[T]));}static now(){return T;}};
+global.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}};
+global.document={addEventListener:(e,f)=>{if(e==="DOMContentLoaded")ready.push(f);},querySelector:()=>null,
+  getElementById:id=>{boxes[id]=boxes[id]||{body:{innerHTML:""},querySelector(){return this.body;}};return boxes[id];},createElement:()=>({})};
+global.setInterval=(f,ms)=>{if(ms===10000)timers.push(f);};
+global.TextDecoder=require("util").TextDecoder;
+const enc=s=>new TextEncoder().encode(s).buffer;
+global.fetch=async u=>u.startsWith("/hold_plan")?(P?{ok:true,arrayBuffer:async()=>enc(JSON.stringify(P))}:{ok:false}):{ok:true,json:async()=>H};
+global.window={cockpitSpeak:(t)=>said.push([new RD(T+9*3600e3).toISOString().slice(11,19),t]),realGuardFresh:()=>({stop:stop?["x"]:[]}),cockpitRenovation:{muteHoldVoice:false},crypto:globalThis.crypto,
+cockpitHoldList:(r,c)=>"<LIST>"+JSON.stringify(r)+"</LIST>",renderCockpitCard:()=>""};
+eval(js);
+const D=S.day,ts=s=>RD.parse(D+"T"+s+"+09:00");
+(async()=>{T=ts(S.start);ready.forEach(f=>f());
+  for(let i=0;i<500&&!(boxes["ht8-swing"]&&String(boxes["ht8-swing"].body.innerHTML).includes("架空"));i++)await new Promise(r=>setTimeout(r,10));
+  for(const [a,b,rows,st,ms] of S.steps){stop=st;for(let t=ts(a);t<=ts(b);t+=10000){T=t;
+    window.cockpitLivePrices=ms?{at:T,rows:{...rows}}:null;window.cockpitLastPrices=ms?{day:D,asof:"15:30",rows:{...rows}}:null;timers.forEach(f=>f());}}
+  console.log(JSON.stringify({said,swing:boxes["ht8-swing"].body.innerHTML}));})();
+"""
+
+
+def run2(hold, plan, day, steps, start="08:30:00"):
+    r = subprocess.run(["node", "-e", RUN2, json.dumps(hold), json.dumps(plan), json.dumps({"day": day, "start": start, "steps": steps}), block()],
+                       capture_output=True, timeout=60)
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")[-800:]
+    return json.loads(r.stdout.decode("utf-8"))
+
+
+class HoldPlanAudit(unittest.TestCase):
+    ROWS = {"9001": 990, "9002": 505, "9003": 2010}
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_a_weekday_the_market_is_closed(self):
+        # (2) 2030-01-08 is a Tuesday; the plan fixed the evening before is for 2030-01-09 -> the market is closed today
+        plan = dict(PLAN, for_day="2030-01-09")
+        o = run2(HOLD, plan, "2030-01-08", [["08:44:00", "08:59:50", {}, False, False], ["15:30:00", "15:31:00", {}, False, False]])
+        self.assertEqual(o["said"], [])                                        # no 「今日のIN予定」, no 「今日の引けで期限」, no 期限 OUT
+        # no plan file and no MS2 price of today: the time limit is not recorded at the close either
+        o = run2(HOLD, None, "2030-01-08", [["15:30:00", "15:31:00", {}, False, False]], start="15:29:00")
+        self.assertFalse([x for x in o["said"] if "期限" in x[1]])
+        # the same without a plan file but with today's MS2 prices: the limit is said at the close as before
+        o = run2(HOLD, None, "2030-01-08", [["15:30:00", "15:31:00", dict(self.ROWS, **{"9002": 512}), False, True]], start="15:29:00")
+        self.assertIn(["15:30:00", "スイング、架空B、9002、買い100株、仮想でOUT、512円、期限"], o["said"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_after_the_evening_record_the_limit_is_the_next_day(self):
+        # (3) the record of the evening counted today: last_day is today and days = limit - 1 -> the NEXT trading day's close
+        hold = json.loads(json.dumps(HOLD))
+        b = hold["swing"]["open"][0]
+        b["last_day"], b["days"] = "2030-01-08", 19
+        o = run2(hold, None, "2030-01-08", [["17:00:00", "17:00:10", {}, False, False]], start="17:00:00")
+        rows = json.loads(re.search(r"<LIST>(.*?)</LIST>", o["swing"]).group(1))
+        by = {x["code"]: x for x in rows}
+        self.assertIn("次の営業日の引けで期限（20営業日目）", by["9002"]["note"])
+        self.assertNotIn("今日の引けで期限", by["9002"]["note"])
+        # in the morning of that next day (last_day before today) it is today's close again
+        o = run2(hold, None, "2030-01-09", [["10:00:00", "10:00:10", self.ROWS, False, True]], start="10:00:00")
+        by = {x["code"]: x for x in json.loads(re.search(r"<LIST>(.*?)</LIST>", o["swing"]).group(1))}
+        self.assertIn("今日の引けで期限（20営業日目）", by["9002"]["note"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_late_voices_carry_their_time_and_the_plan_is_dropped(self):
+        # (4) the stop-loss band from 8:40 to 14:00: the 8:45 plan is not said at 14:00; the IN of 9:30 is said with 「9時30分に」
+        o = run2(HOLD, PLAN, "2030-01-08", [["08:40:00", "09:29:50", self.ROWS, True, True],
+                                             ["09:30:00", "13:59:50", dict(self.ROWS, **{"9001": 1000}), True, True],
+                                             ["14:00:00", "14:01:00", dict(self.ROWS, **{"9001": 1000}), False, True]], start="08:39:00")
+        self.assertFalse([x for x in o["said"] if "IN予定" in x[1] or "手じまいの予定" in x[1]])
+        self.assertIn(["14:00:00", "9時30分に、スイング、架空A、9001、買い100株、仮想でIN、1,000円、IN価格に届いた"], o["said"])
+        # said at once (within 3 minutes) there is no time in front
+        o = run2(HOLD, PLAN, "2030-01-08", [["09:30:00", "09:30:20", dict(self.ROWS, **{"9001": 1000}), False, True]], start="09:29:00")
+        self.assertIn(["09:30:00", "スイング、架空A、9001、買い100株、仮想でIN、1,000円、IN価格に届いた"], o["said"])
+
     def test_the_shared_table_words(self):
         i = HTML.index("window.cockpitHoldList(rows, caption)")
         js = HTML[i:HTML.index("</script>", i)]
