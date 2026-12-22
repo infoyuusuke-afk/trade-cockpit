@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-22 22:00:07 JST",
-  "phase": "大引け後版（22:00作成）",
+  "updated_at": "2026-12-22 23:32:27 JST",
+  "phase": "大引け後版（23:32作成）",
   "session": "close",
   "active_buybacks": [],
   "buybacks_updated_at": "未取得",
@@ -392,8 +392,8 @@
         "high": 2780.0,
         "low": 2707.0,
         "close": 2751.0,
-        "vwap": 2760.53,
-        "volume": 156500,
+        "vwap": 2759.32,
+        "volume": 166500,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -1197,7 +1197,7 @@
       "ok": true,
       "price": 4978.0,
       "open": 4920.0,
-      "high": 5046.0,
+      "high": 5047.0,
       "low": 4915.0,
       "prev_close": 4919.0,
       "change_pct": 1.2,
@@ -1206,7 +1206,7 @@
       "ret20": 20.5,
       "rvol": 0.74,
       "turnover": 2221183600,
-      "atr14": 149.86,
+      "atr14": 149.93,
       "atr_pct": 3.01,
       "ma5": 4835.0,
       "ma20": 4540.1,
@@ -1543,7 +1543,7 @@
         {
           "t": "2026-12-22",
           "o": 4920.0,
-          "h": 5046.0,
+          "h": 5047.0,
           "l": 4915.0,
           "c": 4978.0,
           "v": 446200
@@ -1552,12 +1552,12 @@
       "data_date": "2026-12-22",
       "data_age_days": 0,
       "chart_last_close": 4978.0,
-      "quote_verified": false,
+      "quote_verified": true,
       "secondary_source": "Nomura/QUICK",
       "secondary_price": 4978.0,
       "secondary_date": "2026-12-22",
-      "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "secondary_verified": true,
+      "quote_status": "二経路検証済み：2026-12-22終値 4,978.00円",
       "market_supply_score": 92,
       "market_supply_improved": true,
       "market_supply_status": "市場需給92点／上昇日出来高÷下落日1.77倍／安値切上げ○",
@@ -2360,11 +2360,11 @@
       "day_bucket": null,
       "intraday": {
         "ok": true,
-        "open": 2343.0,
+        "open": 2341.0,
         "high": 2362.0,
         "low": 2317.0,
         "close": 2339.0,
-        "vwap": 2345.75,
+        "vwap": 2345.74,
         "volume": 187400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -3152,8 +3152,8 @@
         "high": 5645.0,
         "low": 5539.0,
         "close": 5554.0,
-        "vwap": 5592.36,
-        "volume": 2121200,
+        "vwap": 5574.97,
+        "volume": 3980600,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -3546,8 +3546,8 @@
         "high": 5054.0,
         "low": 5000.0,
         "close": 5021.0,
-        "vwap": 5020.2,
-        "volume": 1253800,
+        "vwap": 5026.9,
+        "volume": 724200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -4695,47 +4695,39 @@
     },
     "NASDAQ": {
       "ok": true,
-      "price": 25017.28,
-      "open": 25069.1,
-      "high": 25174.38,
-      "low": 24881.69,
-      "prev_close": 24888.18,
-      "change_pct": 0.52,
-      "ret5": 7.33,
-      "ret5_prev": -2.17,
-      "ret20": 10.61,
-      "rvol": 0.93,
-      "turnover": 226755368682910,
-      "atr14": 520.06,
-      "atr_pct": 2.08,
-      "ma5": 24176.11,
-      "ma20": 24074.68,
-      "ma60": 25346.13,
-      "from_ma5": 3.48,
-      "from_ma20": 3.92,
-      "touch_ma5": false,
-      "to_high20": 0.48,
-      "to_high52": -9.76,
-      "bb_upper": 25202.62,
-      "bb_lower": 22946.74,
-      "bb_width": 9.37,
-      "bb_width_change": -0.11,
-      "bb_percentile": 62.5,
-      "bb_expansion_score": 46.3,
-      "day_score": 7.38,
-      "swing_score": 9.15,
-      "stable_score": 5.84,
-      "momentum_score": 11.48,
-      "high_score": 6.4,
+      "price": 24742.29,
+      "open": 24737.41,
+      "high": 24763.88,
+      "low": 24717.76,
+      "prev_close": 25017.28,
+      "change_pct": -1.1,
+      "ret5": 7.08,
+      "ret5_prev": -3.83,
+      "ret20": 2.71,
+      "rvol": 0.12,
+      "turnover": 27430046088652,
+      "atr14": 523.71,
+      "atr_pct": 2.12,
+      "ma5": 24503.29,
+      "ma20": 24107.32,
+      "ma60": 25311.5,
+      "from_ma5": 0.98,
+      "from_ma20": 2.63,
+      "touch_ma5": true,
+      "to_high20": -1.72,
+      "to_high52": -10.75,
+      "bb_upper": 25272.26,
+      "bb_lower": 22942.38,
+      "bb_width": 9.66,
+      "bb_width_change": 0.11,
+      "bb_percentile": 67.5,
+      "bb_expansion_score": 39.2,
+      "day_score": 4.78,
+      "swing_score": 6.28,
+      "stable_score": 3.61,
+      "momentum_score": 8.83,
+      "high_score": 2.18,
       "chart": [
-        {
-          "t": "2026-10-26",
-          "o": 26026.87,
-          "h": 26306.82,
-          "l": 25986.56,
-          "c": 26169.38,
-          "v": 7402660000
-        },
         {
           "t": "2026-10-27",
           "o": 26286.31,
@@ -5047,67 +5039,67 @@
           "l": 24881.69,
           "c": 25017.28,
           "v": 9063950000
+        },
+        {
+          "t": "2026-12-22",
+          "o": 24737.41,
+          "h": 24763.88,
+          "l": 24717.76,
+          "c": 24742.29,
+          "v": 1108630000
         }
       ],
-      "data_date": "2026-12-21",
-      "data_age_days": 1,
-      "chart_last_close": 25017.28,
+      "data_date": "2026-12-22",
+      "data_age_days": 0,
+      "chart_last_close": 24742.29,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
       "secondary_date": null,
       "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-21）",
-      "market_supply_score": 82,
+      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "market_supply_score": 88,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給82点／上昇日出来高÷下落日1.46倍／安値切上げ○",
+      "market_supply_status": "市場需給88点／上昇日出来高÷下落日1.64倍／安値切上げ○",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null
     },
     "S&P500": {
       "ok": true,
-      "price": 7349.16,
-      "open": 7345.25,
-      "high": 7366.67,
-      "low": 7316.62,
-      "prev_close": 7301.33,
-      "change_pct": 0.66,
-      "ret5": 5.22,
-      "ret5_prev": -3.29,
-      "ret20": 6.35,
-      "rvol": 0.94,
-      "turnover": 38625568966016,
-      "atr14": 120.14,
-      "atr_pct": 1.63,
-      "ma5": 7142.93,
-      "ma20": 7216.07,
-      "ma60": 7480.93,
-      "from_ma5": 2.89,
-      "from_ma20": 1.84,
+      "price": 7311.75,
+      "open": 7313.68,
+      "high": 7317.05,
+      "low": 7306.09,
+      "prev_close": 7349.16,
+      "change_pct": -0.51,
+      "ret5": 6.07,
+      "ret5_prev": -5.01,
+      "ret20": 1.03,
+      "rvol": 0.03,
+      "turnover": 996862644690,
+      "atr14": 119.96,
+      "atr_pct": 1.64,
+      "ma5": 7226.58,
+      "ma20": 7219.8,
+      "ma60": 7474.73,
+      "from_ma5": 1.18,
+      "from_ma20": 1.27,
       "touch_ma5": false,
-      "to_high20": -1.05,
-      "to_high52": -6.31,
-      "bb_upper": 7510.54,
-      "bb_lower": 6921.61,
-      "bb_width": 8.16,
+      "to_high20": -1.56,
+      "to_high52": -6.79,
+      "bb_upper": 7517.11,
+      "bb_lower": 6922.48,
+      "bb_width": 8.24,
       "bb_width_change": -0.36,
       "bb_percentile": 81.7,
-      "bb_expansion_score": 39.7,
-      "day_score": 6.76,
-      "swing_score": 3.35,
-      "stable_score": 5.08,
-      "momentum_score": 7.31,
-      "high_score": 3.41,
+      "bb_expansion_score": 33.6,
+      "day_score": 4.75,
+      "swing_score": 5.41,
+      "stable_score": 3.21,
+      "momentum_score": 5.12,
+      "high_score": 2.04,
       "chart": [
-        {
-          "t": "2026-10-26",
-          "o": 7639.7,
-          "h": 7702.13,
-          "l": 7639.7,
-          "c": 7676.77,
-          "v": 5838070000
-        },
         {
           "t": "2026-10-27",
           "o": 7699.47,
@@ -5419,67 +5411,67 @@
           "l": 7316.62,
           "c": 7349.16,
           "v": 5255780000
+        },
+        {
+          "t": "2026-12-22",
+          "o": 7313.68,
+          "h": 7317.05,
+          "l": 7306.09,
+          "c": 7311.75,
+          "v": 136337080
         }
       ],
-      "data_date": "2026-12-21",
-      "data_age_days": 1,
-      "chart_last_close": 7349.16,
+      "data_date": "2026-12-22",
+      "data_age_days": 0,
+      "chart_last_close": 7311.75,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
       "secondary_date": null,
       "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-21）",
-      "market_supply_score": 73,
+      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "market_supply_score": 90,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給73点／上昇日出来高÷下落日1.49倍／安値切上げ×",
+      "market_supply_status": "市場需給90点／上昇日出来高÷下落日1.69倍／安値切上げ○",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null
     },
     "SOX": {
       "ok": true,
-      "price": 10125.62,
-      "open": 10121.41,
-      "high": 10202.37,
-      "low": 9919.51,
-      "prev_close": 10194.41,
-      "change_pct": -0.67,
-      "ret5": 13.95,
-      "ret5_prev": -1.18,
-      "ret20": 20.42,
+      "price": 9560.04,
+      "open": 9623.36,
+      "high": 9623.36,
+      "low": 9539.92,
+      "prev_close": 10125.62,
+      "change_pct": -5.59,
+      "ret5": 8.14,
+      "ret5_prev": -1.05,
+      "ret20": -0.29,
       "rvol": 0,
       "turnover": 0,
-      "atr14": 471.42,
-      "atr_pct": 4.66,
-      "ma5": 9742.04,
-      "ma20": 9370.42,
-      "ma60": 10570.92,
-      "from_ma5": 3.94,
-      "from_ma20": 8.06,
+      "atr14": 485.81,
+      "atr_pct": 5.08,
+      "ma5": 9886.01,
+      "ma20": 9369.02,
+      "ma60": 10522.5,
+      "from_ma5": -3.3,
+      "from_ma20": 2.04,
       "touch_ma5": false,
-      "to_high20": -0.83,
-      "to_high52": -30.91,
-      "bb_upper": 10330.08,
-      "bb_lower": 8410.77,
-      "bb_width": 20.48,
-      "bb_width_change": 1.79,
-      "bb_percentile": 54.2,
-      "bb_expansion_score": 43.0,
-      "day_score": 3.26,
-      "swing_score": 9.55,
-      "stable_score": 1.7,
-      "momentum_score": 10.91,
+      "to_high20": -6.37,
+      "to_high52": -34.77,
+      "bb_upper": 10327.48,
+      "bb_lower": 8410.56,
+      "bb_width": 20.46,
+      "bb_width_change": 1.21,
+      "bb_percentile": 53.3,
+      "bb_expansion_score": 36.3,
+      "day_score": -1.4,
+      "swing_score": 5.73,
+      "stable_score": -1.05,
+      "momentum_score": 2.57,
       "high_score": 0.0,
       "chart": [
-        {
-          "t": "2026-10-26",
-          "o": 10843.37,
-          "h": 11182.46,
-          "l": 10823.85,
-          "c": 11083.47,
-          "v": 0
-        },
         {
           "t": "2026-10-27",
           "o": 11251.73,
@@ -5791,54 +5783,62 @@
           "l": 9919.51,
           "c": 10125.62,
           "v": 0
+        },
+        {
+          "t": "2026-12-22",
+          "o": 9623.36,
+          "h": 9623.36,
+          "l": 9539.92,
+          "c": 9560.04,
+          "v": 0
         }
       ],
-      "data_date": "2026-12-21",
-      "data_age_days": 1,
-      "chart_last_close": 10125.62,
+      "data_date": "2026-12-22",
+      "data_age_days": 0,
+      "chart_last_close": 9560.04,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
       "secondary_date": null,
       "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-21）",
-      "market_supply_score": 83,
+      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "market_supply_score": 79,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給83点／上昇日出来高÷下落日2.00倍／安値切上げ○",
+      "market_supply_status": "市場需給79点／上昇日出来高÷下落日2.00倍／安値切上げ○",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null
     },
     "VIX": {
       "ok": true,
-      "price": 17.7,
+      "price": 17.56,
       "open": 17.5,
-      "high": 17.81,
+      "high": 18.14,
       "low": 17.46,
       "prev_close": 17.0,
-      "change_pct": 4.12,
-      "ret5": -30.31,
+      "change_pct": 3.29,
+      "ret5": -30.87,
       "ret5_prev": 16.35,
-      "ret20": -32.85,
+      "ret20": -33.38,
       "rvol": 0,
       "turnover": 0,
-      "atr14": 3.29,
-      "atr_pct": 18.6,
-      "ma5": 19.25,
-      "ma20": 22.01,
+      "atr14": 3.32,
+      "atr_pct": 18.88,
+      "ma5": 19.22,
+      "ma20": 22.0,
       "ma60": 20.43,
-      "from_ma5": -8.04,
-      "from_ma20": -19.58,
+      "from_ma5": -8.64,
+      "from_ma20": -20.19,
       "touch_ma5": false,
-      "to_high20": -49.36,
-      "to_high52": -55.78,
-      "bb_upper": 28.5,
-      "bb_lower": 15.52,
-      "bb_width": 58.99,
-      "bb_width_change": -2.72,
+      "to_high20": -49.76,
+      "to_high52": -56.13,
+      "bb_upper": 28.51,
+      "bb_lower": 15.49,
+      "bb_width": 59.18,
+      "bb_width_change": -2.53,
       "bb_percentile": 75.8,
       "bb_expansion_score": 8.5,
-      "day_score": -0.6,
+      "day_score": -1.16,
       "swing_score": -9.55,
       "stable_score": -1.9,
       "momentum_score": -6.8,
@@ -6159,61 +6159,61 @@
         {
           "t": "2026-12-22",
           "o": 17.5,
-          "h": 17.81,
+          "h": 18.14,
           "l": 17.46,
-          "c": 17.7,
+          "c": 17.56,
           "v": 0
         }
       ],
       "data_date": "2026-12-22",
       "data_age_days": 0,
-      "chart_last_close": 17.7,
+      "chart_last_close": 17.56,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
       "secondary_date": null,
       "secondary_verified": false,
       "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
-      "market_supply_score": 70,
+      "market_supply_score": 66,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給70点／上昇日出来高÷下落日2.00倍／安値切上げ×",
+      "market_supply_status": "市場需給66点／上昇日出来高÷下落日2.00倍／安値切上げ×",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null
     },
     "ドル円": {
       "ok": true,
-      "price": 161.67,
+      "price": 161.64,
       "open": 161.65,
       "high": 161.8,
       "low": 161.36,
       "prev_close": 161.69,
-      "change_pct": -0.01,
-      "ret5": -0.06,
+      "change_pct": -0.03,
+      "ret5": -0.08,
       "ret5_prev": 0.89,
-      "ret20": 1.67,
+      "ret20": 1.65,
       "rvol": 0,
       "turnover": 0,
       "atr14": 0.77,
       "atr_pct": 0.48,
-      "ma5": 161.76,
+      "ma5": 161.75,
       "ma20": 160.78,
       "ma60": 159.12,
-      "from_ma5": -0.05,
-      "from_ma20": 0.55,
+      "from_ma5": -0.07,
+      "from_ma20": 0.53,
       "touch_ma5": false,
-      "to_high20": -0.32,
-      "to_high52": -1.41,
+      "to_high20": -0.34,
+      "to_high52": -1.43,
       "bb_upper": 162.63,
       "bb_lower": 158.92,
-      "bb_width": 2.31,
+      "bb_width": 2.3,
       "bb_width_change": -0.11,
       "bb_percentile": 57.5,
       "bb_expansion_score": 51.9,
-      "day_score": -1.03,
-      "swing_score": 3.4,
+      "day_score": -1.05,
+      "swing_score": 3.39,
       "stable_score": 7.3,
-      "momentum_score": 3.18,
+      "momentum_score": 3.17,
       "high_score": 5.0,
       "chart": [
         {
@@ -6533,69 +6533,61 @@
           "o": 161.65,
           "h": 161.8,
           "l": 161.36,
-          "c": 161.67,
+          "c": 161.64,
           "v": 0
         }
       ],
       "data_date": "2026-12-22",
       "data_age_days": 0,
-      "chart_last_close": 161.67,
+      "chart_last_close": 161.64,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
       "secondary_date": null,
       "secondary_verified": false,
       "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
-      "market_supply_score": 83,
+      "market_supply_score": 82,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給83点／上昇日出来高÷下落日2.00倍／安値切上げ○",
+      "market_supply_status": "市場需給82点／上昇日出来高÷下落日2.00倍／安値切上げ○",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null
     },
     "米10年金利": {
       "ok": true,
-      "price": 5.01,
-      "open": 5.01,
+      "price": 5.02,
+      "open": 5.02,
       "high": 5.03,
-      "low": 5.0,
-      "prev_close": 4.98,
-      "change_pct": 0.62,
-      "ret5": 3.11,
-      "ret5_prev": -2.9,
-      "ret20": 2.0,
+      "low": 5.02,
+      "prev_close": 5.01,
+      "change_pct": 0.28,
+      "ret5": 3.82,
+      "ret5_prev": -3.3,
+      "ret20": 2.16,
       "rvol": 0,
       "turnover": 0,
       "atr14": 0.06,
-      "atr_pct": 1.23,
-      "ma5": 4.94,
-      "ma20": 4.95,
+      "atr_pct": 1.19,
+      "ma5": 4.98,
+      "ma20": 4.96,
       "ma60": 5.04,
-      "from_ma5": 1.44,
-      "from_ma20": 1.14,
-      "touch_ma5": false,
-      "to_high20": -1.71,
-      "to_high52": -6.6,
+      "from_ma5": 0.97,
+      "from_ma20": 1.32,
+      "touch_ma5": true,
+      "to_high20": -1.43,
+      "to_high52": -6.34,
       "bb_upper": 5.1,
       "bb_lower": 4.81,
-      "bb_width": 5.75,
-      "bb_width_change": -0.51,
-      "bb_percentile": 33.3,
-      "bb_expansion_score": 50.3,
-      "day_score": 2.59,
-      "swing_score": 0.59,
-      "stable_score": 1.36,
-      "momentum_score": 2.23,
+      "bb_width": 5.83,
+      "bb_width_change": -0.24,
+      "bb_percentile": 34.2,
+      "bb_expansion_score": 50.0,
+      "day_score": 2.56,
+      "swing_score": 4.88,
+      "stable_score": 1.39,
+      "momentum_score": 5.48,
       "high_score": 0.0,
       "chart": [
-        {
-          "t": "2026-10-26",
-          "o": 5.0,
-          "h": 5.0,
-          "l": 4.96,
-          "c": 4.99,
-          "v": 0
-        },
         {
           "t": "2026-10-27",
           "o": 4.98,
@@ -6907,20 +6899,28 @@
           "l": 5.0,
           "c": 5.01,
           "v": 0
+        },
+        {
+          "t": "2026-12-22",
+          "o": 5.02,
+          "h": 5.03,
+          "l": 5.02,
+          "c": 5.02,
+          "v": 0
         }
       ],
-      "data_date": "2026-12-21",
-      "data_age_days": 1,
-      "chart_last_close": 5.01,
+      "data_date": "2026-12-22",
+      "data_age_days": 0,
+      "chart_last_close": 5.02,
       "quote_verified": false,
       "secondary_source": "未取得",
       "secondary_price": null,
       "secondary_date": null,
       "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-21）",
-      "market_supply_score": 79,
+      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "market_supply_score": 82,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給79点／上昇日出来高÷下落日2.00倍／安値切上げ○",
+      "market_supply_status": "市場需給82点／上昇日出来高÷下落日2.00倍／安値切上げ○",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null
@@ -8876,7 +8876,7 @@
         "high": 47090.0,
         "low": 45760.0,
         "close": 46120.0,
-        "vwap": 46453.18,
+        "vwap": 46453.23,
         "volume": 1795400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -9268,7 +9268,7 @@
         "high": 40520.0,
         "low": 38870.0,
         "close": 39110.0,
-        "vwap": 39637.81,
+        "vwap": 39637.85,
         "volume": 6373000,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -9660,7 +9660,7 @@
         "high": 9485.0,
         "low": 9082.0,
         "close": 9102.0,
-        "vwap": 9293.98,
+        "vwap": 9294.0,
         "volume": 119588900,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:25 JST"
@@ -10440,8 +10440,8 @@
         "high": 2435.0,
         "low": 2433.0,
         "close": 2434.0,
-        "vwap": 2434.13,
-        "volume": 48300,
+        "vwap": 2434.09,
+        "volume": 72100,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:00 JST"
       },
@@ -10829,7 +10829,7 @@
         "high": 3325.0,
         "low": 3205.0,
         "close": 3315.0,
-        "vwap": 3275.69,
+        "vwap": 3275.68,
         "volume": 862400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -12014,7 +12014,7 @@
       "ok": true,
       "price": 2309.5,
       "open": 2331.0,
-      "high": 2369.0,
+      "high": 2369.5,
       "low": 2278.0,
       "prev_close": 2373.0,
       "change_pct": -2.68,
@@ -12360,7 +12360,7 @@
         {
           "t": "2026-12-22",
           "o": 2331.0,
-          "h": 2369.0,
+          "h": 2369.5,
           "l": 2278.0,
           "c": 2309.5,
           "v": 8715000
@@ -12369,12 +12369,12 @@
       "data_date": "2026-12-22",
       "data_age_days": 0,
       "chart_last_close": 2309.5,
-      "quote_verified": false,
+      "quote_verified": true,
       "secondary_source": "Nomura/QUICK",
       "secondary_price": 2309.5,
       "secondary_date": "2026-12-22",
-      "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "secondary_verified": true,
+      "quote_status": "二経路検証済み：2026-12-22終値 2,309.50円",
       "market_supply_score": 90,
       "market_supply_improved": true,
       "market_supply_status": "市場需給90点／上昇日出来高÷下落日1.75倍／安値切上げ○",
@@ -12396,7 +12396,8 @@
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
-      "identity_verified": true
+      "identity_verified": true,
+      "rotation_group": "AI・テクノロジー"
     },
     "フジクラ（5803）": {
       "ok": true,
@@ -14347,8 +14348,8 @@
         "high": 12835.0,
         "low": 12515.0,
         "close": 12540.0,
-        "vwap": 12642.49,
-        "volume": 420800,
+        "vwap": 12671.14,
+        "volume": 644400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -15131,7 +15132,7 @@
         "high": 2805.0,
         "low": 2716.0,
         "close": 2765.0,
-        "vwap": 2768.77,
+        "vwap": 2768.74,
         "volume": 16375900,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -15912,7 +15913,7 @@
         "high": 5401.0,
         "low": 5261.0,
         "close": 5294.0,
-        "vwap": 5338.44,
+        "vwap": 5338.41,
         "volume": 9025200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -16301,7 +16302,7 @@
         "high": 4714.0,
         "low": 4390.0,
         "close": 4482.0,
-        "vwap": 4542.9,
+        "vwap": 4542.75,
         "volume": 110154600,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -17860,8 +17861,8 @@
         "high": 1518.5,
         "low": 1481.0,
         "close": 1500.0,
-        "vwap": 1501.05,
-        "volume": 1262200,
+        "vwap": 1501.2,
+        "volume": 1675300,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -18249,7 +18250,7 @@
         "high": 3590.0,
         "low": 3546.0,
         "close": 3569.0,
-        "vwap": 3567.49,
+        "vwap": 3567.48,
         "volume": 22459200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -21364,8 +21365,8 @@
         "high": 5645.0,
         "low": 5539.0,
         "close": 5554.0,
-        "vwap": 5592.36,
-        "volume": 2121200,
+        "vwap": 5574.97,
+        "volume": 3980600,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -22145,8 +22146,8 @@
         "high": 6178.0,
         "low": 6088.0,
         "close": 6118.0,
-        "vwap": 6132.78,
-        "volume": 1762800,
+        "vwap": 6140.04,
+        "volume": 963500,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -25272,7 +25273,7 @@
         "high": 3211.0,
         "low": 3117.0,
         "close": 3120.0,
-        "vwap": 3157.06,
+        "vwap": 3157.05,
         "volume": 1605200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -26056,7 +26057,7 @@
         "high": 3013.0,
         "low": 2973.5,
         "close": 2975.5,
-        "vwap": 2989.29,
+        "vwap": 2989.28,
         "volume": 1368300,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -26441,11 +26442,11 @@
       "day_bucket": null,
       "intraday": {
         "ok": true,
-        "open": 7440.0,
+        "open": 7439.0,
         "high": 7480.0,
         "low": 7262.0,
         "close": 7342.0,
-        "vwap": 7364.8,
+        "vwap": 7364.82,
         "volume": 2592400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -26837,7 +26838,7 @@
         "high": 5132.0,
         "low": 5004.0,
         "close": 5019.0,
-        "vwap": 5064.01,
+        "vwap": 5064.02,
         "volume": 623000,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -27226,7 +27227,7 @@
         "high": 1933.5,
         "low": 1881.0,
         "close": 1925.0,
-        "vwap": 1911.13,
+        "vwap": 1911.12,
         "volume": 10814000,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -28794,7 +28795,7 @@
       "ok": true,
       "price": 251.4,
       "open": 250.0,
-      "high": 252.4,
+      "high": 252.3,
       "low": 249.5,
       "prev_close": 249.2,
       "change_pct": 0.88,
@@ -28803,7 +28804,7 @@
       "ret20": 5.63,
       "rvol": 1.02,
       "turnover": 20522032902,
-      "atr14": 4.06,
+      "atr14": 4.05,
       "atr_pct": 1.61,
       "ma5": 246.28,
       "ma20": 241.06,
@@ -29140,7 +29141,7 @@
         {
           "t": "2026-12-22",
           "o": 250.0,
-          "h": 252.4,
+          "h": 252.3,
           "l": 249.5,
           "c": 251.4,
           "v": 81631000
@@ -29149,12 +29150,12 @@
       "data_date": "2026-12-22",
       "data_age_days": 0,
       "chart_last_close": 251.4,
-      "quote_verified": true,
+      "quote_verified": false,
       "secondary_source": "Nomura/QUICK",
       "secondary_price": 251.4,
       "secondary_date": "2026-12-22",
-      "secondary_verified": true,
-      "quote_status": "二経路検証済み：2026-12-22終値 251.40円",
+      "secondary_verified": false,
+      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
       "market_supply_score": 83,
       "market_supply_improved": true,
       "market_supply_status": "市場需給83点／上昇日出来高÷下落日1.45倍／安値切上げ○",
@@ -29176,8 +29177,7 @@
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
-      "identity_verified": true,
-      "rotation_group": "AI・テクノロジー"
+      "identity_verified": true
     },
     "ユアテック（1934）": {
       "ok": true,
@@ -29560,8 +29560,8 @@
         "high": 2780.0,
         "low": 2707.0,
         "close": 2751.0,
-        "vwap": 2760.53,
-        "volume": 156500,
+        "vwap": 2759.32,
+        "volume": 166500,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -29961,7 +29961,7 @@
       "ok": true,
       "price": 4978.0,
       "open": 4920.0,
-      "high": 5046.0,
+      "high": 5047.0,
       "low": 4915.0,
       "prev_close": 4919.0,
       "change_pct": 1.2,
@@ -29970,7 +29970,7 @@
       "ret20": 20.5,
       "rvol": 0.74,
       "turnover": 2221183600,
-      "atr14": 149.86,
+      "atr14": 149.93,
       "atr_pct": 3.01,
       "ma5": 4835.0,
       "ma20": 4540.1,
@@ -30307,7 +30307,7 @@
         {
           "t": "2026-12-22",
           "o": 4920.0,
-          "h": 5046.0,
+          "h": 5047.0,
           "l": 4915.0,
           "c": 4978.0,
           "v": 446200
@@ -30316,12 +30316,12 @@
       "data_date": "2026-12-22",
       "data_age_days": 0,
       "chart_last_close": 4978.0,
-      "quote_verified": false,
+      "quote_verified": true,
       "secondary_source": "Nomura/QUICK",
       "secondary_price": 4978.0,
       "secondary_date": "2026-12-22",
-      "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
+      "secondary_verified": true,
+      "quote_status": "二経路検証済み：2026-12-22終値 4,978.00円",
       "market_supply_score": 92,
       "market_supply_improved": true,
       "market_supply_status": "市場需給92点／上昇日出来高÷下落日1.77倍／安値切上げ○",
@@ -30343,7 +30343,8 @@
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
-      "identity_verified": true
+      "identity_verified": true,
+      "rotation_group": "AI・テクノロジー"
     },
     "関電工（1942）": {
       "ok": true,
@@ -31111,11 +31112,11 @@
       "day_bucket": null,
       "intraday": {
         "ok": true,
-        "open": 2343.0,
+        "open": 2341.0,
         "high": 2362.0,
         "low": 2317.0,
         "close": 2339.0,
-        "vwap": 2345.75,
+        "vwap": 2345.74,
         "volume": 187400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -31893,8 +31894,8 @@
         "high": 5054.0,
         "low": 5000.0,
         "close": 5021.0,
-        "vwap": 5020.2,
-        "volume": 1253800,
+        "vwap": 5026.9,
+        "volume": 724200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -32671,8 +32672,8 @@
         "high": 210.0,
         "low": 206.0,
         "close": 207.0,
-        "vwap": 207.86,
-        "volume": 15800,
+        "vwap": 207.63,
+        "volume": 18000,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:15 JST"
       },
@@ -32684,7 +32685,7 @@
       "price": 267.0,
       "open": 277.0,
       "high": 278.0,
-      "low": 269.0,
+      "low": 265.0,
       "prev_close": 275.0,
       "change_pct": -2.91,
       "ret5": -7.93,
@@ -32692,8 +32693,8 @@
       "ret20": 1.14,
       "rvol": 0.29,
       "turnover": 20879400,
-      "atr14": 26.86,
-      "atr_pct": 10.06,
+      "atr14": 27.14,
+      "atr_pct": 10.17,
       "ma5": 275.6,
       "ma20": 270.55,
       "ma60": 301.77,
@@ -33030,7 +33031,7 @@
           "t": "2026-12-22",
           "o": 277.0,
           "h": 278.0,
-          "l": 269.0,
+          "l": 265.0,
           "c": 267.0,
           "v": 78200
         }
@@ -33038,15 +33039,15 @@
       "data_date": "2026-12-22",
       "data_age_days": 0,
       "chart_last_close": 267.0,
-      "quote_verified": false,
+      "quote_verified": true,
       "secondary_source": "Nomura/QUICK",
       "secondary_price": 267.0,
       "secondary_date": "2026-12-22",
-      "secondary_verified": false,
-      "quote_status": "売買利用禁止：一次株価・QUICK照合・チャート終点の不一致（2026-12-22）",
-      "market_supply_score": 82,
+      "secondary_verified": true,
+      "quote_status": "二経路検証済み：2026-12-22終値 267.00円",
+      "market_supply_score": 85,
       "market_supply_improved": true,
-      "market_supply_status": "市場需給82点／上昇日出来高÷下落日1.61倍／安値切上げ○",
+      "market_supply_status": "市場需給85点／上昇日出来高÷下落日1.61倍／安値切上げ○",
       "last_dividend": 0,
       "estimated_ex_date": null,
       "dividend_days": null,
@@ -33060,12 +33061,13 @@
         "high": 278.0,
         "low": 265.0,
         "close": 266.0,
-        "vwap": 271.65,
-        "volume": 104100,
+        "vwap": 272.43,
+        "volume": 112200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
-      "identity_verified": true
+      "identity_verified": true,
+      "rotation_group": "AI・テクノロジー"
     },
     "ティアフォー（593A）": {
       "ok": true,
@@ -34226,7 +34228,7 @@
         "high": 3715.0,
         "low": 3580.0,
         "close": 3700.0,
-        "vwap": 3652.58,
+        "vwap": 3652.57,
         "volume": 853700,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -34618,8 +34620,8 @@
         "high": 918.0,
         "low": 886.0,
         "close": 903.0,
-        "vwap": 904.42,
-        "volume": 24200,
+        "vwap": 903.21,
+        "volume": 35600,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -35007,7 +35009,7 @@
         "high": 2864.0,
         "low": 2701.0,
         "close": 2801.0,
-        "vwap": 2786.18,
+        "vwap": 2786.19,
         "volume": 1933500,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -35399,8 +35401,8 @@
         "high": 6112.0,
         "low": 5717.0,
         "close": 5755.0,
-        "vwap": 5854.04,
-        "volume": 328200,
+        "vwap": 5833.44,
+        "volume": 695600,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -35788,8 +35790,8 @@
         "high": 2966.0,
         "low": 2751.0,
         "close": 2781.0,
-        "vwap": 2796.71,
-        "volume": 693100,
+        "vwap": 2803.85,
+        "volume": 379400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -36177,8 +36179,8 @@
         "high": 1944.0,
         "low": 1855.0,
         "close": 1874.0,
-        "vwap": 1885.62,
-        "volume": 416500,
+        "vwap": 1885.78,
+        "volume": 504300,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -36566,8 +36568,8 @@
         "high": 195.0,
         "low": 173.0,
         "close": 192.0,
-        "vwap": 186.54,
-        "volume": 1677100,
+        "vwap": 186.34,
+        "volume": 1940000,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -36955,7 +36957,7 @@
         "high": 2648.0,
         "low": 2582.0,
         "close": 2620.0,
-        "vwap": 2613.34,
+        "vwap": 2613.35,
         "volume": 277200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -38906,7 +38908,7 @@
         "high": 1065.0,
         "low": 995.0,
         "close": 1045.0,
-        "vwap": 1033.05,
+        "vwap": 1033.04,
         "volume": 2410800,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -39298,7 +39300,7 @@
         "high": 7358.0,
         "low": 7257.0,
         "close": 7334.0,
-        "vwap": 7304.04,
+        "vwap": 7304.02,
         "volume": 1481700,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -40079,7 +40081,7 @@
         "high": 6634.0,
         "low": 6261.0,
         "close": 6320.0,
-        "vwap": 6434.28,
+        "vwap": 6434.27,
         "volume": 7157100,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -40860,8 +40862,8 @@
         "high": 667.0,
         "low": 651.0,
         "close": 656.0,
-        "vwap": 658.44,
-        "volume": 100000,
+        "vwap": 659.08,
+        "volume": 140900,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -41253,7 +41255,7 @@
       "day_bucket": null,
       "intraday": {
         "ok": true,
-        "open": 3344.0,
+        "open": 3345.0,
         "high": 3354.0,
         "low": 3266.0,
         "close": 3269.0,
@@ -42813,7 +42815,7 @@
         "high": 3261.0,
         "low": 3187.0,
         "close": 3221.0,
-        "vwap": 3219.28,
+        "vwap": 3219.3,
         "volume": 371500,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -43202,8 +43204,8 @@
         "high": 5020.0,
         "low": 4965.0,
         "close": 4980.0,
-        "vwap": 4991.67,
-        "volume": 211900,
+        "vwap": 4990.56,
+        "volume": 316500,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -43591,7 +43593,7 @@
         "high": 8170.0,
         "low": 8020.0,
         "close": 8120.0,
-        "vwap": 8103.13,
+        "vwap": 8103.11,
         "volume": 245200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -43980,7 +43982,7 @@
         "high": 3095.0,
         "low": 3005.0,
         "close": 3060.0,
-        "vwap": 3054.82,
+        "vwap": 3054.81,
         "volume": 376100,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -44761,7 +44763,7 @@
         "high": 1268.5,
         "low": 1243.0,
         "close": 1264.0,
-        "vwap": 1255.76,
+        "vwap": 1255.75,
         "volume": 2722900,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -45545,7 +45547,7 @@
         "high": 3940.0,
         "low": 3785.0,
         "close": 3795.0,
-        "vwap": 3859.05,
+        "vwap": 3859.08,
         "volume": 639800,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -45561,8 +45563,8 @@
     "status": "合格",
     "market_date": "2026-12-22",
     "universe": 100,
-    "verified": 95,
-    "excluded": 5,
+    "verified": 97,
+    "excluded": 3,
     "requirements": [
       "会社名コード＝ティッカー",
       "一次OHLC＝QUICK",
@@ -45574,8 +45576,8 @@
   },
   "investor_regime": {
     "model_version": "investor-regime-1.2.0",
-    "generated_at": "2026-12-22T21:59:38+09:00",
-    "decision_at": "2026-12-22T21:59:38+09:00",
+    "generated_at": "2026-12-22T23:31:48+09:00",
+    "decision_at": "2026-12-22T23:31:48+09:00",
     "source": {
       "equity_page": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/index.html",
       "derivative_page": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/index.html",
@@ -46270,8 +46272,8 @@
           "o": 2493.0,
           "h": 2503.0,
           "l": 2487.0,
-          "c": 2502.5,
-          "v": 200800
+          "c": 2503.0,
+          "v": 201600
         },
         {
           "t": "2026-12-21 09:25",
@@ -46279,7 +46281,7 @@
           "h": 2512.0,
           "l": 2502.0,
           "c": 2511.5,
-          "v": 187600
+          "v": 186800
         },
         {
           "t": "2026-12-21 09:30",
@@ -46486,8 +46488,8 @@
           "o": 2604.5,
           "h": 2652.0,
           "l": 2604.5,
-          "c": 2650.0,
-          "v": 790700
+          "c": 2649.5,
+          "v": 792800
         },
         {
           "t": "2026-12-21 12:35",
@@ -46495,7 +46497,7 @@
           "h": 2660.0,
           "l": 2644.5,
           "c": 2651.5,
-          "v": 416900
+          "v": 414800
         },
         {
           "t": "2026-12-21 12:40",
@@ -46766,8 +46768,8 @@
           "o": 2742.5,
           "h": 2773.0,
           "l": 2716.0,
-          "c": 2772.5,
-          "v": 2539300
+          "c": 2772.0,
+          "v": 2539200
         },
         {
           "t": "2026-12-22 09:10",
@@ -46775,7 +46777,7 @@
           "h": 2787.0,
           "l": 2764.5,
           "c": 2772.0,
-          "v": 914600
+          "v": 914700
         },
         {
           "t": "2026-12-22 09:15",
@@ -46815,7 +46817,7 @@
           "h": 2779.0,
           "l": 2760.0,
           "c": 2779.0,
-          "v": 276800
+          "v": 276400
         },
         {
           "t": "2026-12-22 09:40",
@@ -46823,7 +46825,7 @@
           "h": 2782.0,
           "l": 2757.0,
           "c": 2775.5,
-          "v": 624400
+          "v": 624800
         },
         {
           "t": "2026-12-22 09:45",
@@ -46951,7 +46953,7 @@
           "h": 2799.0,
           "l": 2793.0,
           "c": 2794.5,
-          "v": 141800
+          "v": 142400
         },
         {
           "t": "2026-12-22 11:05",
@@ -46959,15 +46961,15 @@
           "h": 2795.0,
           "l": 2790.5,
           "c": 2792.0,
-          "v": 88500
+          "v": 87900
         },
         {
           "t": "2026-12-22 11:10",
           "o": 2792.0,
           "h": 2794.5,
           "l": 2787.0,
-          "c": 2794.5,
-          "v": 113800
+          "c": 2794.0,
+          "v": 113500
         },
         {
           "t": "2026-12-22 11:15",
@@ -46975,7 +46977,7 @@
           "h": 2794.0,
           "l": 2781.0,
           "c": 2782.0,
-          "v": 136700
+          "v": 137000
         },
         {
           "t": "2026-12-22 11:20",
@@ -47110,8 +47112,8 @@
           "o": 2736.5,
           "h": 2751.5,
           "l": 2735.5,
-          "c": 2750.5,
-          "v": 148400
+          "c": 2751.0,
+          "v": 148500
         },
         {
           "t": "2026-12-22 13:40",
@@ -47119,7 +47121,7 @@
           "h": 2758.0,
           "l": 2747.0,
           "c": 2758.0,
-          "v": 126200
+          "v": 126100
         },
         {
           "t": "2026-12-22 13:45",
@@ -49194,8 +49196,8 @@
           "o": 4223.0,
           "h": 4233.0,
           "l": 4215.0,
-          "c": 4217.0,
-          "v": 59600
+          "c": 4216.0,
+          "v": 59400
         },
         {
           "t": "2026-12-21 10:35",
@@ -49203,7 +49205,7 @@
           "h": 4224.0,
           "l": 4202.0,
           "c": 4203.0,
-          "v": 38400
+          "v": 38600
         },
         {
           "t": "2026-12-21 10:40",
@@ -49299,7 +49301,7 @@
           "h": 4358.0,
           "l": 4276.0,
           "c": 4348.0,
-          "v": 554500
+          "v": 554700
         },
         {
           "t": "2026-12-21 12:35",
@@ -49307,7 +49309,7 @@
           "h": 4359.0,
           "l": 4340.0,
           "c": 4340.0,
-          "v": 87500
+          "v": 87300
         },
         {
           "t": "2026-12-21 12:40",
@@ -49363,7 +49365,7 @@
           "h": 4340.0,
           "l": 4323.0,
           "c": 4338.0,
-          "v": 42900
+          "v": 42400
         },
         {
           "t": "2026-12-21 13:15",
@@ -49371,7 +49373,7 @@
           "h": 4341.0,
           "l": 4333.0,
           "c": 4335.0,
-          "v": 52400
+          "v": 52900
         },
         {
           "t": "2026-12-21 13:20",
@@ -49519,7 +49521,7 @@
         },
         {
           "t": "2026-12-21 14:50",
-          "o": 4416.0,
+          "o": 4417.0,
           "h": 4420.0,
           "l": 4412.0,
           "c": 4415.0,
@@ -49827,7 +49829,7 @@
           "h": 4456.0,
           "l": 4436.0,
           "c": 4449.0,
-          "v": 70000
+          "v": 70100
         },
         {
           "t": "2026-12-22 12:40",
@@ -49835,7 +49837,7 @@
           "h": 4456.0,
           "l": 4431.0,
           "c": 4433.0,
-          "v": 89500
+          "v": 89400
         },
         {
           "t": "2026-12-22 12:45",
@@ -49859,7 +49861,7 @@
           "h": 4421.0,
           "l": 4406.0,
           "c": 4408.0,
-          "v": 61800
+          "v": 61900
         },
         {
           "t": "2026-12-22 13:00",
@@ -49867,7 +49869,7 @@
           "h": 4407.0,
           "l": 4388.0,
           "c": 4394.0,
-          "v": 74500
+          "v": 74400
         },
         {
           "t": "2026-12-22 13:05",
@@ -50945,7 +50947,7 @@
           "h": 6173.0,
           "l": 6165.0,
           "c": 6173.0,
-          "v": 67800
+          "v": 67700
         },
         {
           "t": "2026-12-21 15:05",
@@ -50953,7 +50955,7 @@
           "h": 6174.0,
           "l": 6161.0,
           "c": 6162.0,
-          "v": 127300
+          "v": 127400
         },
         {
           "t": "2026-12-21 15:10",
@@ -51041,7 +51043,7 @@
           "h": 6116.0,
           "l": 6084.0,
           "c": 6084.0,
-          "v": 87300
+          "v": 87000
         },
         {
           "t": "2026-12-22 09:45",
@@ -51049,7 +51051,7 @@
           "h": 6095.0,
           "l": 6075.0,
           "c": 6094.0,
-          "v": 57500
+          "v": 57800
         },
         {
           "t": "2026-12-22 09:50",
@@ -51192,8 +51194,8 @@
           "o": 6189.0,
           "h": 6190.0,
           "l": 6160.0,
-          "c": 6161.0,
-          "v": 43400
+          "c": 6160.0,
+          "v": 43500
         },
         {
           "t": "2026-12-22 11:20",
@@ -51201,7 +51203,7 @@
           "h": 6163.0,
           "l": 6147.0,
           "c": 6163.0,
-          "v": 34600
+          "v": 34500
         },
         {
           "t": "2026-12-22 11:25",
@@ -51241,7 +51243,7 @@
           "h": 6228.0,
           "l": 6197.0,
           "c": 6200.0,
-          "v": 91800
+          "v": 91900
         },
         {
           "t": "2026-12-22 12:45",
@@ -51249,7 +51251,7 @@
           "h": 6218.0,
           "l": 6199.0,
           "c": 6201.0,
-          "v": 76000
+          "v": 75900
         },
         {
           "t": "2026-12-22 12:50",
@@ -52235,7 +52237,7 @@
         },
         {
           "t": "2026-12-21 13:50",
-          "o": 5426.0,
+          "o": 5425.0,
           "h": 5426.0,
           "l": 5413.0,
           "c": 5418.0,
@@ -52254,8 +52256,8 @@
           "o": 5424.0,
           "h": 5425.0,
           "l": 5405.0,
-          "c": 5405.0,
-          "v": 24700
+          "c": 5406.0,
+          "v": 24600
         },
         {
           "t": "2026-12-21 14:05",
@@ -52263,7 +52265,7 @@
           "h": 5410.0,
           "l": 5403.0,
           "c": 5408.0,
-          "v": 13800
+          "v": 13900
         },
         {
           "t": "2026-12-21 14:10",
@@ -52675,7 +52677,7 @@
         },
         {
           "t": "2026-12-22 13:00",
-          "o": 5348.0,
+          "o": 5349.0,
           "h": 5349.0,
           "l": 5336.0,
           "c": 5342.0,
@@ -52863,7 +52865,7 @@
           "h": 5358.0,
           "l": 5346.0,
           "c": 5357.0,
-          "v": 7800
+          "v": 7700
         },
         {
           "t": "2026-12-22 15:00",
@@ -52871,7 +52873,7 @@
           "h": 5362.0,
           "l": 5347.0,
           "c": 5347.0,
-          "v": 8200
+          "v": 8300
         },
         {
           "t": "2026-12-22 15:05",
@@ -52899,7 +52901,7 @@
         },
         {
           "t": "2026-12-22 15:20",
-          "o": 5328.0,
+          "o": 5330.0,
           "h": 5332.0,
           "l": 5318.0,
           "c": 5331.0,
@@ -52921,13 +52923,13 @@
     }
   ],
   "strong_yen_top5": {
-    "usd_jpy": 161.668,
-    "usd_jpy_change_pct": 0.03,
-    "usd_jpy_ret5": -0.06,
+    "usd_jpy": 161.639,
+    "usd_jpy_change_pct": 0.01,
+    "usd_jpy_ret5": -0.08,
     "fx_source": "世界の株価リアルタイムチャート",
-    "fx_observed_at": "2026-12-22T21:59:00+09:00",
+    "fx_observed_at": "2026-12-22T23:32:00+09:00",
     "statement_study": {
-      "updated_at": "2026-12-22 22:00:02 JST",
+      "updated_at": "2026-12-22 23:32:20 JST",
       "price_source": "Yahoo Finance JPY=X 日足",
       "method": "同日・同方向の発言は1クラスター。実弾介入や重要指標が重なる日は純粋な口先介入統計から除外する。",
       "current": {
@@ -53878,6 +53880,351 @@
         "quote_status": "二経路検証済み：2026-12-22終値 3,525.00円"
       },
       {
+        "name": "神戸物産（3038）",
+        "code": "3038",
+        "ticker": "3038.T",
+        "price": 2790.5,
+        "change_pct": 0.11,
+        "score": 50,
+        "sensitivity": 90,
+        "reason": "業務スーパーの輸入商品・PB調達。円高は輸入原価の低下要因",
+        "source": "https://www.gyomusuper.jp/ir/",
+        "status": "為替確認待ち",
+        "executable": false,
+        "supply_verified": false,
+        "supply_improved": false,
+        "supply_status": "信用買残・倍率未照合（監視のみ）",
+        "trigger": 2790,
+        "stop": 2751,
+        "target1": 2848,
+        "target2": 2876,
+        "chart": [
+          {
+            "t": "2026-10-26",
+            "o": 3014.0,
+            "h": 3020.0,
+            "l": 2958.0,
+            "c": 3000.0,
+            "v": 2018500
+          },
+          {
+            "t": "2026-10-27",
+            "o": 2969.0,
+            "h": 3004.0,
+            "l": 2942.0,
+            "c": 2963.0,
+            "v": 2291000
+          },
+          {
+            "t": "2026-10-28",
+            "o": 3001.0,
+            "h": 3001.0,
+            "l": 2929.0,
+            "c": 2939.0,
+            "v": 5148700
+          },
+          {
+            "t": "2026-10-29",
+            "o": 2934.5,
+            "h": 2942.0,
+            "l": 2843.0,
+            "c": 2852.5,
+            "v": 4855800
+          },
+          {
+            "t": "2026-10-30",
+            "o": 2900.0,
+            "h": 2947.0,
+            "l": 2881.0,
+            "c": 2933.0,
+            "v": 2000200
+          },
+          {
+            "t": "2026-11-02",
+            "o": 2929.0,
+            "h": 2983.0,
+            "l": 2926.0,
+            "c": 2937.5,
+            "v": 1467600
+          },
+          {
+            "t": "2026-11-04",
+            "o": 2976.0,
+            "h": 3012.0,
+            "l": 2956.0,
+            "c": 2963.0,
+            "v": 1995800
+          },
+          {
+            "t": "2026-11-05",
+            "o": 3051.0,
+            "h": 3154.0,
+            "l": 3051.0,
+            "c": 3154.0,
+            "v": 3053000
+          },
+          {
+            "t": "2026-11-06",
+            "o": 3190.0,
+            "h": 3196.0,
+            "l": 3064.0,
+            "c": 3075.0,
+            "v": 2878700
+          },
+          {
+            "t": "2026-11-09",
+            "o": 3133.0,
+            "h": 3173.0,
+            "l": 3099.0,
+            "c": 3167.0,
+            "v": 1515400
+          },
+          {
+            "t": "2026-11-10",
+            "o": 3170.0,
+            "h": 3170.0,
+            "l": 3115.0,
+            "c": 3140.0,
+            "v": 1591300
+          },
+          {
+            "t": "2026-11-11",
+            "o": 3150.0,
+            "h": 3172.0,
+            "l": 3104.0,
+            "c": 3115.0,
+            "v": 860000
+          },
+          {
+            "t": "2026-11-12",
+            "o": 3115.0,
+            "h": 3147.0,
+            "l": 3084.0,
+            "c": 3141.0,
+            "v": 1619200
+          },
+          {
+            "t": "2026-11-13",
+            "o": 3140.0,
+            "h": 3171.0,
+            "l": 3028.0,
+            "c": 3147.0,
+            "v": 1921000
+          },
+          {
+            "t": "2026-11-16",
+            "o": 3185.0,
+            "h": 3266.0,
+            "l": 3185.0,
+            "c": 3266.0,
+            "v": 1868300
+          },
+          {
+            "t": "2026-11-17",
+            "o": 3266.0,
+            "h": 3275.0,
+            "l": 3187.0,
+            "c": 3187.0,
+            "v": 1200500
+          },
+          {
+            "t": "2026-11-18",
+            "o": 3165.0,
+            "h": 3192.0,
+            "l": 3123.0,
+            "c": 3152.0,
+            "v": 943100
+          },
+          {
+            "t": "2026-11-19",
+            "o": 3152.0,
+            "h": 3198.0,
+            "l": 3152.0,
+            "c": 3171.0,
+            "v": 784300
+          },
+          {
+            "t": "2026-11-20",
+            "o": 3147.0,
+            "h": 3192.0,
+            "l": 3140.0,
+            "c": 3173.0,
+            "v": 1134100
+          },
+          {
+            "t": "2026-11-24",
+            "o": 3129.0,
+            "h": 3144.0,
+            "l": 2953.0,
+            "c": 2967.5,
+            "v": 2984800
+          },
+          {
+            "t": "2026-11-25",
+            "o": 3005.0,
+            "h": 3023.0,
+            "l": 2956.5,
+            "c": 2956.5,
+            "v": 1966000
+          },
+          {
+            "t": "2026-11-26",
+            "o": 2956.5,
+            "h": 2962.0,
+            "l": 2882.0,
+            "c": 2888.0,
+            "v": 1925000
+          },
+          {
+            "t": "2026-11-27",
+            "o": 2867.0,
+            "h": 2895.5,
+            "l": 2766.0,
+            "c": 2766.0,
+            "v": 2727800
+          },
+          {
+            "t": "2026-11-30",
+            "o": 2760.0,
+            "h": 2773.5,
+            "l": 2716.0,
+            "c": 2719.0,
+            "v": 2037900
+          },
+          {
+            "t": "2026-12-01",
+            "o": 2690.0,
+            "h": 2720.0,
+            "l": 2655.0,
+            "c": 2695.5,
+            "v": 2117200
+          },
+          {
+            "t": "2026-12-02",
+            "o": 2659.0,
+            "h": 2826.0,
+            "l": 2644.0,
+            "c": 2826.0,
+            "v": 2566500
+          },
+          {
+            "t": "2026-12-03",
+            "o": 2809.5,
+            "h": 2818.0,
+            "l": 2765.0,
+            "c": 2772.0,
+            "v": 1818300
+          },
+          {
+            "t": "2026-12-04",
+            "o": 2750.0,
+            "h": 2783.0,
+            "l": 2688.0,
+            "c": 2769.5,
+            "v": 2062200
+          },
+          {
+            "t": "2026-12-07",
+            "o": 2750.5,
+            "h": 2780.5,
+            "l": 2723.0,
+            "c": 2773.5,
+            "v": 1636300
+          },
+          {
+            "t": "2026-12-08",
+            "o": 2780.5,
+            "h": 2793.5,
+            "l": 2719.5,
+            "c": 2735.5,
+            "v": 1659600
+          },
+          {
+            "t": "2026-12-09",
+            "o": 2735.5,
+            "h": 2759.0,
+            "l": 2704.0,
+            "c": 2745.0,
+            "v": 2156800
+          },
+          {
+            "t": "2026-12-10",
+            "o": 2721.5,
+            "h": 2809.5,
+            "l": 2720.5,
+            "c": 2799.0,
+            "v": 1424800
+          },
+          {
+            "t": "2026-12-11",
+            "o": 2824.0,
+            "h": 2839.0,
+            "l": 2788.5,
+            "c": 2811.5,
+            "v": 1706700
+          },
+          {
+            "t": "2026-12-14",
+            "o": 2788.0,
+            "h": 2821.5,
+            "l": 2782.5,
+            "c": 2798.0,
+            "v": 1442000
+          },
+          {
+            "t": "2026-12-15",
+            "o": 2799.0,
+            "h": 2932.5,
+            "l": 2799.0,
+            "c": 2855.0,
+            "v": 3789600
+          },
+          {
+            "t": "2026-12-16",
+            "o": 2856.0,
+            "h": 2894.5,
+            "l": 2806.5,
+            "c": 2833.5,
+            "v": 1863200
+          },
+          {
+            "t": "2026-12-17",
+            "o": 2821.0,
+            "h": 2883.0,
+            "l": 2791.5,
+            "c": 2791.5,
+            "v": 2037200
+          },
+          {
+            "t": "2026-12-18",
+            "o": 2795.0,
+            "h": 2829.5,
+            "l": 2760.5,
+            "c": 2806.5,
+            "v": 2130200
+          },
+          {
+            "t": "2026-12-21",
+            "o": 2799.0,
+            "h": 2822.0,
+            "l": 2777.0,
+            "c": 2787.5,
+            "v": 1439800
+          },
+          {
+            "t": "2026-12-22",
+            "o": 2787.5,
+            "h": 2807.0,
+            "l": 2765.0,
+            "c": 2790.5,
+            "v": 1529900
+          }
+        ],
+        "data_date": "2026-12-22",
+        "chart_last_close": 2790.5,
+        "quote_status": "二経路検証済み：2026-12-22終値 2,790.50円"
+      },
+      {
         "name": "エービーシー・マート（2670）",
         "code": "2670",
         "ticker": "2670.T",
@@ -54221,351 +54568,6 @@
         "data_date": "2026-12-22",
         "chart_last_close": 3232.0,
         "quote_status": "二経路検証済み：2026-12-22終値 3,232.00円"
-      },
-      {
-        "name": "神戸物産（3038）",
-        "code": "3038",
-        "ticker": "3038.T",
-        "price": 2790.5,
-        "change_pct": 0.11,
-        "score": 49,
-        "sensitivity": 90,
-        "reason": "業務スーパーの輸入商品・PB調達。円高は輸入原価の低下要因",
-        "source": "https://www.gyomusuper.jp/ir/",
-        "status": "為替確認待ち",
-        "executable": false,
-        "supply_verified": false,
-        "supply_improved": false,
-        "supply_status": "信用買残・倍率未照合（監視のみ）",
-        "trigger": 2790,
-        "stop": 2751,
-        "target1": 2848,
-        "target2": 2876,
-        "chart": [
-          {
-            "t": "2026-10-26",
-            "o": 3014.0,
-            "h": 3020.0,
-            "l": 2958.0,
-            "c": 3000.0,
-            "v": 2018500
-          },
-          {
-            "t": "2026-10-27",
-            "o": 2969.0,
-            "h": 3004.0,
-            "l": 2942.0,
-            "c": 2963.0,
-            "v": 2291000
-          },
-          {
-            "t": "2026-10-28",
-            "o": 3001.0,
-            "h": 3001.0,
-            "l": 2929.0,
-            "c": 2939.0,
-            "v": 5148700
-          },
-          {
-            "t": "2026-10-29",
-            "o": 2934.5,
-            "h": 2942.0,
-            "l": 2843.0,
-            "c": 2852.5,
-            "v": 4855800
-          },
-          {
-            "t": "2026-10-30",
-            "o": 2900.0,
-            "h": 2947.0,
-            "l": 2881.0,
-            "c": 2933.0,
-            "v": 2000200
-          },
-          {
-            "t": "2026-11-02",
-            "o": 2929.0,
-            "h": 2983.0,
-            "l": 2926.0,
-            "c": 2937.5,
-            "v": 1467600
-          },
-          {
-            "t": "2026-11-04",
-            "o": 2976.0,
-            "h": 3012.0,
-            "l": 2956.0,
-            "c": 2963.0,
-            "v": 1995800
-          },
-          {
-            "t": "2026-11-05",
-            "o": 3051.0,
-            "h": 3154.0,
-            "l": 3051.0,
-            "c": 3154.0,
-            "v": 3053000
-          },
-          {
-            "t": "2026-11-06",
-            "o": 3190.0,
-            "h": 3196.0,
-            "l": 3064.0,
-            "c": 3075.0,
-            "v": 2878700
-          },
-          {
-            "t": "2026-11-09",
-            "o": 3133.0,
-            "h": 3173.0,
-            "l": 3099.0,
-            "c": 3167.0,
-            "v": 1515400
-          },
-          {
-            "t": "2026-11-10",
-            "o": 3170.0,
-            "h": 3170.0,
-            "l": 3115.0,
-            "c": 3140.0,
-            "v": 1591300
-          },
-          {
-            "t": "2026-11-11",
-            "o": 3150.0,
-            "h": 3172.0,
-            "l": 3104.0,
-            "c": 3115.0,
-            "v": 860000
-          },
-          {
-            "t": "2026-11-12",
-            "o": 3115.0,
-            "h": 3147.0,
-            "l": 3084.0,
-            "c": 3141.0,
-            "v": 1619200
-          },
-          {
-            "t": "2026-11-13",
-            "o": 3140.0,
-            "h": 3171.0,
-            "l": 3028.0,
-            "c": 3147.0,
-            "v": 1921000
-          },
-          {
-            "t": "2026-11-16",
-            "o": 3185.0,
-            "h": 3266.0,
-            "l": 3185.0,
-            "c": 3266.0,
-            "v": 1868300
-          },
-          {
-            "t": "2026-11-17",
-            "o": 3266.0,
-            "h": 3275.0,
-            "l": 3187.0,
-            "c": 3187.0,
-            "v": 1200500
-          },
-          {
-            "t": "2026-11-18",
-            "o": 3165.0,
-            "h": 3192.0,
-            "l": 3123.0,
-            "c": 3152.0,
-            "v": 943100
-          },
-          {
-            "t": "2026-11-19",
-            "o": 3152.0,
-            "h": 3198.0,
-            "l": 3152.0,
-            "c": 3171.0,
-            "v": 784300
-          },
-          {
-            "t": "2026-11-20",
-            "o": 3147.0,
-            "h": 3192.0,
-            "l": 3140.0,
-            "c": 3173.0,
-            "v": 1134100
-          },
-          {
-            "t": "2026-11-24",
-            "o": 3129.0,
-            "h": 3144.0,
-            "l": 2953.0,
-            "c": 2967.5,
-            "v": 2984800
-          },
-          {
-            "t": "2026-11-25",
-            "o": 3005.0,
-            "h": 3023.0,
-            "l": 2956.5,
-            "c": 2956.5,
-            "v": 1966000
-          },
-          {
-            "t": "2026-11-26",
-            "o": 2956.5,
-            "h": 2962.0,
-            "l": 2882.0,
-            "c": 2888.0,
-            "v": 1925000
-          },
-          {
-            "t": "2026-11-27",
-            "o": 2867.0,
-            "h": 2895.5,
-            "l": 2766.0,
-            "c": 2766.0,
-            "v": 2727800
-          },
-          {
-            "t": "2026-11-30",
-            "o": 2760.0,
-            "h": 2773.5,
-            "l": 2716.0,
-            "c": 2719.0,
-            "v": 2037900
-          },
-          {
-            "t": "2026-12-01",
-            "o": 2690.0,
-            "h": 2720.0,
-            "l": 2655.0,
-            "c": 2695.5,
-            "v": 2117200
-          },
-          {
-            "t": "2026-12-02",
-            "o": 2659.0,
-            "h": 2826.0,
-            "l": 2644.0,
-            "c": 2826.0,
-            "v": 2566500
-          },
-          {
-            "t": "2026-12-03",
-            "o": 2809.5,
-            "h": 2818.0,
-            "l": 2765.0,
-            "c": 2772.0,
-            "v": 1818300
-          },
-          {
-            "t": "2026-12-04",
-            "o": 2750.0,
-            "h": 2783.0,
-            "l": 2688.0,
-            "c": 2769.5,
-            "v": 2062200
-          },
-          {
-            "t": "2026-12-07",
-            "o": 2750.5,
-            "h": 2780.5,
-            "l": 2723.0,
-            "c": 2773.5,
-            "v": 1636300
-          },
-          {
-            "t": "2026-12-08",
-            "o": 2780.5,
-            "h": 2793.5,
-            "l": 2719.5,
-            "c": 2735.5,
-            "v": 1659600
-          },
-          {
-            "t": "2026-12-09",
-            "o": 2735.5,
-            "h": 2759.0,
-            "l": 2704.0,
-            "c": 2745.0,
-            "v": 2156800
-          },
-          {
-            "t": "2026-12-10",
-            "o": 2721.5,
-            "h": 2809.5,
-            "l": 2720.5,
-            "c": 2799.0,
-            "v": 1424800
-          },
-          {
-            "t": "2026-12-11",
-            "o": 2824.0,
-            "h": 2839.0,
-            "l": 2788.5,
-            "c": 2811.5,
-            "v": 1706700
-          },
-          {
-            "t": "2026-12-14",
-            "o": 2788.0,
-            "h": 2821.5,
-            "l": 2782.5,
-            "c": 2798.0,
-            "v": 1442000
-          },
-          {
-            "t": "2026-12-15",
-            "o": 2799.0,
-            "h": 2932.5,
-            "l": 2799.0,
-            "c": 2855.0,
-            "v": 3789600
-          },
-          {
-            "t": "2026-12-16",
-            "o": 2856.0,
-            "h": 2894.5,
-            "l": 2806.5,
-            "c": 2833.5,
-            "v": 1863200
-          },
-          {
-            "t": "2026-12-17",
-            "o": 2821.0,
-            "h": 2883.0,
-            "l": 2791.5,
-            "c": 2791.5,
-            "v": 2037200
-          },
-          {
-            "t": "2026-12-18",
-            "o": 2795.0,
-            "h": 2829.5,
-            "l": 2760.5,
-            "c": 2806.5,
-            "v": 2130200
-          },
-          {
-            "t": "2026-12-21",
-            "o": 2799.0,
-            "h": 2822.0,
-            "l": 2777.0,
-            "c": 2787.5,
-            "v": 1439800
-          },
-          {
-            "t": "2026-12-22",
-            "o": 2787.5,
-            "h": 2807.0,
-            "l": 2765.0,
-            "c": 2790.5,
-            "v": 1529900
-          }
-        ],
-        "data_date": "2026-12-22",
-        "chart_last_close": 2790.5,
-        "quote_status": "二経路検証済み：2026-12-22終値 2,790.50円"
       },
       {
         "name": "良品計画（7453）",
@@ -56901,8 +56903,8 @@
         "high": 12835.0,
         "low": 12515.0,
         "close": 12540.0,
-        "vwap": 12642.49,
-        "volume": 420800,
+        "vwap": 12671.14,
+        "volume": 644400,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
       },
@@ -58218,7 +58220,7 @@
           "high": 1933.5,
           "low": 1881.0,
           "close": 1925.0,
-          "vwap": 1911.13,
+          "vwap": 1911.12,
           "volume": 10814000,
           "data_date": "2026-12-22",
           "data_time": "2026-12-22 15:20 JST"
@@ -58616,7 +58618,7 @@
           "high": 3590.0,
           "low": 3546.0,
           "close": 3569.0,
-          "vwap": 3567.49,
+          "vwap": 3567.48,
           "volume": 22459200,
           "data_date": "2026-12-22",
           "data_time": "2026-12-22 15:20 JST"
@@ -59414,7 +59416,7 @@
           "high": 3325.0,
           "low": 3205.0,
           "close": 3315.0,
-          "vwap": 3275.69,
+          "vwap": 3275.68,
           "volume": 862400,
           "data_date": "2026-12-22",
           "data_time": "2026-12-22 15:20 JST"
@@ -61415,7 +61417,7 @@
           "high": 1933.5,
           "low": 1881.0,
           "close": 1925.0,
-          "vwap": 1911.13,
+          "vwap": 1911.12,
           "volume": 10814000,
           "data_date": "2026-12-22",
           "data_time": "2026-12-22 15:20 JST"
@@ -63814,7 +63816,7 @@
           "high": 6634.0,
           "low": 6261.0,
           "close": 6320.0,
-          "vwap": 6434.28,
+          "vwap": 6434.27,
           "volume": 7157100,
           "data_date": "2026-12-22",
           "data_time": "2026-12-22 15:20 JST"
@@ -65110,129 +65112,129 @@
     "regime": "グロース回帰",
     "regime_action": "AI・情報技術の押し目を優先。ただし過熱判定なら追わない",
     "rate_view": "金利上昇：高PERグロースに逆風",
-    "rate5": 0.15,
-    "breadth": "2/11",
-    "spread": -36.4,
+    "rate5": 0.18,
+    "breadth": "3/11",
+    "spread": -17.9,
     "us_sectors": [
       {
-        "sector": "情報技術・AI",
-        "ticker": "XLK",
-        "phase": "拡大",
-        "score": 86.4,
-        "rel5": 4.83,
-        "rel20": 6.79,
-        "acceleration": 4.11,
-        "from_ma20": 5.15,
-        "action": "順張り・押し目"
+        "sector": "エネルギー",
+        "ticker": "XLE",
+        "phase": "流入初期",
+        "score": 69.8,
+        "rel5": 1.46,
+        "rel20": 1.27,
+        "acceleration": 5.55,
+        "from_ma20": 0.47,
+        "action": "最優先監視・初押し"
       },
       {
         "sector": "コミュニケーション",
         "ticker": "XLC",
-        "phase": "中立",
-        "score": 67.1,
-        "rel5": 0.64,
-        "rel20": 8.85,
-        "acceleration": -1.69,
-        "from_ma20": 5.34,
-        "action": "方向確認待ち"
+        "phase": "拡大",
+        "score": 66.2,
+        "rel5": 0.89,
+        "rel20": 10.49,
+        "acceleration": -0.76,
+        "from_ma20": 5.04,
+        "action": "順張り・押し目"
+      },
+      {
+        "sector": "情報技術・AI",
+        "ticker": "XLK",
+        "phase": "流入初期",
+        "score": 64.0,
+        "rel5": 2.03,
+        "rel20": 0.16,
+        "acceleration": 1.75,
+        "from_ma20": 2.41,
+        "action": "最優先監視・初押し"
       },
       {
         "sector": "資本財・工業",
         "ticker": "XLI",
         "phase": "流出",
-        "score": 43.3,
-        "rel5": -2.38,
-        "rel20": 0.29,
-        "acceleration": -2.82,
-        "from_ma20": 0.77,
+        "score": 46.1,
+        "rel5": -1.6,
+        "rel20": 1.33,
+        "acceleration": -2.06,
+        "from_ma20": 0.38,
         "action": "新規ロング停止"
-      },
-      {
-        "sector": "エネルギー",
-        "ticker": "XLE",
-        "phase": "低迷",
-        "score": 37.7,
-        "rel5": -1.33,
-        "rel20": -6.28,
-        "acceleration": 2.12,
-        "from_ma20": -0.56,
-        "action": "見送り"
       },
       {
         "sector": "一般消費財",
         "ticker": "XLY",
         "phase": "流出",
-        "score": 33.8,
-        "rel5": -3.39,
-        "rel20": -1.83,
-        "acceleration": -5.06,
-        "from_ma20": 0.05,
-        "action": "新規ロング停止"
-      },
-      {
-        "sector": "不動産",
-        "ticker": "XLRE",
-        "phase": "流出",
-        "score": 28.4,
-        "rel5": -4.3,
-        "rel20": -2.86,
-        "acceleration": -6.12,
-        "from_ma20": 0.28,
+        "score": 37.1,
+        "rel5": -2.44,
+        "rel20": -0.29,
+        "acceleration": -4.44,
+        "from_ma20": 0.22,
         "action": "新規ロング停止"
       },
       {
         "sector": "金融",
         "ticker": "XLF",
         "phase": "流出",
-        "score": 26.4,
-        "rel5": -2.82,
-        "rel20": -5.65,
-        "acceleration": -1.51,
-        "from_ma20": -1.08,
+        "score": 33.1,
+        "rel5": -1.68,
+        "rel20": -1.96,
+        "acceleration": -0.37,
+        "from_ma20": -0.71,
         "action": "新規ロング停止"
       },
       {
-        "sector": "公益",
-        "ticker": "XLU",
+        "sector": "不動産",
+        "ticker": "XLRE",
         "phase": "流出",
-        "score": 21.5,
-        "rel5": -3.58,
-        "rel20": -6.0,
-        "acceleration": -2.32,
-        "from_ma20": -1.05,
-        "action": "新規ロング停止"
-      },
-      {
-        "sector": "素材",
-        "ticker": "XLB",
-        "phase": "流出",
-        "score": 11.6,
-        "rel5": -5.73,
-        "rel20": -5.29,
-        "acceleration": -3.95,
-        "from_ma20": -3.16,
+        "score": 25.6,
+        "rel5": -4.69,
+        "rel20": 1.79,
+        "acceleration": -8.43,
+        "from_ma20": 0.53,
         "action": "新規ロング停止"
       },
       {
         "sector": "ヘルスケア",
         "ticker": "XLV",
         "phase": "流出",
-        "score": 11.0,
-        "rel5": -5.41,
-        "rel20": -5.89,
-        "acceleration": -4.96,
-        "from_ma20": -1.78,
+        "score": 22.6,
+        "rel5": -3.59,
+        "rel20": -0.56,
+        "acceleration": -3.62,
+        "from_ma20": -0.59,
+        "action": "新規ロング停止"
+      },
+      {
+        "sector": "公益",
+        "ticker": "XLU",
+        "phase": "流出",
+        "score": 20.2,
+        "rel5": -3.48,
+        "rel20": -1.83,
+        "acceleration": -4.3,
+        "from_ma20": -0.7,
+        "action": "新規ロング停止"
+      },
+      {
+        "sector": "素材",
+        "ticker": "XLB",
+        "phase": "流出",
+        "score": 17.8,
+        "rel5": -4.32,
+        "rel20": -3.15,
+        "acceleration": -3.21,
+        "from_ma20": -3.08,
         "action": "新規ロング停止"
       },
       {
         "sector": "生活必需品",
         "ticker": "XLP",
         "phase": "流出",
-        "score": 0,
-        "rel5": -7.23,
-        "rel20": -9.89,
-        "acceleration": -6.84,
-        "from_ma20": -3.53,
+        "score": 7.7,
+        "rel5": -5.74,
+        "rel20": -3.45,
+        "acceleration": -6.31,
+        "from_ma20": -2.38,
         "action": "新規ロング停止"
       }
     ],
@@ -65298,13 +65300,13 @@
       {
         "sector": "AI・テクノロジー",
         "phase": "流入初期",
-        "score": 77.5,
-        "rel5": 3.83,
-        "rel20": 2.39,
-        "acceleration": 4.95,
-        "breadth": 71.4,
-        "rvol": 0.89,
-        "members": 35,
+        "score": 76.1,
+        "rel5": 3.63,
+        "rel20": 2.7,
+        "acceleration": 4.49,
+        "breadth": 70.3,
+        "rvol": 0.87,
+        "members": 37,
         "leaders": [
           {
             "name": "ソフトバンクグループ（9984）",
@@ -65567,8 +65569,8 @@
       "status": "流入初期",
       "action": "反転条件だけ再評価",
       "detail": "セクターの追い風は確認。ただし前日高値突破＋VWAP上維持を満たすまで買い増し判定にはしない。",
-      "sector_score": 77.5,
-      "sector_rel5": 3.83
+      "sector_score": 76.1,
+      "sector_rel5": 3.63
     },
     "source_note": "米国11業種ETFのS&P500相対強弱と、日本株監視群のTOPIX相対強弱による公開データ代理指標"
   },
@@ -66802,7 +66804,7 @@
             "high": 6634.0,
             "low": 6261.0,
             "close": 6320.0,
-            "vwap": 6434.28,
+            "vwap": 6434.27,
             "volume": 7157100,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:20 JST"
@@ -68039,8 +68041,8 @@
             "high": 667.0,
             "low": 651.0,
             "close": 656.0,
-            "vwap": 658.44,
-            "volume": 100000,
+            "vwap": 659.08,
+            "volume": 140900,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:20 JST"
           },
@@ -70105,7 +70107,7 @@
             "high": 47090.0,
             "low": 45760.0,
             "close": 46120.0,
-            "vwap": 46453.18,
+            "vwap": 46453.23,
             "volume": 1795400,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:20 JST"
@@ -70516,7 +70518,7 @@
             "high": 9485.0,
             "low": 9082.0,
             "close": 9102.0,
-            "vwap": 9293.98,
+            "vwap": 9294.0,
             "volume": 119588900,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:25 JST"
@@ -71759,7 +71761,7 @@
             "high": 2805.0,
             "low": 2716.0,
             "close": 2765.0,
-            "vwap": 2768.77,
+            "vwap": 2768.74,
             "volume": 16375900,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:20 JST"
@@ -72167,7 +72169,7 @@
             "high": 5401.0,
             "low": 5261.0,
             "close": 5294.0,
-            "vwap": 5338.44,
+            "vwap": 5338.41,
             "volume": 9025200,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:20 JST"
@@ -72993,8 +72995,8 @@
             "high": 12835.0,
             "low": 12515.0,
             "close": 12540.0,
-            "vwap": 12642.49,
-            "volume": 420800,
+            "vwap": 12671.14,
+            "volume": 644400,
             "data_date": "2026-12-22",
             "data_time": "2026-12-22 15:20 JST"
           },
@@ -75453,7 +75455,7 @@
         "high": 3590.0,
         "low": 3546.0,
         "close": 3569.0,
-        "vwap": 3567.49,
+        "vwap": 3567.48,
         "volume": 22459200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -76647,7 +76649,7 @@
         "high": 1933.5,
         "low": 1881.0,
         "close": 1925.0,
-        "vwap": 1911.13,
+        "vwap": 1911.12,
         "volume": 10814000,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -77443,7 +77445,7 @@
         "high": 5401.0,
         "low": 5261.0,
         "close": 5294.0,
-        "vwap": 5338.44,
+        "vwap": 5338.41,
         "volume": 9025200,
         "data_date": "2026-12-22",
         "data_time": "2026-12-22 15:20 JST"
@@ -78030,7 +78032,7 @@
       "result": "時点評価・未決済",
       "exit_reason": "OPEN_MARK",
       "close": 12540.0,
-      "vwap": 12642.49,
+      "vwap": 12671.14,
       "pnl_yen": -7000,
       "r": -0.2,
       "R": -0.2,

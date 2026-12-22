@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-22 22:00:07 JST",
+  "updated_at": "2026-12-22 23:32:26 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -5664,22 +5664,6 @@
       "already_watched": false
     },
     {
-      "code": "9166",
-      "name": "GENDA Inc.",
-      "exchange": "TSE",
-      "price": 452,
-      "change_pct": 0.22172949002217296,
-      "volume": 1846800,
-      "relative_volume": 0.7401648016929046,
-      "atr_pct": 7.19,
-      "vwap": 453.6666666666667,
-      "high": 464,
-      "low": 445,
-      "market_cap": 85011944733,
-      "sector": "Consumer Services",
-      "already_watched": false
-    },
-    {
       "code": "3299",
       "name": "Mugen Estate Co., Ltd.",
       "exchange": "TSE",
@@ -5693,6 +5677,22 @@
       "low": 1208,
       "market_cap": 34241570892.000004,
       "sector": "Finance",
+      "already_watched": false
+    },
+    {
+      "code": "9166",
+      "name": "GENDA Inc.",
+      "exchange": "TSE",
+      "price": 452,
+      "change_pct": 0.22172949002217296,
+      "volume": 1846800,
+      "relative_volume": 0.7401648016929046,
+      "atr_pct": 7.19,
+      "vwap": 453.6666666666667,
+      "high": 464,
+      "low": 445,
+      "market_cap": 85011944733,
+      "sector": "Consumer Services",
       "already_watched": false
     },
     {
