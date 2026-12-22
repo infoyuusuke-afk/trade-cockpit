@@ -6870,17 +6870,18 @@ document.addEventListener("DOMContentLoaded",()=>{
   const toMin=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
   const HOT=3,W=540,H=300;
   const KEEP="cockpitHeatRowsV1",SMP="cockpitHeatOutV1",FEW=0.6,TILES=8,CARDS=3;
-  let pane=null,feed=null,out=null,rows=new Map(),readyAt=0,rowsTime="",drawnAt=0,keptAt=0;
-  // the day's last rows of the 100, only for after the close
+  let pane=null,feed=null,out=null,rows=new Map(),readyAt=0,rowsTime="",drawnAt=0,keptAt=0,kept=false;
+  // the day's last rows of the 100, for after the close and (OWNER 2026-12-22 「12:13のヒートマップで監視100が『まだ値が来ていません』」) the lunch break:
+  // the page reloads itself every 15 minutes and the Gateway gives no rows at lunch, so after a reload at lunch the morning's last rows come back, marked
   function keep(day){
     if(Date.now()-keptAt<60000)return;keptAt=Date.now();
     const r={};rows.forEach((v,c)=>{if(num(v.price)>0&&String(v.source_timestamp_at||"").slice(0,10)===day)r[c]=[v.price,v.volume,v.vwap,v.change_pct,v.source_timestamp_at];});
     if(Object.keys(r).length)try{localStorage.setItem(KEEP,JSON.stringify({day,time:rowsTime,rows:r}));}catch(_){}
   }
   function recall(now){
-    if(rows.size||now.min<930)return;
+    if(rows.size||!(now.min>=930||(now.min>=690&&now.min<750)))return;
     try{const k=JSON.parse(localStorage.getItem(KEEP)||"null");if(!k||k.day!==now.day||!k.rows||typeof k.rows!=="object")return;
-      rows=new Map(Object.entries(k.rows).filter(([,v])=>Array.isArray(v)).map(([c,v])=>[c,{price:v[0],volume:v[1],vwap:v[2],change_pct:v[3],source_timestamp_at:v[4]}]));rowsTime=String(k.time||"");}catch(_){}
+      rows=new Map(Object.entries(k.rows).filter(([,v])=>Array.isArray(v)).map(([c,v])=>[c,{price:v[0],volume:v[1],vwap:v[2],change_pct:v[3],source_timestamp_at:v[4]}]));rowsTime=String(k.time||"");kept=true;}catch(_){}
   }
   const active=()=>!!pane&&pane.classList.contains("active");
   const outLive=day=>!!out&&out.day===day&&out.state==="READY"&&Date.now()-Date.parse(out.read_at)<90000;
@@ -7072,7 +7073,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       recall(now);
       const old=((now.min>=541&&now.min<690)||(now.min>=751&&now.min<930))&&Date.now()-readyAt>60000;
       const list=feed.themes.filter(t=>t&&Array.isArray(t.codes)).map(t=>stat(t,now)).sort((p,q)=>q.yen-p.yen),bx=list.map(s=>box(s,now));
-      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値':'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍率も今の値から（「約」は朝9:40ごろまでの目安）':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+bigCard(now.day)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
+      b.innerHTML=head+'<p class="hm-g">監視100の銘柄：'+(rowsTime?esc(rowsTime)+'の値'+(kept&&now.min<930?'（ブラウザに残した前場の値・今の値ではありません）':''):'まだ値が来ていません')+(old?'<b class="hm-dn">（新しい値だと60秒以上確かめられていません。止まった値かもしれません）</b>':'')+'・ほかの銘柄：'+(outLive(now.day)?'Excelの値（'+esc(String(out.read_at).slice(11,19))+'）。倍率も今の値から（「約」は朝9:40ごろまでの目安）':now.min>=930?'おくれた値（Yahoo。引けまで届いていない銘柄は四角に時刻）':'おくれた値（四角に「◯分前」）')+'・材料 '+esc(String(feed.made_at||"").slice(11,16))+'</p>'+(window.cockpitThemeVoice?.button()||"")+cards(list)+bigCard(now.day)+'<div class="hm-grid">'+bx.map(z=>z.html).join("")+'</div><p class="hm-g">'+esc(feed.note||"")+'</p>';
     }catch(_){b.innerHTML='<p class="hm-g">ヒートマップを表示できません（材料の形が違います）。</p>';}
   }
   function mount(){
@@ -7092,7 +7093,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   }
   document.addEventListener("ms2RssUpdate",e=>{
     const d=e.detail||{},a=Array.isArray(d.all_targets)?d.all_targets:[];if(!a.length)return;
-    rows=new Map(a.filter(Boolean).map(r=>[String(r.ticker||"").replace(/\.T$/,""),r]));if(window.cockpitMs2ScreenReady?.(d)===true)readyAt=Date.now();rowsTime=String(d.updated_at||"").slice(11,19);
+    rows=new Map(a.filter(Boolean).map(r=>[String(r.ticker||"").replace(/\.T$/,""),r]));kept=false;if(window.cockpitMs2ScreenReady?.(d)===true)readyAt=Date.now();rowsTime=String(d.updated_at||"").slice(11,19);
     keep(jst().day);if(readyAt&&Date.now()-readyAt<60000){follow();mark();}
     if(active()&&Date.now()-drawnAt>=10000)draw();
   });
@@ -7128,56 +7129,90 @@ document.addEventListener("DOMContentLoaded",()=>{
 })();
 </script>
 <script>
-// OWNER 2026-12-22 「ヒートマップでポートフォリオ組んで　買い・空売り　資金３００万　リスクヘッジ　１週間くらい持つ」「ポートフォリオタブつくって」:
-// a tab with the virtual long / short book of /portfolio.json (portfolio_v1.json on the PC, written by hand from the plan): every row with its price now,
-// the gain or loss, the stop line and how far it is; on top the totals of the buys and the shorts, the difference, the gain or loss and the loss if every stop is hit.
-// The price is the one the ヒートマップ tab has (cockpitThemeFigures.price). Virtual only, no costs: no voice, no signal, no order card.
+// OWNER 2026-12-22 「ヒートマップでポートフォリオ組んで　買い・空売り　資金３００万　リスクヘッジ　１週間くらい持つ」「ポートフォリオタブつくって」, and the rules of
+// the same day: a virtual book of 3 buys and 3 shorts picked from the heatmap's themes at the close (vp_forward.py on the PC, weekdays 16:05; rules fixed in a
+// file with its SHA-256), in at the next open, out at the close of the 5th trading day, −5% per stock and −3% for the whole. This tab shows /portfolio.json:
+// ① equity, gain or loss, buys, shorts, the difference, the exit day, what is left to the whole stop ② the buys and the shorts ③ the next plan with its time and
+// hash ④ the finished rounds against the 1321 and random picks, with the verdict of the past test (「不合格」 when it failed). 「仮想・検証中」, never mixed with
+// the real account. The price now is the one the ヒートマップ tab has; else the last close in the file, marked old. No voice, no signal, no order card.
 (()=>{
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const num=v=>{const x=Number(v);return v===null||v===undefined||v===""||!Number.isFinite(x)?null:x;};
-  const yen=v=>v===null?"—":(v>0?"+":v<0?"−":"")+Math.abs(Math.round(v)).toLocaleString()+"円";
-  const man=v=>(v/1e4).toFixed(1)+"万";
+  const yen=v=>v===null?"—":(v>0?"+":v<0?"−":"±")+Math.abs(Math.round(v)).toLocaleString()+"円";
+  const man=v=>v===null?"—":(v/1e4).toFixed(1)+"万";
   const px=v=>v===null?"—":v.toLocaleString(undefined,{maximumFractionDigits:1});
+  const pc=v=>v===null?"—":(v>0?"+":"")+v.toFixed(2)+"%";
+  const md=d=>{const s=String(d||"");return /^\d{4}-\d\d-\d\d$/.test(s)?Number(s.slice(5,7))+"/"+Number(s.slice(8,10)):esc(s);};
+  const cls=v=>v===null?"":v>0?"pf-up":v<0?"pf-dn":"";
   let pane=null,pf=null,why="",drawnAt=0;
   const active=()=>!!pane&&pane.classList.contains("active");
-  // one row: side 買い = long, 空売り = short; null figures when there is no price
+  // the rows of the round now: price now (the heatmap's, else the last close of the file = old), the gain or loss (after costs once out, before costs while held)
   function calc(p,price){
-    const rows=(p.positions||[]).map(x=>{
-      const sh=num(x.shares),en=num(x.entry),st=num(x.stop),q=price(String(x.code)),now=q?num(q.price):null,sgn=x.side==="空売り"?-1:1;
-      const pl=now!==null&&sh>0&&en>0?(now-en)*sh*sgn:null,risk=sh>0&&en>0&&st>0?(st-en)*sh*sgn:null;
-      const gap=now!==null&&st>0?(st/now-1)*100*sgn:null,hit=now!==null&&st>0&&(sgn>0?now<=st:now>=st);
-      return {code:String(x.code),name:String(x.name||x.code),side:sgn>0?"買い":"空売り",sgn,sh,en,st,q,now,pl,risk,gap,hit,amt:now!==null&&sh>0?now*sh:(en>0&&sh>0?en*sh:null)};});
-    const sum=f=>rows.reduce((a,r)=>a+(f(r)||0),0),known=rows.filter(r=>r.pl!==null);
-    return {rows,long:sum(r=>r.sgn>0?r.amt:0),short:sum(r=>r.sgn<0?r.amt:0),pl:known.length?sum(r=>r.pl):null,known:known.length,risk:sum(r=>r.risk),hits:rows.filter(r=>r.hit).length};
+    const c=p.current;if(!c||!Array.isArray(c.positions))return null;
+    const rows=c.positions.map(x=>{
+      const sg=x.side==="空売り"?-1:1,sh=num(x.shares),en=num(x.entry),st=num(x.stop),out=num(x.exit);
+      const q=out===null?price(String(x.code)):null,live=q&&num(q.price)>0?num(q.price):null,last=num(x.last);
+      const now=out!==null?out:live!==null?live:last,src=out!==null?"out":live!==null?(q.late||q.stale?"late":"live"):last!==null?"old":"none";
+      const pl=out!==null?num(x.pnl):now!==null&&sh>0&&en>0?(now-en)*sh*sg:null,gross=out!==null?num(x.gross):pl;
+      const hit=out===null&&now!==null&&st>0&&(sg>0?now<=st:now>=st);
+      return {...x,sg,sh,en,st,out,now,src,q,pl,gross,hit,amt:now!==null&&sh>0?now*sh:null};});
+    const sum=f=>rows.reduce((a,r)=>a+(f(r)||0),0),hold=rows.filter(r=>r.out===null);
+    return {rows,long:sum(r=>r.sg>0&&r.out===null?r.amt:0),short:sum(r=>r.sg<0&&r.out===null?r.amt:0),pl:rows.some(r=>r.pl===null)?null:sum(r=>r.pl),
+      gross:rows.some(r=>r.gross===null)?null:sum(r=>r.gross),hits:rows.filter(r=>r.hit).length,old:hold.filter(r=>r.src==="old"||r.src==="none").length,held:hold.length};
   }
   window.cockpitPortfolioCalc=calc;
   async function load(){
     try{const r=await fetch("/portfolio.json?t="+Date.now(),{cache:"no-store"});const v=r.ok?await r.json():null;
-      pf=v&&v.schema_version==="100b-v10-portfolio-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.virtual===true&&Array.isArray(v.positions)?v:null;
+      pf=v&&v.schema_version==="100b-v10-portfolio-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.virtual===true&&v.verdict&&typeof v.verdict==="object"?v:null;
       why=pf?"":r.ok?"形が違います":"まだありません";}catch(_){pf=null;why="読めません";}
     draw();
   }
+  const card=(k,v,s,c)=>'<div><small>'+k+'</small><b class="'+(c||"")+'">'+v+'</b>'+(s?'<i>'+s+'</i>':'')+'</div>';
+  function verdictBox(v){
+    const r=String(v.result||"未判定"),bad=r==="不合格",ok=r==="合格";
+    const ck=v.checks&&typeof v.checks==="object"?Object.entries(v.checks).map(([k,x])=>'<span class="'+(x?"pf-up":"pf-dn")+'">'+(x?"○":"✕")+esc(k)+'</span>').join(""):"";
+    return '<div class="pf-verdict '+(bad?"pf-bad":ok?"pf-ok":"")+'"><b>過去の検証：'+esc(r)+'</b>'+(v.rounds!==undefined?'<small>'+esc(v.period||"")+'・'+esc(v.rounds)+'回・合計 '+yen(num(v.total))+'・前半 '+yen(num(v.first))+'・後半 '+yen(num(v.second))+
+      '・上位3回を除く '+yen(num(v.ex_top3))+'・ランダムに勝つ '+(num(v.random_pct)===null?"—":num(v.random_pct).toFixed(1)+"%")+'（'+esc(v.made_at||"")+'）</small>':'<small>過去の検証はまだです</small>')+
+      (ck?'<div class="pf-ck">'+ck+'</div>':'')+(Array.isArray(v.bias)&&v.bias.length?'<details><summary>割り引くところ</summary><ul>'+v.bias.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></details>':'')+'</div>';
+  }
   function draw(){
     if(!pane)return;drawnAt=Date.now();const b=pane.querySelector("#pf-body");if(!b)return;
-    const head='<div class="pf-title"><h2>ポートフォリオ</h2><small>仮想・費用なし・表示だけ（注文はしません・売買の合図ではありません）</small></div>';
-    if(!pf){b.innerHTML=head+'<p class="pf-g">ポートフォリオの材料が'+esc(why||"まだありません")+'（PCの portfolio_v1.json）。</p>';return;}
+    const head='<div class="pf-title"><h2>ポートフォリオ</h2><span class="pf-badge">仮想・検証中</span><small>資金300万円・注文はしません・売買の合図ではありません・実口座の保有とは別です</small></div>';
+    if(!pf){b.innerHTML=head+'<p class="pf-g">ポートフォリオの材料が'+esc(why||"まだありません")+'（PCの portfolio_v1.json・平日16:05に作ります）。</p>';return;}
     try{
-      const tf=window.cockpitThemeFigures,c=calc(pf,k=>tf&&typeof tf.price==="function"?tf.price(k):null),cap=num(pf.capital);
-      const cls=v=>v===null?"":v>0?"pf-up":v<0?"pf-dn":"";
-      const sumL='<div class="pf-sum">'+
-        '<div><small>買い</small><b>'+man(c.long)+'</b></div><div><small>空売り</small><b>'+man(c.short)+'</b></div>'+
-        '<div><small>差（買い−売り）</small><b>'+(c.long-c.short>=0?"+":"−")+man(Math.abs(c.long-c.short))+'</b></div>'+
-        '<div><small>含み損益</small><b class="'+cls(c.pl)+'">'+yen(c.pl)+(c.pl!==null&&cap>0?'<i>（資金の'+(c.pl/cap*100).toFixed(1)+'%）</i>':'')+'</b>'+(c.known<c.rows.length?'<i>値段のある '+c.known+'/'+c.rows.length+' 銘柄</i>':'')+'</div>'+
-        '<div><small>全部が損切りの時</small><b class="pf-dn">'+yen(c.risk)+(cap>0?'<i>（'+(c.risk/cap*100).toFixed(1)+'%）</i>':'')+'</b></div></div>';
-      const warn=c.hits?'<p class="pf-hit">損切り線を越えた銘柄：'+c.rows.filter(r=>r.hit).map(r=>esc(r.name)+'('+esc(r.code)+')').join("・")+'</p>':'';
-      const tr=c.rows.map(r=>'<tr class="'+(r.hit?"pf-rhit":"")+'"><td><span class="pf-side '+(r.sgn>0?"pf-l":"pf-s")+'">'+r.side+'</span></td>'+
-        '<td><b>'+esc(r.name)+'</b><br><small>'+esc(r.code)+'</small></td><td>'+(r.sh===null?"—":r.sh.toLocaleString()+"株")+'</td><td>'+px(r.en)+'</td>'+
-        '<td>'+px(r.now)+(r.q?'<br><small>'+esc(r.q.at)+(r.q.late?'・おくれ':'')+(r.q.stale?'・止まった値かも':'')+'</small>':'<br><small>値なし</small>')+'</td>'+
-        '<td class="'+cls(r.pl)+'">'+yen(r.pl)+'</td><td>'+px(r.st)+'<br><small>'+(r.gap===null?"":r.hit?"越えた":"あと"+Math.abs(r.gap).toFixed(1)+"%")+'</small></td></tr>').join("");
-      const per=esc(String(pf.from||""))+"〜"+esc(String(pf.until||""));
-      b.innerHTML=head+'<p class="pf-g">'+esc(String(pf.name||""))+(cap>0?'・資金 '+man(cap):'')+(per!=="〜"?'・期間 '+per:'')+(pf.decided_at?'・決めた時刻 '+esc(String(pf.decided_at)):'')+'</p>'+
-        sumL+warn+'<table class="pf-t"><thead><tr><th>向き</th><th>銘柄</th><th>株数</th><th>建値</th><th>今の値</th><th>損益</th><th>損切り</th></tr></thead><tbody>'+tr+'</tbody></table>'+
-        '<p class="pf-g">今の値はヒートマップと同じ（監視100は画面の値、ほかはExcelの値、取れない時は遅れのある値）。建値は'+esc(String(pf.entry_note||"決めた時の値"))+'。手数料・貸株料・逆日歩は入っていません。'+(pf.note?esc(String(pf.note)):'')+'</p>';
+      const tf=window.cockpitThemeFigures,c=pf.current,k=calc(pf,x=>tf&&typeof tf.price==="function"?tf.price(x):null);
+      const eq=num(pf.equity),tot=num((pf.rules||{}).stop_total_yen)||90000;
+      const vb=verdictBox(pf.verdict);
+      // ①
+      let top;
+      if(k){const left=k.gross===null?null:tot+k.gross;
+        top='<div class="pf-sum">'+card("資産",eq===null?"—":man(eq+(k.pl||0)),"終わった回 "+yen(num(pf.realized))+"・今の回を足して","")+card("今の回の損益",yen(k.pl),k.old?"古い値・無い値 "+k.old+"/"+k.held+" 銘柄":"持っている分は費用前",cls(k.pl))+
+          card("買い合計",man(k.long),"","")+card("空売り合計",man(k.short),"","")+card("差（買い−売り）",(k.long-k.short>=0?"+":"−")+man(Math.abs(k.long-k.short)),"","")+
+          card("出る日",md(c.exit_day)+" の引け","入った日 "+md(c.entry_day),"")+card("全体の損切りまで",left===null?"—":yen(left),"−"+man(tot)+"で全部出る",left!==null&&left<=30000?"pf-dn":"")+'</div>';}
+      else top='<div class="pf-sum">'+card("資産",man(eq),"終わった回 "+yen(num(pf.realized)),"")+card("今の回",c&&c.status==="予定"?"寄りで入る予定":"持っていません",c&&c.status==="予定"?"入る日 "+md(c.entry_day)+"・出る日 "+md(c.exit_day)+" の引け":"","")+'</div>';
+      const warn=k&&k.hits?'<p class="pf-hit">損切りの値段を越えた銘柄（日足の計算は引けの後）：'+k.rows.filter(r=>r.hit).map(r=>esc(r.name)+'('+esc(r.code)+')').join("・")+'</p>':'';
+      // ②
+      const srcTxt=r=>r.src==="out"?'出た '+md(r.exit_day)+'・'+esc(r.why||""):r.src==="live"?esc(r.q.at)+'の値':r.src==="late"?esc(r.q.at)+'・おくれ・古いかも':r.src==="old"?md(r.last_day)+'の終値・古い値':'値なし';
+      const tbl=k?'<table class="pf-t"><thead><tr><th>向き</th><th>銘柄</th><th>テーマ</th><th>株数</th><th>入った値段</th><th>今の値段</th><th>損益</th><th>損切り</th></tr></thead><tbody>'+
+        k.rows.map(r=>'<tr class="'+(r.hit?"pf-rhit":r.out!==null?"pf-done":"")+'"><td><span class="pf-side '+(r.sg>0?"pf-l":"pf-s")+'">'+(r.sg>0?"買い":"空売り")+'</span></td><td><b>'+esc(r.name)+'</b><br><small>'+esc(r.code)+'</small></td>'+
+          '<td><small>'+esc(r.theme)+'</small></td><td>'+(r.sh===null?"—":r.sh.toLocaleString()+"株")+'</td><td>'+px(r.en)+'<br><small>'+md(c.entry_day)+'の寄り</small></td>'+
+          '<td>'+px(r.now)+'<br><small class="'+(r.src==="old"||r.src==="none"||r.src==="late"?"pf-warn":"")+'">'+srcTxt(r)+'</small></td><td class="'+cls(r.pl)+'">'+yen(r.pl)+'</td>'+
+          '<td>'+px(r.st)+'<br><small>'+(r.out!==null?"":r.hit?"越えた":r.now!==null&&r.st>0?"あと"+Math.abs((r.st/r.now-1)*100).toFixed(1)+"%":"")+'</small></td></tr>').join("")+'</tbody></table>':
+        c&&c.status==="予定"?'<table class="pf-t"><thead><tr><th>向き</th><th>銘柄</th><th>テーマ</th><th>株数</th><th>選んだ日の終値</th><th>前日比</th><th>倍率（日足）</th></tr></thead><tbody>'+
+          (c.picks||[]).map(p=>'<tr><td><span class="pf-side '+(p.side==="空売り"?"pf-s":"pf-l")+'">'+esc(p.side)+'</span></td><td><b>'+esc(p.name)+'</b><br><small>'+esc(p.code)+'</small></td><td><small>'+esc(p.theme)+'</small></td><td>'+
+            (num(p.shares)===null?"—":num(p.shares).toLocaleString()+"株")+'</td><td>'+px(num(p.close))+'</td><td>'+pc(num(p.chg))+'</td><td>'+(num(p.ratio)===null?"—":num(p.ratio).toFixed(1)+"倍")+'</td></tr>').join("")+'</tbody></table>':'';
+      // ③
+      const plan=c&&c.status==="予定"?'<p class="pf-plan">次の予定：'+md(c.entry_day)+'の寄りで入る（決めた時刻 '+esc(c.decided_at)+'・ハッシュ <code>'+esc(String(c.sha256||"").slice(0,16))+'</code>・'+esc(c.plan_file||"")+'）</p>':
+        c?'<p class="pf-plan">次の予定：持っている間は次を組みません（次は '+md(c.exit_day)+' の引けの後に選びます）</p>':
+        '<p class="pf-plan">次の予定：平日16:05に、その日の引けの値で選びます'+(Array.isArray(pf.skipped)&&pf.skipped.length?'（最後の見送り '+md(pf.skipped[pf.skipped.length-1].day)+'：'+esc(pf.skipped[pf.skipped.length-1].why)+'）':'')+'</p>';
+      // ④
+      const cl=Array.isArray(pf.closed)?pf.closed:[];const fsum=cl.reduce((a,x)=>a+(num(x.pnl)||0),0),nsum=cl.reduce((a,x)=>a+(num(x.n225_pct)||0),0);
+      const done=cl.length?'<table class="pf-t pf-small"><thead><tr><th>決めた日</th><th>入った日</th><th>出た日</th><th>損益（費用後）</th><th>理由</th><th>1321</th><th>ランダムに勝つ</th></tr></thead><tbody>'+
+        cl.slice().reverse().map(x=>'<tr><td>'+md(x.decided_day)+'</td><td>'+md(x.entry_day)+'</td><td>'+md(x.exit_day)+'</td><td class="'+cls(num(x.pnl))+'">'+yen(num(x.pnl))+'</td><td><small>'+esc(x.why||"")+'</small></td><td>'+pc(num(x.n225_pct))+'</td><td>'+(num(x.random_pct)===null?"—":num(x.random_pct).toFixed(0)+"%")+'</td></tr>').join("")+
+        '</tbody></table><p class="pf-g">前向きの合計 '+yen(fsum)+'（'+cl.length+'回・資金の'+(fsum/3e6*100).toFixed(2)+'%）・同じ回の1321の合計 '+pc(nsum)+'</p>':'<p class="pf-g">前向きで終わった回はまだありません（12/22の引けから）。</p>';
+      b.innerHTML=head+vb+'<p class="pf-g">'+esc(String(pf.made_at||""))+'に作った材料・決まりのハッシュ <code>'+esc(String((pf.rules||{}).sha256||"").slice(0,16))+'</code>（'+esc(String((pf.rules||{}).fixed_at||""))+'に固定）</p>'+
+        '<h3 class="pf-h">① 今の回</h3>'+top+warn+'<h3 class="pf-h">② 買いと空売り</h3>'+(tbl||'<p class="pf-g">今の回はありません。</p>')+'<h3 class="pf-h">③ 次の予定</h3>'+plan+
+        '<h3 class="pf-h">④ 終わった回の成績</h3>'+done+'<p class="pf-g">費用：'+esc(String((pf.rules||{}).costs||""))+'。今の値段はヒートマップと同じ（監視100は画面の値、ほかはExcelの値）。取れない時はファイルの終値を「古い値」と出します。</p>';
     }catch(_){b.innerHTML=head+'<p class="pf-g">ポートフォリオを表示できません（材料の形が違います）。</p>';}
   }
   function mount(){
@@ -7197,12 +7232,15 @@ document.addEventListener("DOMContentLoaded",()=>{
     setInterval(()=>{if(active()&&Date.now()-drawnAt>=10000)draw();},10000);
   }
   const css=document.createElement("style");
-  css.textContent='#pf-body{grid-column:1/-1;width:100%;padding:0 4px 16px;color:#E8EAED;font-size:13px}.pf-title{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.pf-title h2{margin:0;font-size:18px}.pf-title small,.pf-g{color:#9aa0a6;font-size:12px}'+
-    '.pf-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0}@media(max-width:760px){.pf-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}.pf-sum>div{border:1px solid #303033;border-radius:10px;background:#111113;padding:8px 10px;min-width:0}'+
+  css.textContent='#pf-body{grid-column:1/-1;width:100%;padding:0 4px 16px;color:#E8EAED;font-size:13px}.pf-title{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.pf-title h2{margin:0;font-size:18px}.pf-title small,.pf-g{color:#9aa0a6;font-size:12px}'+
+    '.pf-badge{padding:1px 10px;border-radius:999px;background:#3a3216;color:#ffd166;font-size:12px;font-weight:700}.pf-h{margin:14px 0 4px;font-size:14px}.pf-g code,.pf-plan code{font-size:11px}'+
+    '.pf-verdict{margin:8px 0;padding:8px 12px;border:1px solid #303033;border-radius:10px;background:#111113}.pf-verdict b{font-size:15px;margin-right:10px}.pf-verdict small{color:#c8ccd2}.pf-bad{border-color:#f0616c;background:#2a1215}.pf-bad b{color:#f0616c}.pf-ok{border-color:#5cddb0}'+
+    '.pf-ck{display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 0 0;font-size:12px}.pf-verdict details{margin:4px 0 0;font-size:12px;color:#9aa0a6}.pf-verdict ul{margin:4px 0 0 18px;padding:0}'+
+    '.pf-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0}@media(max-width:760px){.pf-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}.pf-sum>div{border:1px solid #303033;border-radius:10px;background:#111113;padding:8px 10px;min-width:0}'+
     '.pf-sum small{display:block;color:#9aa0a6;font-size:11px}.pf-sum b{font-size:16px}.pf-sum i{display:block;font-style:normal;font-size:11px;color:#9aa0a6;font-weight:400}'+
     '.pf-t{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}.pf-t th{text-align:left;font-size:11px;font-weight:400;color:#9aa0a6;padding:3px 6px;border-bottom:1px solid #303033}.pf-t td{text-align:left;padding:5px 6px;border-bottom:1px solid #222225;vertical-align:top}.pf-t small{color:#9aa0a6;font-size:11px}'+
-    '.pf-side{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}.pf-l{background:#123d2c;color:#5cddb0}.pf-s{background:#43191d;color:#f0a0a6}.pf-up{color:#5cddb0!important}.pf-dn{color:#f0616c!important}'+
-    '.pf-rhit td{background:#2a1215}.pf-hit{margin:6px 0;padding:6px 10px;border:1px solid #f0616c;border-radius:8px;color:#f0616c;font-weight:700}';
+    '.pf-small{font-size:12px}.pf-side{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.pf-l{background:#123d2c;color:#5cddb0}.pf-s{background:#43191d;color:#f0a0a6}.pf-up{color:#5cddb0!important}.pf-dn{color:#f0616c!important}'+
+    '.pf-t small.pf-warn{color:#ffd166}.pf-rhit td{background:#2a1215}.pf-done td{opacity:.6}.pf-hit{margin:6px 0;padding:6px 10px;border:1px solid #f0616c;border-radius:8px;color:#f0616c;font-weight:700}.pf-plan{margin:4px 0;font-size:13px}';
   document.head.appendChild(css);
   // after the ヒートマップ tab mounts (it is the anchor for the button's place)
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,200));else setTimeout(mount,200);

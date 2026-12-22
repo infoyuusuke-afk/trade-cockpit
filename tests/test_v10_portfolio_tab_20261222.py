@@ -1,7 +1,8 @@
-"""OWNER 2026-12-22 「ヒートマップでポートフォリオ組んで　買い・空売り　資金３００万　リスクヘッジ　１週間くらい持つ」「ポートフォリオタブつくって」:
-a tab with the virtual long / short book of /portfolio.json: each row with the price now (the one the ヒートマップ tab has), the gain or loss,
-the stop line and how far it is; the totals of the buys and the shorts, the difference, the gain or loss and the loss if every stop is hit.
-Virtual only, no costs, no voice, no order. Made-up values only."""
+"""OWNER 2026-12-22 「ポートフォリオタブつくって」 and the rules of the same day: a virtual book of 3 buys and 3 shorts from the heatmap's themes
+(vp_forward.py on the PC writes /portfolio.json). The tab shows ① equity, gain or loss, buys, shorts, the difference, the exit day, what is left to the
+whole stop ② the buys and the shorts with theme, shares, entry, price now and its time, gain or loss, stop ③ the next plan with its time and hash
+④ the finished rounds against the 1321 and random picks, and the verdict of the past test (「不合格」). 「仮想・検証中」; old or missing prices are marked.
+No voice, no order. Made-up values only."""
 import json
 import re
 import shutil
@@ -15,20 +16,33 @@ GW = (ROOT / "downloads" / "AI_COCKPIT_GATEWAY_V10.ps1").read_text(encoding="utf
 
 
 def block():
-    i = HTML.index("「ポートフォリオタブつくって」:\n// a tab with the virtual long / short book")
+    i = HTML.index("「ポートフォリオタブつくって」, and the rules of\n// the same day")
     return HTML[HTML.index("(()=>{", i):HTML.index("</script>", i)]
 
 
-PF = {"schema_version": "100b-v10-portfolio-v1", "real_submit_allowed": False, "trade_instruction": False, "virtual": True,
-      "name": "架空の組み合わせ", "capital": 1000000, "from": "2030-01-07", "until": "2030-01-11", "decided_at": "2030-01-07 12:00",
-      "positions": [{"code": "9001", "name": "架空A", "side": "買い", "shares": 100, "entry": 1000, "stop": 900},
-                    {"code": "9002", "name": "架空B", "side": "空売り", "shares": 200, "entry": 500, "stop": 550},
-                    {"code": "9003", "name": "架空C", "side": "空売り", "shares": 100, "entry": 2000, "stop": 2100},
-                    {"code": "9004", "name": "架空D", "side": "買い", "shares": 100, "entry": 300, "stop": 280}]}
+BASE = {"schema_version": "100b-v10-portfolio-v1", "real_submit_allowed": False, "trade_instruction": False, "virtual": True, "status_label": "仮想・検証中",
+        "made_at": "2030-01-09 16:05:10", "capital": 3000000, "realized": -20000, "equity": 2980000,
+        "rules": {"sha256": "ab" * 32, "fixed_at": "2030-01-01 12:00:00", "stop_stock_pct": 5, "stop_total_yen": 90000, "hold_days": 5, "costs": "架空の費用"},
+        "verdict": {"result": "不合格", "made_at": "2030-01-08 16:00", "rounds": 40, "total": -50000, "first": 10000, "second": -60000, "ex_top3": -90000,
+                    "random_pct": 40.0, "period": "2028-01-01〜2030-01-08", "checks": {"回数30以上": True, "費用後プラス": False}, "bias": ["架空の偏り"]},
+        "closed": [{"decided_day": "2030-01-01", "entry_day": "2030-01-02", "exit_day": "2030-01-08", "pnl": -20000, "why": "5日目の引け", "n225_pct": 1.5, "random_pct": 30.0}],
+        "skipped": []}
+HELD = dict(BASE, current={"status": "保有中", "decided_day": "2030-01-08", "decided_at": "2030-01-08 16:05:00", "sha256": "cd" * 32, "plan_file": "予定_2030-01-08.json",
+                           "entry_day": "2030-01-09", "exit_day": "2030-01-15", "picks": [],
+                           "positions": [
+                               {"side": "買い", "code": "9001", "name": "架空A", "theme": "架空テーマ1", "shares": 100, "entry": 1000, "stop": 950, "last": 1010, "last_day": "2030-01-09",
+                                "exit": None, "exit_day": None, "why": None, "pnl": 1000, "gross": 1000},
+                               {"side": "空売り", "code": "9002", "name": "架空B", "theme": "架空テーマ2", "shares": 200, "entry": 500, "stop": 525, "last": 520, "last_day": "2030-01-09",
+                                "exit": 525.5, "exit_day": "2030-01-09", "why": "損切り", "pnl": -5300, "gross": -5100},
+                               {"side": "空売り", "code": "9003", "name": "架空C", "theme": "架空テーマ3", "shares": 100, "entry": 2000, "stop": 2100, "last": 1950, "last_day": "2030-01-09",
+                                "exit": None, "exit_day": None, "why": None, "pnl": 5000, "gross": 5000}]})
+PLAN = dict(BASE, current={"status": "予定", "decided_day": "2030-01-09", "decided_at": "2030-01-09 16:05:00", "sha256": "ef" * 32, "plan_file": "予定_2030-01-09.json",
+                           "entry_day": "2030-01-10", "exit_day": "2030-01-16", "positions": None,
+                           "picks": [{"side": "買い", "code": "9004", "name": "架空D", "theme": "架空テーマ4", "shares": 300, "close": 1500, "ratio": 3.2, "chg": 4.1}]})
 
 RUN = r"""
-const P=JSON.parse(process.argv[1]),js=process.argv[2];
-const store={},els={},ready=[];let clicked=null;
+const books=JSON.parse(process.argv[1]),js=process.argv[2];
+const store={},ready=[];
 const mk=(tag)=>{const e={tag,dataset:{},style:{},children:[],classList:{s:new Set(),contains(c){return this.s.has(c);},toggle(c,on){on?this.s.add(c):this.s.delete(c);}},
   set className(v){this.classList.s=new Set(String(v).split(" ").filter(Boolean));},append(x){this.children.push(x);},insertBefore(x){this.children.push(x);},
   querySelector(q){return q==="#pf-body"?(this._b=this._b||{innerHTML:""}):null;},set innerHTML(v){this._h=v;},get innerHTML(){return this._h;}};return e;};
@@ -37,14 +51,14 @@ global.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}};
 global.document={readyState:"complete",addEventListener:()=>{},head:{appendChild(){}},createElement:mk,
   querySelector:q=>q===".cockpit-tabs"?nav:q===".tab-pane"?{parentElement:main}:null,querySelectorAll:()=>[]};
 let later=[];global.setTimeout=f=>later.push(f);global.setInterval=()=>0;
-let served=P;global.fetch=async u=>({ok:true,json:async()=>served});
-const prices={"9001":{price:1050,at:"10:00:00",late:false,stale:false},"9002":{price:560,at:"10:00:00",late:false,stale:false},"9003":{price:1900,at:"11:35",late:true,stale:false}};
+let served=null;global.fetch=async u=>({ok:true,json:async()=>served});
+const prices={"9001":{price:940,at:"10:00:00",late:false,stale:false}};       // 架空A under its stop now; 架空C has no price now (the file's close, old)
 global.window={cockpitThemeFigures:{load:async()=>{},price:c=>prices[c]||null}};
 eval(js);
-(async()=>{later.forEach(f=>f());const btn=nav.children[0],pane=main.children[0];btn.onclick();for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));
-  const a=pane._b.innerHTML;const c=window.cockpitPortfolioCalc(P,k=>prices[k]||null);
-  served={...P,real_submit_allowed:true};btn.onclick();for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));
-  console.log(JSON.stringify({tab:btn.textContent,a,c,bad:pane._b.innerHTML}));})();
+(async()=>{later.forEach(f=>f());const btn=nav.children[0],pane=main.children[0],out={tab:btn.textContent};
+  for(const [k,v] of Object.entries(books)){served=v;btn.onclick();for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));out[k]=pane._b.innerHTML;}
+  out.calc=window.cockpitPortfolioCalc(books.held,c=>prices[c]||null);
+  console.log(JSON.stringify(out));})();
 """
 
 
@@ -74,25 +88,29 @@ class PortfolioTab(unittest.TestCase):
         self.assertIn("v.real_submit_allowed===false&&v.trade_instruction===false", b)
 
     @unittest.skipUnless(shutil.which("node"), "node is needed")
-    def test_rows_totals_and_the_stop_line(self):
-        r = subprocess.run(["node", "-e", RUN, json.dumps(PF), block()], capture_output=True, timeout=60)
+    def test_the_four_parts(self):
+        bad = dict(HELD, real_submit_allowed=True)
+        r = subprocess.run(["node", "-e", RUN, json.dumps({"held": HELD, "plan": PLAN, "none": BASE, "bad": bad}), block()], capture_output=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
         o = json.loads(r.stdout.decode("utf-8"))
         self.assertEqual(o["tab"], "ポートフォリオ")
-        c = o["c"]
-        # A long +50 x100 = +5000; B short 500 -> 560 = -12000 (over its stop 550); C short 2000 -> 1900 = +10000; D no price
-        self.assertEqual([x["pl"] for x in c["rows"]], [5000, -12000, 10000, None])
-        self.assertEqual(c["pl"], 3000)
-        self.assertEqual(c["known"], 3)
-        self.assertEqual(c["hits"], 1)
-        self.assertEqual([x["hit"] for x in c["rows"]], [False, True, False, False])
-        self.assertEqual(c["risk"], -10000 - 10000 - 10000 - 2000)
-        self.assertEqual(c["long"], 1050 * 100 + 300 * 100)
-        self.assertEqual(c["short"], 560 * 200 + 1900 * 100)
-        a = o["a"]
-        for w in ("仮想・費用なし・表示だけ", "損切り線を越えた銘柄：架空B(9002)", "+3,000円", "値段のある 3/4 銘柄", "−32,000円", "11:35・おくれ", "値なし",
-                  "手数料・貸株料・逆日歩は入っていません"):
-            self.assertIn(w, a)
+        c = o["calc"]
+        # A: live 940 -> (940-1000)x100 = -6000, under its stop; B: out by its stop, after costs -5300; C: no price now -> the file's close 1950, old: +5000
+        self.assertEqual([x["pl"] for x in c["rows"]], [-6000, -5300, 5000])
+        self.assertEqual([x["src"] for x in c["rows"]], ["live", "out", "old"])
+        self.assertEqual(c["pl"], -6300)
+        self.assertEqual(c["gross"], -6000 - 5100 + 5000)
+        self.assertEqual((c["hits"], c["old"], c["held"]), (1, 1, 2))
+        self.assertEqual((c["long"], c["short"]), (94000, 195000))
+        h = o["held"]
+        for w in ("仮想・検証中", "実口座の保有とは別です", "過去の検証：不合格", "① 今の回", "② 買いと空売り", "③ 次の予定", "④ 終わった回の成績",
+                  "−6,300円", "1/15 の引け", "全体の損切りまで", "+83,900円", "架空テーマ1", "10:00:00の値", "1/9の終終値".replace("終終", "終"), "古い値",
+                  "出た 1/9・損切り", "損切りの値段を越えた銘柄", "架空A(9001)", "持っている間は次を組みません", "−20,000円", "+1.50%", "30%", "架空の偏り", "✕費用後プラス"):
+            self.assertIn(w, h)
+        p = o["plan"]
+        for w in ("寄りで入る予定", "1/10の寄りで入る", "決めた時刻 2030-01-09 16:05:00", "efefefefefefefef", "選んだ日の終値", "架空D", "300株", "+4.10%", "3.2倍"):
+            self.assertIn(w, p)
+        self.assertIn("平日16:05に、その日の引けの値で選びます", o["none"])
         self.assertIn("ポートフォリオの材料が形が違います", o["bad"])
 
 

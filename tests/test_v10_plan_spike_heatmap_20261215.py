@@ -157,7 +157,10 @@ end:f(liveRatio(base,name,late(905),926,"A",931,live(930)+500,s)),endTruth:ex(92
         self.assertIn('<small class="hm-none">値なし ', self.W)
         self.assertIn("!s.few&&s.nx>=3&&s.x>=1&&s.avg>0&&s.up*2>s.ch", self.W)
         self.assertIn("s.v.filter(z=>z.x>=HOT).sort((a,b)=>b.x-a.x).slice(0,3)", self.W)
-        self.assertIn("if(rows.size||now.min<930)return;", self.W)              # the kept rows are for after the close only
+        # the kept rows are for after the close and, since 2026-12-22, the lunch break (the page reloads itself every 15 minutes)
+        self.assertIn("if(rows.size||!(now.min>=930||(now.min>=690&&now.min<750)))return;", self.W)
+        self.assertIn("kept&&now.min<930?'（ブラウザに残した前場の値・今の値ではありません）'", self.W)
+        self.assertIn("rowsTime=String(k.time||\"\");kept=true;", self.W)
         self.assertIn("k.day!==now.day", self.W)
         self.assertIn("v*w/1e8", self.W)
         self.assertIn('+"分前"', self.W)
