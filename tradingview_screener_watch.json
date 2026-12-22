@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-22 16:28:35 JST",
+  "updated_at": "2026-12-22 18:35:10 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -509,22 +509,6 @@
           "already_watched": false
         },
         {
-          "code": "6871",
-          "name": "Micronics Japan Co., Ltd.",
-          "exchange": "TSE",
-          "price": 9772,
-          "change_pct": -4.663414634146341,
-          "volume": 1457600,
-          "relative_volume": 0.9512870046467916,
-          "atr_pct": 8.45,
-          "vwap": 9893,
-          "high": 10135,
-          "low": 9772,
-          "market_cap": 394863504181,
-          "sector": "Electronic Technology",
-          "already_watched": false
-        },
-        {
           "code": "6323",
           "name": "Rorze Corporation",
           "exchange": "TSE",
@@ -650,6 +634,22 @@
           "low": 28715,
           "market_cap": 20428344814148,
           "sector": "Electronic Technology",
+          "already_watched": true
+        },
+        {
+          "code": "5801",
+          "name": "Furukawa Electric Co., Ltd.",
+          "exchange": "TSE",
+          "price": 2083.5,
+          "change_pct": -3.608605135322693,
+          "volume": 32492700,
+          "relative_volume": 0.8478615519821977,
+          "atr_pct": 8.55,
+          "vwap": 2111.1666666666665,
+          "high": 2177,
+          "low": 2073,
+          "market_cap": 1499860308350,
+          "sector": "Producer Manufacturing",
           "already_watched": true
         }
       ]
@@ -6416,20 +6416,20 @@
       "already_watched": false
     },
     {
-      "code": "6871",
-      "name": "Micronics Japan Co., Ltd.",
+      "code": "6301",
+      "name": "Komatsu Ltd.",
       "exchange": "TSE",
-      "price": 9772,
-      "change_pct": -4.663414634146341,
+      "price": 6109,
+      "change_pct": 0.6259265359907759,
       "volume": 1457600,
-      "relative_volume": 0.9512870046467916,
-      "atr_pct": 8.45,
-      "vwap": 9893,
-      "high": 10135,
-      "low": 9772,
-      "market_cap": 394863504181,
-      "sector": "Electronic Technology",
-      "already_watched": false
+      "relative_volume": 0.6561421041022386,
+      "atr_pct": 2.65,
+      "vwap": 6125,
+      "high": 6178,
+      "low": 6088,
+      "market_cap": 5229207205078,
+      "sector": "Producer Manufacturing",
+      "already_watched": true
     }
   ],
   "error": null
