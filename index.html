@@ -7097,7 +7097,13 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(active()&&Date.now()-drawnAt>=10000)draw();
   });
   // the same figures for the 声の案内 below (it reads them, this tab says nothing itself)
-  window.cockpitThemeFigures={big:()=>big,load:()=>loadOut().then(loadFeed),read(){
+  window.cockpitThemeFigures={big:()=>big,load:()=>loadOut().then(loadFeed),
+    // OWNER 2026-12-22 「ポートフォリオタブつくって」: the price this tab has for one stock (the 100: the screen rows; others: the Excel value, else the delayed one)
+    price(c){const now=jst();recall(now);if(!feed||feed.day!==now.day||!feed.stocks[c])return null;const s=feed.stocks[c];
+      if(s.in100===true){const r=rows.get(c),p=r?num(r.price):null;return p>0&&String(r.source_timestamp_at||"").slice(0,10)===now.day?{price:p,at:String(r.source_timestamp_at).slice(11,19),late:false,stale:now.min<930&&Date.now()-readyAt>=60000}:null;}
+      const q=outLive(now.day)?out.quotes[c]:null;if(q&&/^\d\d:\d\d:\d\d$/.test(q.time)&&q.time>="09:00:00"&&num(q.price)>0)return {price:num(q.price),at:String(out.read_at).slice(11,19),late:false,stale:false};
+      const l=s.late&&typeof s.late==="object"?s.late:null;return l&&num(l.price)>0?{price:num(l.price),at:String(l.at||""),late:true,stale:false}:null;},
+    read(){
     const now=jst();recall(now);
     if(!feed||feed.day!==now.day)return null;
     const made=Date.parse(String(feed.made_at||"").replace(" ","T")+"+09:00");
@@ -7119,6 +7125,87 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.head.appendChild(css);
   // after the 今日の作戦 tab mounts (it is the anchor for the button's place)
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,60));else setTimeout(mount,60);
+})();
+</script>
+<script>
+// OWNER 2026-12-22 「ヒートマップでポートフォリオ組んで　買い・空売り　資金３００万　リスクヘッジ　１週間くらい持つ」「ポートフォリオタブつくって」:
+// a tab with the virtual long / short book of /portfolio.json (portfolio_v1.json on the PC, written by hand from the plan): every row with its price now,
+// the gain or loss, the stop line and how far it is; on top the totals of the buys and the shorts, the difference, the gain or loss and the loss if every stop is hit.
+// The price is the one the ヒートマップ tab has (cockpitThemeFigures.price). Virtual only, no costs: no voice, no signal, no order card.
+(()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const num=v=>{const x=Number(v);return v===null||v===undefined||v===""||!Number.isFinite(x)?null:x;};
+  const yen=v=>v===null?"—":(v>0?"+":v<0?"−":"")+Math.abs(Math.round(v)).toLocaleString()+"円";
+  const man=v=>(v/1e4).toFixed(1)+"万";
+  const px=v=>v===null?"—":v.toLocaleString(undefined,{maximumFractionDigits:1});
+  let pane=null,pf=null,why="",drawnAt=0;
+  const active=()=>!!pane&&pane.classList.contains("active");
+  // one row: side 買い = long, 空売り = short; null figures when there is no price
+  function calc(p,price){
+    const rows=(p.positions||[]).map(x=>{
+      const sh=num(x.shares),en=num(x.entry),st=num(x.stop),q=price(String(x.code)),now=q?num(q.price):null,sgn=x.side==="空売り"?-1:1;
+      const pl=now!==null&&sh>0&&en>0?(now-en)*sh*sgn:null,risk=sh>0&&en>0&&st>0?(st-en)*sh*sgn:null;
+      const gap=now!==null&&st>0?(st/now-1)*100*sgn:null,hit=now!==null&&st>0&&(sgn>0?now<=st:now>=st);
+      return {code:String(x.code),name:String(x.name||x.code),side:sgn>0?"買い":"空売り",sgn,sh,en,st,q,now,pl,risk,gap,hit,amt:now!==null&&sh>0?now*sh:(en>0&&sh>0?en*sh:null)};});
+    const sum=f=>rows.reduce((a,r)=>a+(f(r)||0),0),known=rows.filter(r=>r.pl!==null);
+    return {rows,long:sum(r=>r.sgn>0?r.amt:0),short:sum(r=>r.sgn<0?r.amt:0),pl:known.length?sum(r=>r.pl):null,known:known.length,risk:sum(r=>r.risk),hits:rows.filter(r=>r.hit).length};
+  }
+  window.cockpitPortfolioCalc=calc;
+  async function load(){
+    try{const r=await fetch("/portfolio.json?t="+Date.now(),{cache:"no-store"});const v=r.ok?await r.json():null;
+      pf=v&&v.schema_version==="100b-v10-portfolio-v1"&&v.real_submit_allowed===false&&v.trade_instruction===false&&v.virtual===true&&Array.isArray(v.positions)?v:null;
+      why=pf?"":r.ok?"形が違います":"まだありません";}catch(_){pf=null;why="読めません";}
+    draw();
+  }
+  function draw(){
+    if(!pane)return;drawnAt=Date.now();const b=pane.querySelector("#pf-body");if(!b)return;
+    const head='<div class="pf-title"><h2>ポートフォリオ</h2><small>仮想・費用なし・表示だけ（注文はしません・売買の合図ではありません）</small></div>';
+    if(!pf){b.innerHTML=head+'<p class="pf-g">ポートフォリオの材料が'+esc(why||"まだありません")+'（PCの portfolio_v1.json）。</p>';return;}
+    try{
+      const tf=window.cockpitThemeFigures,c=calc(pf,k=>tf&&typeof tf.price==="function"?tf.price(k):null),cap=num(pf.capital);
+      const cls=v=>v===null?"":v>0?"pf-up":v<0?"pf-dn":"";
+      const sumL='<div class="pf-sum">'+
+        '<div><small>買い</small><b>'+man(c.long)+'</b></div><div><small>空売り</small><b>'+man(c.short)+'</b></div>'+
+        '<div><small>差（買い−売り）</small><b>'+(c.long-c.short>=0?"+":"−")+man(Math.abs(c.long-c.short))+'</b></div>'+
+        '<div><small>含み損益</small><b class="'+cls(c.pl)+'">'+yen(c.pl)+(c.pl!==null&&cap>0?'<i>（資金の'+(c.pl/cap*100).toFixed(1)+'%）</i>':'')+'</b>'+(c.known<c.rows.length?'<i>値段のある '+c.known+'/'+c.rows.length+' 銘柄</i>':'')+'</div>'+
+        '<div><small>全部が損切りの時</small><b class="pf-dn">'+yen(c.risk)+(cap>0?'<i>（'+(c.risk/cap*100).toFixed(1)+'%）</i>':'')+'</b></div></div>';
+      const warn=c.hits?'<p class="pf-hit">損切り線を越えた銘柄：'+c.rows.filter(r=>r.hit).map(r=>esc(r.name)+'('+esc(r.code)+')').join("・")+'</p>':'';
+      const tr=c.rows.map(r=>'<tr class="'+(r.hit?"pf-rhit":"")+'"><td><span class="pf-side '+(r.sgn>0?"pf-l":"pf-s")+'">'+r.side+'</span></td>'+
+        '<td><b>'+esc(r.name)+'</b><br><small>'+esc(r.code)+'</small></td><td>'+(r.sh===null?"—":r.sh.toLocaleString()+"株")+'</td><td>'+px(r.en)+'</td>'+
+        '<td>'+px(r.now)+(r.q?'<br><small>'+esc(r.q.at)+(r.q.late?'・おくれ':'')+(r.q.stale?'・止まった値かも':'')+'</small>':'<br><small>値なし</small>')+'</td>'+
+        '<td class="'+cls(r.pl)+'">'+yen(r.pl)+'</td><td>'+px(r.st)+'<br><small>'+(r.gap===null?"":r.hit?"越えた":"あと"+Math.abs(r.gap).toFixed(1)+"%")+'</small></td></tr>').join("");
+      const per=esc(String(pf.from||""))+"〜"+esc(String(pf.until||""));
+      b.innerHTML=head+'<p class="pf-g">'+esc(String(pf.name||""))+(cap>0?'・資金 '+man(cap):'')+(per!=="〜"?'・期間 '+per:'')+(pf.decided_at?'・決めた時刻 '+esc(String(pf.decided_at)):'')+'</p>'+
+        sumL+warn+'<table class="pf-t"><thead><tr><th>向き</th><th>銘柄</th><th>株数</th><th>建値</th><th>今の値</th><th>損益</th><th>損切り</th></tr></thead><tbody>'+tr+'</tbody></table>'+
+        '<p class="pf-g">今の値はヒートマップと同じ（監視100は画面の値、ほかはExcelの値、取れない時は遅れのある値）。建値は'+esc(String(pf.entry_note||"決めた時の値"))+'。手数料・貸株料・逆日歩は入っていません。'+(pf.note?esc(String(pf.note)):'')+'</p>';
+    }catch(_){b.innerHTML=head+'<p class="pf-g">ポートフォリオを表示できません（材料の形が違います）。</p>';}
+  }
+  function mount(){
+    const nav=document.querySelector(".cockpit-tabs"),main=document.querySelector(".tab-pane")?.parentElement;
+    if(!nav||!main||document.querySelector('.cockpit-tab[data-tab="portfolio"]'))return;
+    pane=document.createElement("div");pane.className="tab-pane";pane.dataset.pane="portfolio";pane.style.gridColumn="1/-1";
+    pane.innerHTML='<div id="pf-body"><p class="pf-g">読み込み中…</p></div>';main.append(pane);
+    const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="portfolio";b.type="button";b.textContent="ポートフォリオ";
+    const after=nav.querySelector('.cockpit-tab[data-tab="theme-heatmap"]')||nav.querySelector('.cockpit-tab[data-tab="scalp"]');
+    if(after&&after.nextSibling)nav.insertBefore(b,after.nextSibling);else nav.append(b);
+    const tf=()=>window.cockpitThemeFigures&&typeof window.cockpitThemeFigures.load==="function"?window.cockpitThemeFigures.load():Promise.resolve();
+    b.onclick=()=>{document.querySelectorAll(".cockpit-tabs .cockpit-tab[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
+      document.querySelectorAll(".tab-pane").forEach(x=>x.classList.toggle("active",x===pane));try{localStorage.setItem("cockpitTabV5","portfolio");}catch(_){}
+      draw();Promise.resolve(tf()).catch(()=>{}).then(load);};
+    try{if(localStorage.getItem("cockpitTabV5")==="portfolio")b.click();}catch(_){}
+    setInterval(()=>{if(active())Promise.resolve(tf()).catch(()=>{}).then(load);},60000);
+    setInterval(()=>{if(active()&&Date.now()-drawnAt>=10000)draw();},10000);
+  }
+  const css=document.createElement("style");
+  css.textContent='#pf-body{grid-column:1/-1;width:100%;padding:0 4px 16px;color:#E8EAED;font-size:13px}.pf-title{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.pf-title h2{margin:0;font-size:18px}.pf-title small,.pf-g{color:#9aa0a6;font-size:12px}'+
+    '.pf-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0}@media(max-width:760px){.pf-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}.pf-sum>div{border:1px solid #303033;border-radius:10px;background:#111113;padding:8px 10px;min-width:0}'+
+    '.pf-sum small{display:block;color:#9aa0a6;font-size:11px}.pf-sum b{font-size:16px}.pf-sum i{display:block;font-style:normal;font-size:11px;color:#9aa0a6;font-weight:400}'+
+    '.pf-t{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}.pf-t th{text-align:left;font-size:11px;font-weight:400;color:#9aa0a6;padding:3px 6px;border-bottom:1px solid #303033}.pf-t td{text-align:left;padding:5px 6px;border-bottom:1px solid #222225;vertical-align:top}.pf-t small{color:#9aa0a6;font-size:11px}'+
+    '.pf-side{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}.pf-l{background:#123d2c;color:#5cddb0}.pf-s{background:#43191d;color:#f0a0a6}.pf-up{color:#5cddb0!important}.pf-dn{color:#f0616c!important}'+
+    '.pf-rhit td{background:#2a1215}.pf-hit{margin:6px 0;padding:6px 10px;border:1px solid #f0616c;border-radius:8px;color:#f0616c;font-weight:700}';
+  document.head.appendChild(css);
+  // after the ヒートマップ tab mounts (it is the anchor for the button's place)
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(mount,200));else setTimeout(mount,200);
 })();
 </script>
 <script>

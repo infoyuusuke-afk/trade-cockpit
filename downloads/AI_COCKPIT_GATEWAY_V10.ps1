@@ -833,6 +833,29 @@ function Get-HoldPlanView([string]$RuntimeDir) {
     }
 }
 
+function Get-PortfolioView([string]$RuntimeDir) {
+    # OWNER 2026-12-22 「ポートフォリオタブつくって」: the virtual long / short book (portfolio_v1.json), served as it is
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'portfolio_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'PORTFOLIO_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 1048576) {
+            return (& $fail 'PORTFOLIO_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-portfolio-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false -or $view.virtual -ne $true) {
+            return (& $fail 'PORTFOLIO_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'PORTFOLIO_UNREADABLE')
+    }
+}
+
 function Get-MarginKindView([string]$RuntimeDir) {
     $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
     try {
@@ -3724,6 +3747,11 @@ try {
             if ($path -eq '/hold_plan.json') {
                 $holdPlanView = Get-HoldPlanView $RuntimeDir
                 Send-Response $stream $holdPlanView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$holdPlanView.body))
+                continue
+            }
+            if ($path -eq '/portfolio.json') {
+                $portfolioView = Get-PortfolioView $RuntimeDir
+                Send-Response $stream $portfolioView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$portfolioView.body))
                 continue
             }
             if ($path -eq '/margin_kind.json') {
