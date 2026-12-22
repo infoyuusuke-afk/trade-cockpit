@@ -114,5 +114,42 @@ class PortfolioTab(unittest.TestCase):
         self.assertIn("ポートフォリオの材料が形が違います", o["bad"])
 
 
+class PortfolioRulesV2(unittest.TestCase):
+    """OWNER 2026-12-23: rules v2 add the dividend over an ex-dividend day; 逆日歩 and 優待 not known are UNKNOWN, never 0. The tab says the costs are
+    provisional and the ratio is daily against the 20 days before. Made-up values only."""
+
+    @unittest.skipUnless(shutil.which("node"), "node is needed")
+    def test_dividend_unknown_and_the_notes(self):
+        rules = dict(BASE["rules"], v2_sha256="12" * 32, v2_fixed_at="2030-01-09 07:00:00", dividend="架空の配当の決まり")
+        verdict = dict(BASE["verdict"], rules="v2（配当あり）", div_total=-1200, unknown_rounds={"逆日歩": 40, "優待（権利落ち）": 3},
+                       v1={"result": "不合格", "rounds": 40, "total": -48000, "first": 11000, "second": -59000, "ex_top3": -88000, "random_pct": 41.0})
+        held = json.loads(json.dumps(HELD))
+        held.update(rules=rules, verdict=verdict)
+        cur = held["current"]
+        cur["ex_in_window"] = ["2030-01-14"]
+        cur["unknown"] = ["配当：2030-01-14の権利落ちの金額がまだ分からない", "優待：分からない（権利落ちをまたぐ）", "逆日歩：分からない"]
+        cur["positions"][0].update(div_yen=None, unknown=["配当：2030-01-14の権利落ちの金額がまだ分からない", "優待：分からない（権利落ちをまたぐ）"])
+        cur["positions"][2].update(div_yen=-3000, unknown=["逆日歩：分からない"])
+        held["closed"][0].update(div_yen=2231, unknown=["逆日歩：分からない"])
+        plan = json.loads(json.dumps(PLAN))
+        plan.update(rules=rules)
+        r = subprocess.run(["node", "-e", RUN, json.dumps({"held": held, "plan": plan}), block()], capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
+        o = json.loads(r.stdout.decode("utf-8"))
+        h = o["held"]
+        for w in ("手数料（往復0.1%）・滑り（各1ティック）・金利と貸株料（1日0.02%）は研究の仮の数字で、実際の金額ではありません",
+                  "倍率は日足の売買代金を、その日より前の20日の平均と比べたもの", "架空の配当の決まり",
+                  "配当を入れた決まり_v2 <code>1212121212121212</code>（2030-01-09 07:00:00に固定）",
+                  "この回は 1/14 の権利落ちをまたぎます", "UNKNOWN（0円とはしません）",
+                  "分からない費用（UNKNOWN・損益に入れていません）：配当・優待・逆日歩",
+                  '<span class="pf-warn">UNKNOWN</span>', "−3,000円", "<th>配当</th>",
+                  "v2（配当あり）", "決まり_v1（配当なし）の結果：不合格・40回・合計 −48,000円", "配当の足し引きの合計 −1,200円",
+                  "逆日歩 40回・優待（権利落ち） 3回（合計に入れていません・0円とはしていません）", "+2,231円", "UNKNOWNあり"):
+            self.assertIn(w, h)
+        self.assertNotIn("UNKNOWN</span>0", h)
+        self.assertIn("倍率（日足・前の20日の平均比）", o["plan"])
+        self.assertIn("研究の仮の数字", o["plan"])
+
+
 if __name__ == "__main__":
     unittest.main()
