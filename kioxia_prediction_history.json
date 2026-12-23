@@ -1,18 +1,7 @@
 {
   "ticker": "285A.T",
-  "updated_at": "2026-12-22 15:36:57 JST",
+  "updated_at": "2026-12-23 15:37:15 JST",
   "records": [
-    {
-      "date": "2026-09-08",
-      "analog_date": "2026-08-13",
-      "similarity": 84.3,
-      "predicted_close_ret": -0.553,
-      "actual_close_ret": 0.324,
-      "absolute_error": 0.877,
-      "direction_hit": false,
-      "path_fit": 83.0,
-      "decision": "売買禁止"
-    },
     {
       "date": "2026-09-09",
       "analog_date": "2026-08-06",
@@ -661,12 +650,23 @@
       "direction_hit": true,
       "path_fit": 69.0,
       "decision": "売買禁止"
+    },
+    {
+      "date": "2026-12-23",
+      "analog_date": "2026-09-30",
+      "similarity": 83.5,
+      "predicted_close_ret": 0.639,
+      "actual_close_ret": 0.851,
+      "absolute_error": 0.212,
+      "direction_hit": true,
+      "path_fit": 88.6,
+      "decision": "売買禁止"
     }
   ],
   "summary": {
     "sample": 20,
     "direction_hit_rate": 90.0,
-    "mean_absolute_error": 0.756
+    "mean_absolute_error": 0.732
   },
   "rule": "15:25以降の二経路照合済み実績だけを1営業日1件保存。方向一致率と絶対誤差を翌回の信頼度監査に使用。"
 }
