@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T01:10:40.565085+09:00",
+  "updated_at": "2026-12-23T11:55:38.419545+09:00",
   "calendar": [
     {
       "code": "8956",
@@ -362,9 +362,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2635.0,
-        "return_5d_pct": -0.26,
-        "return_20d_pct": 5.19,
+        "last_close": 2647.0,
+        "return_5d_pct": -0.79,
+        "return_20d_pct": 8.04,
         "momentum_direction": "中立"
       }
     },
@@ -392,9 +392,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 497.0,
-        "return_5d_pct": 4.41,
-        "return_20d_pct": 4.41,
+        "last_close": 492.0,
+        "return_5d_pct": 3.14,
+        "return_20d_pct": 2.5,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -422,10 +422,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 3326.0,
-        "return_5d_pct": -3.45,
-        "return_20d_pct": -8.1,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 3340.0,
+        "return_5d_pct": -0.77,
+        "return_20d_pct": -6.21,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -452,10 +452,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2516.0,
-        "return_5d_pct": -5.66,
-        "return_20d_pct": -6.68,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 2555.0,
+        "return_5d_pct": -0.89,
+        "return_20d_pct": -5.72,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -10254,6 +10254,49 @@
     {
       "code": "9366",
       "name": "サンリツ",
+      "title": "（訂正）「株式会社上組による当社株券等に対する公開買付けに関する賛同の意見表明及び応募推奨のお知らせ」の一部訂正について",
+      "published_at": "2026-12-23T10:30:00+09:00",
+      "date": "2026-12-23",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261223501258.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "4102",
+      "name": "丸尾カルシウム",
+      "title": "（開示事項の経過）特別利益（投資有価証券売却益）の計上に関するお知らせ",
+      "published_at": "2026-12-23T09:15:00+09:00",
+      "date": "2026-12-23",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261217598621.pdf",
+      "tags": [
+        "一過性利益"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "5444",
+      "name": "大和工",
+      "title": "(訂正・数値データ訂正)「2026年３月期 決算短信〔日本基準〕（連結）」の一部訂正に関するお知らせ",
+      "published_at": "2026-12-23T09:00:00+09:00",
+      "date": "2026-12-23",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261222501092.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "9366",
+      "name": "サンリツ",
       "title": "2027年３月期の期末配当予想の修正（無配）に関するお知らせ",
       "published_at": "2026-12-22T19:30:00+09:00",
       "date": "2026-12-22",
@@ -11071,8 +11114,8 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-24",
   "momentum_validation": {
-    "resolved_n": 3475,
-    "hit_rate_pct": 35.1,
+    "resolved_n": 3477,
+    "hit_rate_pct": 35.0,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
   },
