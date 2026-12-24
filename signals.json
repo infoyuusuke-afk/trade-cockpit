@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 16:16:06 JST",
+  "updated_at": "2026-12-24 18:24:22 JST",
   "source": "固定監視リスト（JPX取得失敗）",
   "universe_count": 100,
   "scanned_count": 100,
@@ -8371,10 +8371,10 @@
       "setup": "5日線反発",
       "score": 68,
       "close": 2600.0,
-      "trigger": 2620,
+      "trigger": 2618,
       "stop": 2510,
-      "target1": 2785,
-      "target2": 2895,
+      "target1": 2780,
+      "target2": 2888,
       "ma5": 2546.6,
       "rvol": 0.67,
       "ret20": 13.49,
@@ -8740,7 +8740,7 @@
         },
         {
           "o": 2542.0,
-          "h": 2619.0,
+          "h": 2617.0,
           "l": 2515.0,
           "c": 2600.0
         }
@@ -8769,14 +8769,14 @@
       "setup": "5日線反発",
       "score": 68,
       "close": 15655.0,
-      "trigger": 15685,
+      "trigger": 15680,
       "stop": 15370,
-      "target1": 16160,
-      "target2": 16470,
+      "target1": 16145,
+      "target2": 16455,
       "ma5": 15507.0,
       "rvol": 0.59,
       "ret20": 9.4,
-      "atr_pct": 2.85,
+      "atr_pct": 2.84,
       "signal_date": "2026-12-24",
       "reason": "5日線反発／終値が主要移動平均線上／出来高比0.59倍",
       "event_risk": "決算・重要IR・海外指数急変を確認。決算7日以内は原則見送り。",
@@ -9138,7 +9138,7 @@
         },
         {
           "o": 15425.0,
-          "h": 15680.0,
+          "h": 15675.0,
           "l": 15405.0,
           "c": 15655.0
         }
@@ -15137,8 +15137,8 @@
   "overnight_short": [],
   "investor_regime": {
     "model_version": "investor-regime-1.2.0",
-    "generated_at": "2026-12-24T16:16:02+09:00",
-    "decision_at": "2026-12-24T16:16:02+09:00",
+    "generated_at": "2026-12-24T18:24:16+09:00",
+    "decision_at": "2026-12-24T18:24:16+09:00",
     "source": {
       "equity_page": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/index.html",
       "derivative_page": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/index.html",
@@ -26438,7 +26438,7 @@
         },
         {
           "o": 15425.0,
-          "h": 15680.0,
+          "h": 15675.0,
           "l": 15405.0,
           "c": 15655.0
         }
@@ -26837,7 +26837,7 @@
         },
         {
           "o": 2542.0,
-          "h": 2619.0,
+          "h": 2617.0,
           "l": 2515.0,
           "c": 2600.0
         }
