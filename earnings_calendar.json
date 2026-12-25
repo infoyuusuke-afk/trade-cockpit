@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T00:56:19.538697+09:00",
+  "updated_at": "2026-12-25T11:46:25.281818+09:00",
   "calendar": [
     {
       "code": "2315",
@@ -693,10 +693,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1390.0,
-        "return_5d_pct": 5.86,
-        "return_20d_pct": 8.51,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 1401.0,
+        "return_5d_pct": 1.89,
+        "return_20d_pct": 8.35,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -723,10 +723,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 2814.0,
-        "return_5d_pct": -2.46,
-        "return_20d_pct": -11.79,
-        "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 2773.0,
+        "return_5d_pct": -1.63,
+        "return_20d_pct": -11.83,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -753,9 +753,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 493.0,
-        "return_5d_pct": -0.4,
-        "return_20d_pct": -1.79,
+        "last_close": 494.0,
+        "return_5d_pct": -1.2,
+        "return_20d_pct": -1.59,
         "momentum_direction": "中立"
       }
     },
@@ -783,9 +783,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 753.0,
-        "return_5d_pct": 3.01,
-        "return_20d_pct": 6.36,
+        "last_close": 762.0,
+        "return_5d_pct": 3.11,
+        "return_20d_pct": 5.25,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -813,10 +813,10 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 5325.0,
-        "return_5d_pct": 2.62,
-        "return_20d_pct": 6.46,
-        "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
+        "last_close": 5344.0,
+        "return_5d_pct": -1.46,
+        "return_20d_pct": 11.64,
+        "momentum_direction": "中立"
       }
     },
     {
@@ -843,9 +843,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1786.0,
-        "return_5d_pct": 2.64,
-        "return_20d_pct": -0.56,
+        "last_close": 1801.0,
+        "return_5d_pct": 2.27,
+        "return_20d_pct": 2.16,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -873,9 +873,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 878.0,
-        "return_5d_pct": 4.52,
-        "return_20d_pct": 6.68,
+        "last_close": 905.0,
+        "return_5d_pct": 8.25,
+        "return_20d_pct": 9.04,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -903,9 +903,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1170.0,
-        "return_5d_pct": 0.09,
-        "return_20d_pct": -6.85,
+        "last_close": 1171.0,
+        "return_5d_pct": -0.76,
+        "return_20d_pct": -3.38,
         "momentum_direction": "中立"
       }
     },
@@ -933,9 +933,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 1880.0,
-        "return_5d_pct": 3.24,
-        "return_20d_pct": 2.96,
+        "last_close": 1884.0,
+        "return_5d_pct": 2.17,
+        "return_20d_pct": 4.96,
         "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）"
       }
     },
@@ -963,9 +963,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 876.0,
-        "return_5d_pct": 0.69,
-        "return_20d_pct": 2.94,
+        "last_close": 884.0,
+        "return_5d_pct": 1.26,
+        "return_20d_pct": 3.76,
         "momentum_direction": "中立"
       }
     },
@@ -10212,6 +10212,146 @@
   ],
   "catalysts": [
     {
+      "code": "4593",
+      "name": "Ｇ－ヘリオス",
+      "title": "（訂正）「第三者割当による新株式及び第31回新株予約権の発行に関するお知らせ」の一部訂正について",
+      "published_at": "2026-12-25T11:30:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503376.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "282A",
+      "name": "ＧＸ半導体１０日株",
+      "title": "2026年11月期（2026年5月11日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503400.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "283A",
+      "name": "ＧＸＵＳテック配貴族",
+      "title": "2026年11月期（2026年5月11日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503405.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "467A",
+      "name": "ＧＸＵＳ社債Ｈ",
+      "title": "2026年11月期（2026年5月11日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503412.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "468A",
+      "name": "ＧＸＵＳ社債",
+      "title": "2026年11月期（2026年5月11日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503425.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "577A",
+      "name": "ＧＸシルバー",
+      "title": "2026年11月期（2026年5月26日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503429.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "578A",
+      "name": "ＧＸシルバーＨ",
+      "title": "2026年11月期（2026年5月26日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503445.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "579A",
+      "name": "ＧＸ銀ビジネス",
+      "title": "2026年11月期（2026年5月26日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503455.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "580A",
+      "name": "ＧＸ銅ビジネス",
+      "title": "2026年11月期（2026年5月26日～2026年11月10日）決算短信",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503465.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "7356",
+      "name": "Ｇ－Ｒｅｔｔｙ",
+      "title": "（訂正）「支配株主等に関する事項について」の一部訂正について",
+      "published_at": "2026-12-25T11:00:00+09:00",
+      "date": "2026-12-25",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261225503421.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "142A",
       "name": "Ｇ－ジンジブ",
       "title": "(訂正)「執行役員の辞任に関するお知らせ」の一部訂正について",
@@ -11810,7 +11950,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2026-12-28",
   "momentum_validation": {
-    "resolved_n": 3480,
+    "resolved_n": 3483,
     "hit_rate_pct": 35.1,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
