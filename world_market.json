@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-25T23:14:59.824542+09:00",
+  "updated_at": "2026-12-26T13:10:04.851325+09:00",
   "source": "世界の株価リアルタイムチャート",
   "source_url": "https://nikkei225jp.com/",
   "usage": "市場環境専用。個別株価・個別チャートには使用禁止。",
-  "verified_count": 10,
+  "verified_count": 11,
   "expected_count": 13,
   "feed_verified": true,
   "rows": {
@@ -47,11 +47,11 @@
       "code": "751",
       "name": "DEX日経225",
       "source_name": "DEX日本225 フルタイム",
-      "value": 60386.0,
+      "value": 60458.0,
       "change": null,
       "change_pct": null,
-      "source_stamp": "23:14",
-      "observed_at": "2026-12-25T23:14:00+09:00",
+      "source_stamp": "13:10",
+      "observed_at": "2026-12-26T13:10:00+09:00",
       "verified": true,
       "status": "表示可"
     },
@@ -63,7 +63,7 @@
       "change": 0.041,
       "change_pct": 0.03,
       "source_stamp": "15:29",
-      "observed_at": "2026-12-25T15:29:00+09:00",
+      "observed_at": "2026-12-26T15:29:00+09:00",
       "verified": false,
       "status": "未取得または時刻不整合・売買利用禁止"
     },
@@ -71,11 +71,11 @@
       "code": "151",
       "name": "日本10年金利",
       "source_name": "日本国債10年利回り",
-      "value": 2.727,
-      "change": 0.006,
-      "change_pct": 0.22,
-      "source_stamp": "18:00",
-      "observed_at": "2026-12-25T18:00:00+09:00",
+      "value": 2.723,
+      "change": 0.002,
+      "change_pct": 0.07,
+      "source_stamp": "03:26",
+      "observed_at": "2026-12-26T03:26:00+09:00",
       "verified": false,
       "status": "未取得または時刻不整合・売買利用禁止"
     },
@@ -131,11 +131,11 @@
       "code": "611",
       "name": "SOX",
       "source_name": "SOX PHL半導体",
-      "value": 9743.25,
-      "change": -88.01,
+      "value": 9743.3,
+      "change": -88.0,
       "change_pct": -0.9,
-      "source_stamp": "12/24",
-      "observed_at": "2026-12-24",
+      "source_stamp": "12/25",
+      "observed_at": "2026-12-25",
       "verified": true,
       "status": "表示可"
     },
@@ -158,10 +158,10 @@
       "value": 5.028,
       "change": -0.004,
       "change_pct": -0.08,
-      "source_stamp": "04:30",
-      "observed_at": "2026-12-25T04:30:00+09:00",
-      "verified": false,
-      "status": "未取得または時刻不整合・売買利用禁止"
+      "source_stamp": "12/25",
+      "observed_at": "2026-12-25",
+      "verified": true,
+      "status": "表示可"
     }
   }
 }
