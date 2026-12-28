@@ -41823,7 +41823,10 @@
     "logged_at": "2026-12-24 01:00:06 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 2.04,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 0.53,
+    "actual_direction": "上昇",
+    "hit": true
   },
   {
     "code": "2778",
@@ -41832,7 +41835,10 @@
     "logged_at": "2026-12-24 01:00:06 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -0.75,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -7.25,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "3086",
@@ -41841,7 +41847,10 @@
     "logged_at": "2026-12-24 01:00:06 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -0.85,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -6.81,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "3321",
@@ -41850,7 +41859,10 @@
     "logged_at": "2026-12-24 01:00:06 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 2.58,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -1.75,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "3333",
@@ -41859,7 +41871,10 @@
     "logged_at": "2026-12-24 01:00:06 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -2.27,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -3.14,
+    "actual_direction": "下落",
+    "hit": true
   },
   {
     "code": "6083",
@@ -41868,7 +41883,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "中立",
     "return_5d_pct": 0.16,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -8.44,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "6264",
@@ -41877,7 +41895,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": 6.7,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 1.5,
+    "actual_direction": "上昇",
+    "hit": true
   },
   {
     "code": "7447",
@@ -41886,7 +41907,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -6.04,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -0.31,
+    "actual_direction": "中立",
+    "hit": false
   },
   {
     "code": "7545",
@@ -41895,7 +41919,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -1.29,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 1.25,
+    "actual_direction": "上昇",
+    "hit": false
   },
   {
     "code": "7630",
@@ -41904,7 +41931,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "中立",
     "return_5d_pct": 0.08,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 0.0,
+    "actual_direction": "中立",
+    "hit": true
   },
   {
     "code": "7921",
@@ -41913,7 +41943,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "中立",
     "return_5d_pct": -1.46,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -0.95,
+    "actual_direction": "下落",
+    "hit": false
   },
   {
     "code": "7965",
@@ -41922,7 +41955,10 @@
     "logged_at": "2026-12-24 01:00:07 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -5.22,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -2.49,
+    "actual_direction": "下落",
+    "hit": true
   },
   {
     "code": "8217",
@@ -41931,7 +41967,10 @@
     "logged_at": "2026-12-24 01:00:08 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -3.93,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": 1.29,
+    "actual_direction": "上昇",
+    "hit": false
   },
   {
     "code": "8233",
@@ -41940,7 +41979,10 @@
     "logged_at": "2026-12-24 01:00:08 JST",
     "momentum_direction": "下落レーン（モメンタムのみ・決算内容は未考慮）",
     "return_5d_pct": -2.33,
-    "status": "pending"
+    "status": "resolved",
+    "actual_return_pct": -0.26,
+    "actual_direction": "中立",
+    "hit": false
   },
   {
     "code": "192A",
@@ -42030,6 +42072,15 @@
     "logged_at": "2026-12-25 00:56:24 JST",
     "momentum_direction": "中立",
     "return_5d_pct": 0.69,
+    "status": "pending"
+  },
+  {
+    "code": "2935",
+    "name": "ピックルスホールディングス",
+    "target_date": "2026-12-29",
+    "logged_at": "2026-12-28 11:23:20 JST",
+    "momentum_direction": "上昇レーン（モメンタムのみ・決算内容は未考慮）",
+    "return_5d_pct": 2.38,
     "status": "pending"
   }
 ]
