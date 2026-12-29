@@ -59,10 +59,10 @@ VIEW = {
 }
 
 RUN = r"""
-const cases=JSON.parse(process.argv[1]),js=process.argv[2];
+const inp=JSON.parse(require("fs").readFileSync(0,"utf8")),cases=inp.cases,js=inp.js;   // on stdin: too long for a Windows command line
 eval(js);
 const out={};
-for(const [k,c] of Object.entries(cases))out[k]=hourlyHtml(c.hp,c.day,c.stop,c.now);
+for(const [k,c] of Object.entries(cases))out[k]=hourlyHtml(c.hp,c.day,c.stop,c.now,c.open);
 console.log(JSON.stringify(out));
 """
 
@@ -85,6 +85,9 @@ class HourlyPicks(unittest.TestCase):
         self.assertIn('hp=h&&h.schema_version==="100b-v10-hourly-picks-v1"&&h.real_submit_allowed===false&&h.trade_instruction===false&&Array.isArray(h.slots)?h:null;', w)
         self.assertIn("+scen+hourlyBox(day,main,u)+raw+", w)
         self.assertEqual(w.count("+rankBox(day)+hourlyBox(day,null,null);return;}"), 2)
+        # audit 8179315963: an unreadable stop list is passed as null (not as "none stopped"); the open / closed choices are the reader's clicks
+        self.assertIn("u.stop!==null&&u.stop!==undefined?codesIn(u.stop):null,jstNow(),hpOpen);", w)
+        self.assertIn('if(d&&d.tagName==="DETAILS"&&d.dataset&&d.dataset.hpk&&d.closest(".tp-hp"))hpOpen[today()+"|"+d.dataset.hpk]=!d.open;', w)
 
     def test_display_only(self):
         w = part()
@@ -105,8 +108,13 @@ class HourlyPicks(unittest.TestCase):
                  "after": {"hp": VIEW, "day": "2030-01-09", "stop": [], "now": {"hm": "16:00", "off": False}},
                  "off": {"hp": holiday, "day": "2030-01-11", "stop": [], "now": {"hm": "10:00", "off": True}},
                  "none": {"hp": None, "day": "2030-01-09", "stop": [], "now": {"hm": "10:00", "off": False}},
-                 "old": {"hp": other_day, "day": "2030-01-09", "stop": [], "now": {"hm": "08:10", "off": False}}}
-        r = subprocess.run(["node", "-e", RUN, json.dumps(cases), js], capture_output=True, timeout=60)
+                 "old": {"hp": other_day, "day": "2030-01-09", "stop": [], "now": {"hm": "08:10", "off": False}},
+                 "old_late": {"hp": other_day, "day": "2030-01-09", "stop": [], "now": {"hm": "09:45", "off": False}},
+                 "unknown": {"hp": VIEW, "day": "2030-01-09", "stop": None, "now": {"hm": "10:40", "off": False}},
+                 "kept": {"hp": VIEW, "day": "2030-01-09", "stop": ["R4"], "now": {"hm": "10:40", "off": False},
+                          "open": {"2030-01-09|09:30": True, "2030-01-09|10:30": False, "2030-01-09|figs": True, "2030-01-09|past": True,
+                                   "2030-01-08|10:00": True}}}
+        r = subprocess.run(["node", "-e", RUN], input=json.dumps({"cases": cases, "js": js}).encode("utf-8"), capture_output=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
         o = json.loads(r.stdout.decode("utf-8"))
         n = o["now"]
@@ -124,7 +132,7 @@ class HourlyPicks(unittest.TestCase):
         self.assertIn("SHA-256 cdcdcdcdcdcd…", n)
         self.assertLess(n.index("<b>10:30</b><span"), n.index("<b>09:30</b><span"))
         self.assertIn("該当なし", n)
-        self.assertEqual(n.count("<details class=\"tp-hp-slot\" open>"), 2)
+        self.assertEqual(re.findall(r'<details class="tp-hp-slot" data-hpk="([0-9:]+)" open>', n), ["10:30", "10:00"])
         # a stock: code, name (escaped), reason, price and time, methods, next, 30 minutes later and the close
         self.assertIn("<b>9001</b> 架空A&lt;b&gt;", n)
         self.assertNotIn("架空A<b>", n)
@@ -156,6 +164,38 @@ class HourlyPicks(unittest.TestCase):
         self.assertIn("SHA-256 abababababab…", n)
         # after the close nothing is まだ any more
         self.assertNotIn(">まだ</td>", o["after"])
+        # audit 8179315963 (1): a time past its 10 minutes with no pick is 記録なし on the screen's clock, also in the chips;
+        # the file's own time is shown, and 古い when a run due by now is not in it
+        a = o["after"]
+        self.assertNotIn(">まだ</span>", a)
+        self.assertEqual(len(re.findall(r'<span class="tp-tl tp-hp-none"><b>[0-9:]+</b>記録なし</span>', a)), 9)
+        self.assertEqual(a.count("記録なし（時刻を過ぎても選べていません（画面の時計で見た））"), 8)
+        self.assertIn("ファイルを作った時刻：2030-01-09 10:31:00　<b>古い</b>（15:40の回のあとに作られていません。", a)
+        self.assertIn("ファイルを作った時刻：2030-01-09 10:31:00</p>", n)
+        self.assertNotIn("<b>古い</b>", n)
+        self.assertIn('<span class="tp-tl tp-hp-wait"><b>11:00</b>まだ</span>', n)
+        ol = o["old_late"]
+        self.assertIn('<span class="tp-tl tp-hp-none"><b>09:30</b>記録なし</span>', ol)
+        self.assertIn('<span class="tp-tl tp-hp-wait"><b>10:00</b>まだ</span>', ol)
+        self.assertIn("<b>古い</b>（09:30の回のあとに作られていません。", ol)
+        self.assertNotIn("9001", ol)
+        # (3) a 値なし time does not say 記録なしと決めた
+        self.assertIn("09:00に値なしと決めた", n)
+        self.assertNotIn("09:00に記録なしと決めた", n)
+        # (2) the stop list cannot be read: said so, and the methods are not drawn as "not stopped"
+        u = o["unknown"]
+        self.assertIn('<p class="tp-hp-unk">止める手法は読み取れない', u)
+        self.assertIn('<span class="tp-hp-m tp-hp-unk">C（R4） 止めるか不明</span>', u)
+        self.assertIn('<span class="tp-hp-m tp-hp-unk">A（R1） 止めるか不明</span>', u)
+        self.assertNotIn('<span class="tp-hp-m">', u)
+        self.assertNotIn('tp-hp-grey', u)
+        self.assertNotIn("止める手法は読み取れない", n)
+        # (4) the reader's own open / closed choices are kept over the redraws (other days' choices are not used)
+        k = o["kept"]
+        self.assertEqual(re.findall(r'<details class="tp-hp-slot" data-hpk="([0-9:]+)" open>', k), ["10:00", "09:30"])
+        self.assertIn('<details class="tp-raw tp-hp-figs" data-hpk="figs" open>', k)
+        self.assertIn('<details class="tp-raw tp-hp-past" data-hpk="past" open>', k)
+        self.assertIn('<details class="tp-raw tp-hp-figs" data-hpk="figs"><summary>', n)
         # a market holiday shows nothing; no file; another day's file is not today's
         self.assertIn("市場の休みの日は出しません。", o["off"])
         self.assertNotIn("9001", o["off"])

@@ -6629,6 +6629,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     // the order buttons of 手法の順位 (kept only on this screen, nothing stored)
     pane.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target.closest("[data-rk]"):null;if(t&&Object.prototype.hasOwnProperty.call(RANKS,t.dataset.rk)){rankBy=t.dataset.rk;paint();}});
     pane.addEventListener("toggle",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("tp-slots"))slotsOpen=e.target.open;},true);
+    pane.addEventListener("click",e=>{const s=e.target&&e.target.closest?e.target.closest("summary"):null,d=s&&s.parentElement;
+      if(d&&d.tagName==="DETAILS"&&d.dataset&&d.dataset.hpk&&d.closest(".tp-hp"))hpOpen[today()+"|"+d.dataset.hpk]=!d.open;});
     const b=document.createElement("button");b.className="cockpit-tab";b.dataset.tab="today-plan";b.type="button";b.textContent="今日の作戦";
     const after=nav.querySelector('.cockpit-tab[data-tab="methods"]')||nav.querySelector('.cockpit-tab[data-tab="scalp"]');
     if(after&&after.nextSibling)nav.insertBefore(b,after.nextSibling);else nav.append(b);
@@ -6726,7 +6728,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     ["15:00","15:30","手じまい","コクピットの手法は15:20までに手じまい。持ち越しは15:25に決まります。"],
     ["15:30","24:00","引け後","次の営業日の見立てを確かめる時間です。"]];
   const phaseAt=hm=>PHASES.find(p=>p[0]<=hm&&hm<p[1])||PHASES[7];
-  let slotsOpen=false,phaseShown="";
+  let slotsOpen=false,phaseShown="",hpOpen={};
   function phaseBox(day,main,u){
     const now=jstNow(),ph=now.off?["","","休みの日","次の営業日の見立てを確かめる時間です。"]:phaseAt(now.hm);phaseShown=ph[2];
     const planToday=!!cat&&String(cat.date||"")===day,tp=planToday&&cat.today_plan||{},used=planToday&&Array.isArray(tp.methods)?tp.methods:[];
@@ -6776,46 +6778,61 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(!x||!num(x.n))return '<td class="tp-g">値なし</td>';
     return '<td class="'+cls(x.mean_pct)+'">'+esc(hpPct(x.mean_pct))+'<small> '+esc(num(x.n))+'回・勝率'+esc(num(x.win_pct)===null?"—":num(x.win_pct).toFixed(0)+"%")+'</small>'+(num(x.n)<minN?' <span class="tp-tag tp-wip">検証中</span>':'')+'</td>';
   }
-  // the methods the analyst's newest answer for today says to stop (only when that answer is for today)
-  function hourlyBox(day,main,u){const forToday=!!main&&String(main.target_day||day)===day;return hourlyHtml(hp,day,forToday&&u&&u.stop!==null?codesIn(u.stop):[],jstNow());}
-  // hp = /hourly_picks.json (or null), stop = codes like R4, now = {hm, off}; returns the box's HTML
-  function hourlyHtml(hp,day,stop,now){
+  // the methods the analyst's newest answer for today says to stop (only when that answer is for today);
+  // audit 8179315963: null when that cannot be read (no answer for today, or its 止める手法 part not read), never "none stopped"
+  function hourlyBox(day,main,u){const forToday=!!main&&String(main.target_day||day)===day;return hourlyHtml(hp,day,forToday&&u&&u.stop!==null&&u.stop!==undefined?codesIn(u.stop):null,jstNow(),hpOpen);}
+  // the times, as fixed in the rules; a time is 記録なし on the screen's clock once its 10 minutes have passed without a pick
+  const HP_SLOTS=["08:30","09:00","09:30","10:00","10:30","11:00","11:30","12:30","13:00","13:30","14:00","14:30","15:00"],HP_RUNS=HP_SLOTS.concat(["15:40"]);
+  const hpPlus=(hm,m)=>{const x=+hm.slice(0,2)*60+ +hm.slice(3,5)+m;return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");};
+  // hp = /hourly_picks.json (or null), stop = codes like R4 (null = cannot be read), now = {hm, off},
+  // open = {key: true/false} the reader's own open / closed choices (kept over the 2-minute redraws); returns the box's HTML
+  function hourlyHtml(hp,day,stop,now,open){open=open&&typeof open==="object"?open:{};
     const title='<h3>時間ごとの銘柄<small>決まった計算で監視100から選び、その時刻で固めたもの・研究のみ・売買の合図ではありません</small></h3>';
     if(now.off)return '<section class="tp-box tp-hp">'+title+'<p class="tp-g">市場の休みの日は出しません。</p></section>';
     if(!hp)return '<section class="tp-box tp-hp">'+title+'<p class="tp-g">時間ごとの銘柄をまだ読めません（PCの hourly_picks_v1.json）。</p></section>';
-    const isToday=String(hp.day||"")===day,minN=num(hp.min_n)||30;
+    const isToday=String(hp.day||"")===day,minN=num(hp.min_n)||30,stopKnown=Array.isArray(stop),stops=stopKnown?stop:[];
+    const opened=(k,d)=>Object.prototype.hasOwnProperty.call(open,day+"|"+k)?!!open[day+"|"+k]:d;
+    // the file's own time; old when a run that should have happened by now (its 10 minutes passed) is not in it
+    const made=String(hp.made_at||""),due=HP_RUNS.filter(t=>hpPlus(t,10)<=now.hm).pop()||"",
+      old=!!due&&(!isToday||made.slice(0,10)!==day||made.slice(11,16)<due);
     const past=hp.past&&typeof hp.past==="object"?hp.past:null;
     const bad=past&&/不合格/.test(String(past.verdict||""))?'<div class="tp-hp-bad"><b>過去の記録で試した結果：'+esc(past.verdict)+'</b>'+esc(past.verdict_note||"")+'</div>':'';
     const st=s=>s==="OK"?"tp-hp-ok":s==="まだ"?"tp-hp-wait":"tp-hp-none";
-    const slots=isToday?hp.slots:[];
-    const chips='<div class="tp-line"><small>時刻</small>'+(isToday?slots.map(s=>'<span class="tp-tl '+st(s.status)+'"><b>'+esc(s.slot)+'</b>'+esc(s.status==="OK"?"固めた":s.status)+'</span>').join(""):'<span class="tp-g">今日の分はまだありません（'+esc(hp.day||"—")+'の分）</span>')+'</div>';
+    const given=isToday&&Array.isArray(hp.slots)?hp.slots:[];
+    // every fixed time; a time not in the file, or still まだ after its 10 minutes, is 記録なし on the screen's clock (not made up later)
+    const slots=HP_SLOTS.map(t=>{const s=given.find(x=>x&&x.slot===t)||{slot:t,status:"まだ"};
+      return s.status==="まだ"&&hpPlus(t,10)<=now.hm?{slot:t,status:"記録なし",note:"時刻を過ぎても選べていません（画面の時計で見た）",late:true}:s;});
+    const fileLine='<p class="tp-g'+(old?' tp-hp-old':'')+'">ファイルを作った時刻：'+esc(made||"不明")+(old?'　<b>古い</b>（'+esc(due)+'の回のあとに作られていません。選ぶ処理が止まっているかもしれません）':'')+
+      (isToday?'':'　今日の分はまだありません（'+esc(hp.day||"—")+'の分）')+'</p>';
+    const chips='<div class="tp-line"><small>時刻</small>'+slots.map(s=>'<span class="tp-tl '+st(s.status)+'"><b>'+esc(s.slot)+'</b>'+esc(s.status==="OK"?"固めた":s.status)+'</span>').join("")+'</div>';
+    const stopLine=stopKnown?'':'<p class="tp-hp-unk">止める手法は読み取れない（今日のアナリストの答えが無いか、止める手法の所が読めません）。手法の印は「止めるか不明」と出します。</p>';
     const a30=hp.after30_of&&typeof hp.after30_of==="object"?hp.after30_of:{};
     const mth=p=>{const ms=Array.isArray(p.methods)?p.methods:[];if(!ms.length)return '<span class="tp-g">なし</span>';
-      return ms.map(l=>{const c=HP_LET[l]||"",off=c&&stop.includes(c);return '<span class="tp-hp-m'+(off?' tp-hp-stop':'')+'">'+esc(l)+(c?'（'+esc(c)+'）':'')+(off?' 止める':'')+'</span>';}).join("");};
+      return ms.map(l=>{const c=HP_LET[l]||"",off=c&&stops.includes(c),unk=!stopKnown;return '<span class="tp-hp-m'+(off?' tp-hp-stop':unk?' tp-hp-unk':'')+'">'+esc(l)+(c?'（'+esc(c)+'）':'')+(off?' 止める':unk?' 止めるか不明':'')+'</span>';}).join("");};
     const side=(s,k)=>{const l=Array.isArray(s[k])?s[k]:[],due=a30[s.slot]==="close"||!a30[s.slot]?"15:40":a30[s.slot];
       const h='<div class="tp-hp-side '+(k==="buy"?"tp-up":"tp-dn")+'">'+(k==="buy"?"買い側":"空売り側（貸借だけ）")+'</div>';
       if(!l.length)return h+'<p class="tp-g">該当なし</p>';
       return h+'<table class="tp-rank tp-hp-t"><thead><tr><th>銘柄</th><th>選んだ理由</th><th>値段（時刻）</th><th>手法</th><th>次に見る条件</th><th>30分後</th><th>引け</th></tr></thead><tbody>'+
-        l.map(p=>{const off=(Array.isArray(p.methods)?p.methods:[]).some(x=>stop.includes(HP_LET[x]||""));
+        l.map(p=>{const off=(Array.isArray(p.methods)?p.methods:[]).some(x=>stops.includes(HP_LET[x]||""));
           return '<tr'+(off?' class="tp-hp-grey"':'')+'><td><b>'+esc(p.code)+'</b> '+esc(p.name||"")+'</td><td>'+esc(p.reason||"")+'</td><td>'+esc(hpYen(p.price))+'<small>（'+esc(String(p.time||"").slice(0,5)||"—")+'）</small></td><td>'+mth(p)+'</td><td>'+esc(p.next||"")+'</td>'+
             hpCell(p.r30,due,now.hm,isToday)+hpCell(p.rclose,"15:40",now.hm,isToday)+'</tr>';}).join("")+'</tbody></table>';};
     const done=slots.filter(s=>s.status!=="まだ").slice().reverse();
     const cards=done.map((s,i)=>{const head='<div class="tp-hp-h"><b>'+esc(s.slot)+'</b><span class="'+st(s.status)+'">'+esc(s.status==="OK"?"固めた":s.status)+'</span>'+
-        (s.fixed_at?'<small>'+esc(String(s.fixed_at).slice(0,5))+(s.status==="OK"?'に固めた':'に記録なしと決めた')+'</small>':'')+(s.sha256?'<small class="tp-hp-sha" title="'+esc(s.sha256)+'">SHA-256 '+esc(String(s.sha256).slice(0,12))+'…</small>':'')+
+        (s.fixed_at?'<small>'+esc(String(s.fixed_at).slice(0,5))+(s.status==="OK"?'に固めた':'に'+esc(s.status)+'と決めた')+'</small>':'')+(s.sha256?'<small class="tp-hp-sha" title="'+esc(s.sha256)+'">SHA-256 '+esc(String(s.sha256).slice(0,12))+'…</small>':'')+
         (s.future&&num(s.future.chg)!==null?'<small>先物 '+esc(hpPct(s.future.chg))+'</small>':'')+'</div>';
       const body=s.status==="OK"?side(s,"buy")+side(s,"short"):'<p class="tp-g">'+esc(s.status)+(s.note?'（'+esc(s.note)+'）':'')+'</p>';
-      return '<details class="tp-hp-slot"'+(i<2?' open':'')+'><summary>'+head+'</summary>'+body+'</details>';}).join("");
+      return '<details class="tp-hp-slot" data-hpk="'+esc(s.slot)+'"'+(opened(s.slot,i<2)?' open':'')+'><summary>'+head+'</summary>'+body+'</details>';}).join("");
     const S=hp.stats&&typeof hp.stats==="object"?hp.stats:{},sideName=k=>k==="buy"?"買い":"空売り";
     const ftab=(rows,label)=>Array.isArray(rows)&&rows.length?'<table class="tp-rank"><thead><tr><th>'+esc(label)+'</th><th>向き</th><th>30分後</th><th>引け</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+esc(label==="手法"&&HP_LET[r.key]?r.key+"（"+HP_LET[r.key]+"）":r.key)+'</b></td><td class="'+(r.side==="buy"?"tp-up":"tp-dn")+'">'+esc(sideName(r.side))+'</td>'+hpFig(r.after30,minN)+hpFig(r.close,minN)+'</tr>').join("")+'</tbody></table>':'<p class="tp-g">まだ記録がありません。</p>';
-    const figs='<details class="tp-raw tp-hp-figs"><summary>成績（費用込み・'+esc(num(hp.stats_days)??0)+'日分・'+esc(num(hp.min_n)||30)+'回までは検証中）</summary>'+
+    const figs='<details class="tp-raw tp-hp-figs" data-hpk="figs"'+(opened("figs",false)?' open':'')+'><summary>成績（費用込み・'+esc(num(hp.stats_days)??0)+'日分・'+esc(num(hp.min_n)||30)+'回までは検証中）</summary>'+
       '<div class="tp-ph-t">手法ごと</div>'+ftab(S.by_method,"手法")+'<div class="tp-ph-t">時刻ごと</div>'+ftab(S.by_slot,"時刻")+'<div class="tp-ph-t">日ごと</div>'+ftab(S.by_day,"日")+
       '<p class="tp-g">'+esc(hp.cost_note||"")+'。寄り前の回は始値で入り、30分後は9:30の値段で数えます。値が無いものは0にせず外しています。</p></details>';
     const pt=x=>x&&num(x.n)?'<td class="'+cls(x.mean_pct)+'">'+esc(hpPct(x.mean_pct))+'<small> '+esc(num(x.n))+'回</small></td><td>'+esc(num(x.random_pct)===null?"—":num(x.random_pct).toFixed(1)+"%")+'</td><td class="'+cls(x.first_pct)+'">'+esc(hpPct(x.first_pct)??"—")+'</td><td class="'+cls(x.second_pct)+'">'+esc(hpPct(x.second_pct)??"—")+'</td><td>'+esc(x.verdict||"—")+'</td>':'<td colspan="5" class="tp-g">値なし</td>';
     const ptRows=past?[["寄り前（8:30・9:00）","pre"],["場中（9:30〜15:00）","intra"]].flatMap(([l,k])=>[["30分後","after30"],["引け","close"]].map(([e,ek])=>'<tr><td>'+esc(l)+'</td><td>'+esc(e)+'</td>'+pt(past[k]&&past[k][ek])+'</tr>')).join(""):'';
-    const pastBox=past?'<details class="tp-raw"><summary>今日より前の日で試した成績（'+esc(past.days||"—")+'）：'+esc(past.verdict||"—")+'</summary><table class="tp-rank"><thead><tr><th>回</th><th>出口</th><th>1回平均</th><th>ランダムに勝つ</th><th>前半</th><th>後半</th><th>判定</th></tr></thead><tbody>'+ptRows+'</tbody></table><p class="tp-g">'+esc(past.note||"")+'</p></details>':
+    const pastBox=past?'<details class="tp-raw tp-hp-past" data-hpk="past"'+(opened("past",false)?' open':'')+'><summary>今日より前の日で試した成績（'+esc(past.days||"—")+'）：'+esc(past.verdict||"—")+'</summary><table class="tp-rank"><thead><tr><th>回</th><th>出口</th><th>1回平均</th><th>ランダムに勝つ</th><th>前半</th><th>後半</th><th>判定</th></tr></thead><tbody>'+ptRows+'</tbody></table><p class="tp-g">'+esc(past.note||"")+'</p></details>':
       '<p class="tp-g">今日より前の日で試した成績は、まだありません。</p>';
-    return '<section class="tp-box tp-hp">'+title+bad+chips+(isToday&&!done.length?'<p class="tp-g">まだ最初の時刻（8:30）になっていません。</p>':'')+cards+figs+pastBox+
-      '<p class="tp-g">決まり '+esc(hp.rules&&hp.rules.file||"")+'（'+esc(hp.rules&&hp.rules.fixed_at||"")+'に固定・SHA-256 '+esc(String(hp.rules&&hp.rules.sha256||"").slice(0,12))+'…）。灰色の「止める」は、アナリストの今日の最新の答えで止める手法です。'+esc(hp.note||"")+'</p></section>';
+    return '<section class="tp-box tp-hp">'+title+bad+fileLine+stopLine+chips+(isToday&&!done.length?'<p class="tp-g">まだ最初の時刻（8:30）になっていません。</p>':'')+cards+figs+pastBox+
+      '<p class="tp-g">決まり '+esc(hp.rules&&hp.rules.file||"")+'（'+esc(hp.rules&&hp.rules.fixed_at||"")+'に固定・SHA-256 '+esc(String(hp.rules&&hp.rules.sha256||"").slice(0,12))+'…）。灰色の「止める」は、アナリストの今日の最新の答えで止める手法です（読めない時は「止めるか不明」）。'+esc(hp.note||"")+'</p></section>';
   }
   function paint(){const box=document.getElementById("tp-body");if(!box)return;
     try{draw(box);}catch(_){box.innerHTML='<p class="tp-g">今日の作戦を表示できません（答えの形が違います）。トレード中のタブの「今日の予測シナリオ」を見てください。</p>';}
@@ -6905,7 +6922,8 @@ document.addEventListener("DOMContentLoaded",()=>{
     '.tp-hp-slot{margin:6px 0;border:1px solid #303033;border-radius:10px;padding:6px 10px;background:#0E1013}.tp-hp-slot>summary{cursor:pointer;list-style-position:inside}'+
     '.tp-hp-h{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.tp-hp-h>b{font-size:15px}.tp-hp-h small{color:#9aa0a6;font-size:12px}.tp-hp-sha{font-family:monospace}'+
     '.tp-hp-side{margin:8px 0 2px;font-weight:700;font-size:13px}.tp-hp-t td small{color:#9aa0a6}'+
-    '.tp-hp-m{display:inline-block;margin:0 4px 2px 0;padding:0 8px;border-radius:6px;background:#2a2d33;font-weight:700;white-space:nowrap}.tp-hp-m.tp-hp-stop{background:#2a2a2a;color:#7d8187}'+
+    '.tp-hp-m{display:inline-block;margin:0 4px 2px 0;padding:0 8px;border-radius:6px;background:#2a2d33;font-weight:700;white-space:nowrap}.tp-hp-m.tp-hp-stop{background:#2a2a2a;color:#7d8187}.tp-hp-m.tp-hp-unk{background:#3a3320;color:#e8c46a;border:1px dashed #a8893a}'+
+    '.tp-hp-unk:not(span){margin:4px 0;padding:6px 10px;border:1px dashed #a8893a;border-radius:6px;color:#e8c46a}.tp-hp-old{color:#f0a0a6}.tp-hp-old b{color:#ff6b75}'+
     '.tp-hp-grey td{color:#7d8187}.tp-hp-grey td b{color:#9aa0a6}.tp-hp-figs{margin-top:8px}'+
     '.tp-raw>summary{cursor:pointer;color:#9aa0a6;font-size:12px}.tp-rawi{margin:6px 0;font-size:12px;color:#b5b5ba}.tp-rawi ol{margin:2px 0 0;padding-left:20px}';
   document.head.appendChild(css);
