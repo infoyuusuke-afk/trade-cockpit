@@ -76,13 +76,17 @@ class QuietQuotesAndOtherExcel(unittest.TestCase):
     def test_other_excel_is_said_once_per_appearance(self):
         b = _block("「③8:00にMS2の値が動いていなければ声で知らせる")
         self.assertIn("h.runtime.other_excel_count", b)
-        self.assertIn('if(Number(c)>0&&!excelOpen){excelOpen=true;keep("cockpitOtherExcelV1",{open:true});say(', b)
-        # audit 9e81f6f: the page reloads every 15 minutes, so what was said survives a reload
-        self.assertIn('let excelOpen=(load("cockpitOtherExcelV1")||{}).open===true;', b)
+        # OWNER 2026-12-30: said once per appearance (and not while the stop-loss band is on); the red band is in test_v10_other_excel_band_20261230
+        self.assertIn("const spoken=s.open?s.spoken:false,go=!spoken&&!stopOn;", b)
+        self.assertIn("if(n.say)say(XL_TEXT+", b)
+        # audit 9e81f6f: the page reloads every 15 minutes, so what was said survives a reload (the old note is read once)
+        self.assertIn('let xl=Object.assign({open:old1.open===true,spoken:old1.open===true},load("cockpitOtherExcelV2")||{});', b)
+        self.assertIn('keep("cockpitOtherExcelV2",xl);', b)
         self.assertIn('load("cockpitQuoteCheckV1")', b)
         self.assertIn('if(n.hms>="08:05:00"){quotes.spoken=true;keep("cockpitQuoteCheckV1",quotes);', b)
         self.assertIn("try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}", b)
-        self.assertIn("AIコクピット以外のExcelが開いています。止める前に、そのExcelを閉じてください。", b)
+        self.assertIn('const XL_TEXT="別のExcelが開いています";', b)
+        self.assertIn("。止める前に、そのExcelを閉じてください。", b)
         code = "\n".join(line for line in b.splitlines() if not line.lstrip().startswith("//"))
         for word in ("order", "renderCockpitCard", "innerHTML", "/control"):
             self.assertNotIn(word, code)
