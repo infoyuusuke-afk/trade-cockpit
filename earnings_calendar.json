@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T04:27:24.942389+09:00",
+  "updated_at": "2026-12-29T13:25:32.290751+09:00",
   "calendar": [
     {
       "code": "4716",
@@ -859,8 +859,8 @@
       "momentum": {
         "available": true,
         "last_close": 477.0,
-        "return_5d_pct": -1.04,
-        "return_20d_pct": -2.65,
+        "return_5d_pct": -0.42,
+        "return_20d_pct": -0.83,
         "momentum_direction": "中立"
       }
     },
@@ -9268,9 +9268,13 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "警戒材料あり",
+        "recent_tags": [
+          "訂正・取消確認"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261229504764.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -9544,9 +9548,14 @@
       "status": "予定（変更あり）",
       "watched": false,
       "analysis": {
-        "label": "未発表・期待判断の根拠不足",
-        "recent_tags": [],
-        "evidence_urls": [],
+        "label": "警戒材料あり",
+        "recent_tags": [
+          "訂正・取消確認",
+          "配当変更・内容要確認"
+        ],
+        "evidence_urls": [
+          "https://www.release.tdnet.info/inbs/140120261228504265.pdf"
+        ],
         "upward_revision_probability": null,
         "checks": [
           "通期計画と進捗率・前年同期の季節性",
@@ -10044,6 +10053,77 @@
   ],
   "catalysts": [
     {
+      "code": "3807",
+      "name": "Ｇ－フィスコ",
+      "title": "株式会社ＣＡＩＣＡ　ＤＩＧＩＴＡＬによる自己株式の買付けへの応募結果並びに特別利益及び法人税等調整額（益）の計上見込みに関するお知らせ",
+      "published_at": "2026-12-29T11:00:00+09:00",
+      "date": "2026-12-29",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261228504630.pdf",
+      "tags": [
+        "一過性利益"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "8306",
+      "name": "三菱ＵＦＪ",
+      "title": "2027年3月期 中間決算短信（連結）＜米国会計基準＞",
+      "published_at": "2026-12-29T10:00:00+09:00",
+      "date": "2026-12-29",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261229504782.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": true
+    },
+    {
+      "code": "2011",
+      "name": "Ｐｒｉｍｅ日本高配当",
+      "title": "2026年11月期 決算短信（2026年5月21日～2026年11月20日）",
+      "published_at": "2026-12-29T09:30:00+09:00",
+      "date": "2026-12-29",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261229504784.pdf",
+      "tags": [
+        "決算発表"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "9252",
+      "name": "Ｇ－ラストワンマイル",
+      "title": "(訂正)2026年11月度月次主要KPIに関するお知らせ",
+      "published_at": "2026-12-29T09:30:00+09:00",
+      "date": "2026-12-29",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261229504764.pdf",
+      "tags": [
+        "訂正・取消確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
+      "code": "9778",
+      "name": "昴",
+      "title": "（訂正・数値データ訂正） 「株式分割、株式分割に伴う定款の一部変更、配当予想の修正および株主優待制度の変更に関するお知らせ」の一部訂正について",
+      "published_at": "2026-12-29T09:00:00+09:00",
+      "date": "2026-12-29",
+      "source_url": "https://www.release.tdnet.info/inbs/140120261228504265.pdf",
+      "tags": [
+        "訂正・取消確認",
+        "配当変更・内容要確認"
+      ],
+      "basis": "TDnet表題。数値・本文はリンク先で確認",
+      "forecast_probability": null,
+      "watched": false
+    },
+    {
       "code": "6279",
       "name": "瑞光",
       "title": "2027年２月期  第３四半期決算短信〔日本基準〕（連結）",
@@ -10493,8 +10573,8 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2027-01-04",
   "momentum_validation": {
-    "resolved_n": 3498,
-    "hit_rate_pct": 35.0,
+    "resolved_n": 3507,
+    "hit_rate_pct": 35.1,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
   },
