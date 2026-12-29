@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Hourly picks for the "今日の作戦" tab (OWNER 2026-12-29). Display and record only: no order, no voice, no signal.
 
-It follows the rules file fixed before any result was seen (config/hourly_picks_rules_v1_20261229.json, SHA-256 below).
+It follows the rules file fixed before any result was seen (config/hourly_picks_rules_v2_20261230.json, SHA-256 below;
+v2 = v1 with only the close sentence changed, audit 8203014965 item 2. v1 day records are not mixed into the v2 figures).
 If the rules file differs from that hash it stops. Every slot is fixed once at its time with a SHA-256 and never rewritten.
   python -I v10_hourly_picks.py              fix the slot of this time, add the later prices (30 min / close), write the view
   python -I v10_hourly_picks.py --out DIR    write the view and the day records under DIR instead (for trials)
@@ -13,7 +14,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 JST = timezone(timedelta(hours=9))
-RULES_SHA = "347889c8d56961e257dafaf49ce0ead51db9145018d9ae4aa7c66b854a11b82a"
+RULES_SHA = "796a618e335e75f82906b16b3f01c64d840bd5308f8b5601cf39132b98dc6ce6"   # v2（v1 は 347889c8…、記録は混ぜない）
+RULES_FIXED_AT = "2026-12-30 08:32"
+RULES_V1_SHA = "347889c8d56961e257dafaf49ce0ead51db9145018d9ae4aa7c66b854a11b82a"
+CLOSE_FROM = "15:30:00"   # v2: 引けは15:30以降に記録された値段だけ
+METHODS_NOTE = "手法A〜Dの印は、時刻と値段の位置だけで付けたおおまかな当てはめで、手法のサインではありません（手法A〜Dの成績として読まない）"
 LOCAL = Path(__file__).resolve().with_name("hourly_picks_local.json")
 # set by configure(): MS2 = the cockpit's files folder, HOME = where the day records and the past test live,
 # RULES = the fixed rules file, CACHE = the heatmap cache folder, SCHED = the file that holds HOLIDAYS = {...}
@@ -71,12 +76,31 @@ def load(p, default=None):
         return default
 
 
-def save(p, v):
+def load_retry(p, tries=10, wait=0.3):
+    """読めるまで0.3秒あけて10回まで。だめなら None（書き替えの一瞬・ほかの読み手と重なった時）"""
+    for i in range(tries):
+        v = load(p, None)
+        if v is not None:
+            return v
+        if i + 1 < tries:
+            time.sleep(wait)
+    return None
+
+
+def save(p, v, tries=10, wait=0.3):
+    """一時ファイルに書いて置き換える。置き換えが失敗したら（Gateway が開いている間など）少し待ってやり直す。だめなら OSError"""
     p = Path(p)
     p.parent.mkdir(parents=True, exist_ok=True)
     t = Path(str(p) + ".tmp")
     t.write_text(json.dumps(v, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    os.replace(t, p)
+    for i in range(tries):
+        try:
+            os.replace(t, p)
+            return
+        except OSError:
+            if i + 1 == tries:
+                raise
+            time.sleep(wait)
 
 
 def holidays():
@@ -131,8 +155,13 @@ def code_of(t):
 
 
 def kind_map():
-    k = load(MS2 / "margin_kind_v1.json", {}) or {}
-    return k.get("kinds") if isinstance(k.get("kinds"), dict) else {}
+    """貸借の一覧 {code: 種類}。読めない・中身が無い時は None（「該当なし」とは分けて「貸借の一覧が読めない」と出す）"""
+    k = load_retry(MS2 / "margin_kind_v1.json", tries=3)
+    k = k.get("kinds") if isinstance(k, dict) else None
+    return k if isinstance(k, dict) and k else None
+
+
+KIND_UNREAD = "貸借の一覧が読めない（margin_kind_v1.json）ので、空売り側は選べていません（該当なしではありません）"
 
 
 def future_chg(day, now):
@@ -198,8 +227,9 @@ def next_check(side, slot, vwap):
 
 def select(slot, rows, kinds, fut, bases, minute, market_state):
     """決まりどおりに選ぶ。rows = [{code,name,price,time,quote,gap,open,ref,vwap,yen,or_high,or_low}]（新しい値だけ）。
-    返り値 (status, note, buy, short)。status は OK / 値なし"""
+    返り値 (status, note, buy, short)。status は OK / 値なし。kinds が None（貸借の一覧が読めない）なら空売り側は出さない"""
     buy, short = [], []
+    kinds = kinds or {}
     if slot in PRE:
         q = [r for r in rows if r.get("quote") and r.get("gap") is not None]
         if not q:
@@ -329,13 +359,14 @@ def stats(all_rows):
 
 
 def close_from_records(day, codes):
-    """コクピットが15:40に止まっていた時だけ：当日の market_snapshots.csv の各銘柄の最後の値段"""
+    """コクピットが15:40に止まっていた時だけ：当日の market_snapshots.csv の、15:30以降に記録された各銘柄の最後の値段（v2）"""
     f, last = MS2 / "records" / day / "market_snapshots.csv", {}
     try:
         with open(f, encoding="utf-8-sig", errors="replace", newline="") as fh:
             for r in csv.DictReader(fh):
                 c = code_of(r.get("ticker"))
-                if c in codes and num(r.get("price")):
+                at = str(r.get("captured_at") or "")
+                if c in codes and num(r.get("price")) and at[:10] == day and at[11:19] >= CLOSE_FROM:
                     last[c] = num(r["price"])
     except OSError:
         pass
@@ -349,6 +380,9 @@ def main(argv):
         print("hourly_picks_local.json が無いか形が違うので止める（場所が分からない）")
         return 2
     out_dir = Path(argv[argv.index("--out") + 1]) if "--out" in argv else None
+    # audit 8203014965 (5): the live file is read first and the time is taken after it, so a write in between is not "from the future"
+    live = load_retry(MS2 / "live_ms2.json")   # Collector が書き替える一瞬は読めない（12/29 15:32 に別の定時で PermissionError）
+    live = live if isinstance(live, dict) else {}
     now = datetime.now(JST).replace(microsecond=0)
     if "--now" in argv:   # 試し用
         now = datetime.strptime(argv[argv.index("--now") + 1], "%Y-%m-%d %H:%M").replace(tzinfo=JST)
@@ -362,14 +396,20 @@ def main(argv):
         return 2
     day_file = (out_dir or HOME) / "日" / (day + ".json")
     out_file = (out_dir / "hourly_picks_v1.json") if out_dir else (MS2 / "hourly_picks_v1.json")
-    rec = load(day_file, None) or {"day": day, "rules_sha256": RULES_SHA, "slots": {}, "trail": {}, "close": {}, "open": {}}
-    live = {}
-    for _ in range(10):   # Collector が書き替える一瞬は読めない（12/29 15:32 に別の定時で PermissionError）。0.3秒あけて10回まで
-        live = load(MS2 / "live_ms2.json", None)
-        if isinstance(live, dict):
-            break
-        time.sleep(0.3)
-    live = live if isinstance(live, dict) else {}
+    # audit 8203014965 (1): a day file that exists but cannot be read (or has another rules hash) is never replaced by an
+    # empty day: read again, and if it still fails, stop without writing anything (the fixed slots stay as they are)
+    if day_file.exists():
+        rec = load_retry(day_file)
+        if not isinstance(rec, dict) or not isinstance(rec.get("slots"), dict):
+            print("今日の記録ファイルがあるのに読めないので、書かずに止める（固めた回は消さない）", day_file.name)
+            return 3
+        if rec.get("rules_sha256") != RULES_SHA:
+            print("今日の記録ファイルの決まりのハッシュが違うので、書かずに止める", day_file.name)
+            return 3
+        for k in ("trail", "close", "open"):
+            rec.setdefault(k, {})
+    else:
+        rec = {"day": day, "rules_sha256": RULES_SHA, "slots": {}, "trail": {}, "close": {}, "open": {}}
     try:
         upd = datetime.strptime(str(live.get("updated_at"))[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=JST)
         live_ok = upd.strftime("%Y-%m-%d") == day and 0 <= (now - upd).total_seconds() <= LIVE_MAX_AGE_S and live.get("real_submit_allowed") is False
@@ -390,9 +430,11 @@ def main(argv):
                 rec["slots"][slot] = {"status": "記録なし", "note": why, "fixed_at": now.strftime("%H:%M:%S")}
             continue
         fut, fut_at = future_chg(day, now) if slot in PRE else (None, None)
-        status, note, buy, short = select(slot, rows, kind_map(), fut, bases_from_cache(day) if slot not in PRE else {},
+        kinds = kind_map()
+        status, note, buy, short = select(slot, rows, kinds, fut, bases_from_cache(day) if slot not in PRE else {},
                                           hm_min(hm), live.get("market_state"))
         body = {"day": day, "slot": slot, "status": status, "note": note, "buy": buy, "short": short,
+                "short_note": KIND_UNREAD if status == "OK" and kinds is None else "",
                 "future": {"chg": fut, "at": fut_at} if slot in PRE else None, "market_state": live.get("market_state"),
                 "fixed_at": now.strftime("%H:%M:%S"), "rules_sha256": RULES_SHA}
         body["sha256"] = sha_of(body)
@@ -406,17 +448,28 @@ def main(argv):
             if c not in rec["open"] and c in by and by[c].get("open"):
                 rec["open"][c] = by[c]["open"]
     if hm >= "15:31" and not rec.get("close_done"):
-        got = {c: by[c]["price"] for c in picked if c in by and by[c].get("price")} if live_ok else {}
+        # v2: only a price recorded at 15:30 or later is a close (else 値なし)
+        got = {c: by[c]["price"] for c in picked if c in by and by[c].get("price") and str(by[c].get("time") or "") >= CLOSE_FROM} if live_ok else {}
         miss = picked - set(got)
         if miss:
             got.update({c: v for c, v in close_from_records(day, miss).items()})
-        rec["close"], rec["close_done"], rec["close_from"] = got, True, "コクピット" if live_ok else "記録の最後の値段"
-    save(day_file, rec)
+        rec["close"], rec["close_done"] = got, True
+        rec["close_from"] = "コクピット（15:30以降の値）" if live_ok else "記録の15:30以降の最後の値段"
+    try:
+        save(day_file, rec)
+    except OSError as e:
+        print("今日の記録ファイルを書けないので止める（前のファイルはそのまま）", type(e).__name__)
+        return 4
     # 3) 成績（全部の日）と画面のファイル
-    all_rows = []
+    # audit 8203014965 (1): a day that cannot be read is said on the screen, not dropped in silence; v1 days are counted apart
+    all_rows, unread, other = [], [], []
     for f in sorted(((out_dir or HOME) / "日").glob("20??-??-??.json")):
-        r = load(f, None)
-        if isinstance(r, dict) and r.get("rules_sha256") == RULES_SHA:
+        r = rec if f.stem == day else load_retry(f, tries=3)
+        if not isinstance(r, dict) or not isinstance(r.get("slots"), dict):
+            unread.append(f.stem)
+        elif r.get("rules_sha256") != RULES_SHA:
+            other.append(f.stem)
+        else:
             all_rows += results_of(r)
     today_rows = {(r["slot"], r["side"], r["code"]): r for r in all_rows if r["day"] == day}
     slots_out = []
@@ -425,19 +478,24 @@ def main(argv):
         if not s:
             slots_out.append({"slot": slot, "status": "まだ"})
             continue
-        o = {k: s.get(k) for k in ("slot", "status", "note", "fixed_at", "sha256", "future", "market_state")}
+        o = {k: s.get(k) for k in ("slot", "status", "note", "fixed_at", "sha256", "future", "market_state", "short_note")}
         o["slot"] = slot
         for side in ("buy", "short"):
             o[side] = [dict(p, **{k: (today_rows.get((slot, side, p["code"])) or {}).get(k) for k in ("in", "p30", "close", "r30", "rclose")})
                        for p in s.get(side) or []]
         slots_out.append(o)
-    past = load(HOME / "過去の検証_v1.json", None)
+    past = load(HOME / "過去の検証_v2.json", None)
     view = {"schema_version": "100b-v10-hourly-picks-v1", "day": day, "made_at": now.strftime("%Y-%m-%d %H:%M:%S"),
-            "rules": {"sha256": RULES_SHA, "fixed_at": "2026-12-29 12:47", "file": RULES.name}, "slots": slots_out,
+            "rules": {"sha256": RULES_SHA, "fixed_at": RULES_FIXED_AT, "file": RULES.name, "version": "v2"}, "slots": slots_out,
             "after30_of": AFTER30, "stats": stats(all_rows), "stats_days": len({r["day"] for r in all_rows}), "min_n": MIN_N,
+            "stats_unread_days": unread, "stats_other_rules_days": other, "methods_note": METHODS_NOTE,
             "cost_note": "費用込み：往復0.10%＋片道1ティック×2、空売りは貸株料 年1.15%の1日分（逆日歩は入れていない）",
             "past": past if isinstance(past, dict) else None, "note": NOTE, "real_submit_allowed": False, "trade_instruction": False}
-    save(out_file, view)
+    try:
+        save(out_file, view)
+    except OSError as e:
+        print("画面のファイルを書けなかった（やり直しても）。今日の記録は書けている", type(e).__name__)
+        return 5
     print(day, hm, "回", {k: v.get("status") for k, v in rec["slots"].items()}, "→", out_file)
     return 0
 

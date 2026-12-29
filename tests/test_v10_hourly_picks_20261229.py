@@ -104,6 +104,9 @@ class HourlyPicks(unittest.TestCase):
         js = "\n".join(helper(n) for n in ("esc", "num", "cls", "codesIn")) + "\n" + part()
         holiday = dict(VIEW)
         other_day = dict(VIEW, day="2030-01-08")
+        # audit 8203014965 (1)(3): an unreadable past day and an unreadable 貸借 list (made-up)
+        unread = dict(VIEW, stats_unread_days=["2030-01-05"], stats_other_rules_days=["2030-01-02", "2030-01-03"],
+                      slots=[dict(s, short_note="貸借の一覧が読めない（架空）") if s["slot"] == "10:30" else s for s in VIEW["slots"]])
         cases = {"now": {"hp": VIEW, "day": "2030-01-09", "stop": ["R4"], "now": {"hm": "10:40", "off": False}},
                  "after": {"hp": VIEW, "day": "2030-01-09", "stop": [], "now": {"hm": "16:00", "off": False}},
                  "off": {"hp": holiday, "day": "2030-01-11", "stop": [], "now": {"hm": "10:00", "off": True}},
@@ -111,6 +114,7 @@ class HourlyPicks(unittest.TestCase):
                  "old": {"hp": other_day, "day": "2030-01-09", "stop": [], "now": {"hm": "08:10", "off": False}},
                  "old_late": {"hp": other_day, "day": "2030-01-09", "stop": [], "now": {"hm": "09:45", "off": False}},
                  "unknown": {"hp": VIEW, "day": "2030-01-09", "stop": None, "now": {"hm": "10:40", "off": False}},
+                 "unread": {"hp": unread, "day": "2030-01-09", "stop": [], "now": {"hm": "10:40", "off": False}},
                  "kept": {"hp": VIEW, "day": "2030-01-09", "stop": ["R4"], "now": {"hm": "10:40", "off": False},
                           "open": {"2030-01-09|09:30": True, "2030-01-09|10:30": False, "2030-01-09|figs": True, "2030-01-09|past": True,
                                    "2030-01-08|10:00": True}}}
@@ -196,6 +200,26 @@ class HourlyPicks(unittest.TestCase):
         self.assertIn('<details class="tp-raw tp-hp-figs" data-hpk="figs" open>', k)
         self.assertIn('<details class="tp-raw tp-hp-past" data-hpk="past" open>', k)
         self.assertIn('<details class="tp-raw tp-hp-figs" data-hpk="figs"><summary>', n)
+        # audit 8203014965 (4): the A〜D marks are said to be a rough match, not the methods' signs, on the screen and by the figures
+        note = "手法A〜Dの印は、おおまかな当てはめで、手法のサインではありません"
+        self.assertEqual(n.count('<p class="tp-hp-unk tp-hp-mnote">' + note), 2)
+        self.assertLess(n.index(note), n.index("<b>10:30</b><span"))
+        self.assertIn("<div class=\"tp-ph-t\">手法ごと（おおまかな当てはめ・手法のサインではない）</div>", n)
+        self.assertIn("手法（おおまか）</th>", n)
+        # (1) an unreadable past day is said; v1 days are said to be kept apart
+        x = o["unread"]
+        self.assertIn('<p class="tp-hp-unk">記録ファイルが読めない日があります：2030-01-05（1日・成績に入っていません）</p>', x)
+        self.assertIn("前の決まり（v1）の日 2日は混ぜていません。", x)
+        self.assertNotIn("記録ファイルが読めない日", n)
+        self.assertNotIn("前の決まり（v1）", n)
+        self.assertIn("引けは15:30以降に記録された値段だけです。", n)
+        # (3) an unreadable 貸借 list is not 該当なし: the 10:30 short side says so, its buy side is still 該当なし
+        i = x.index('data-hpk="10:30"')
+        s1030 = x[i:x.index("</details>", i)]
+        self.assertIn('空売り側（貸借だけ）</div><p class="tp-hp-unk">貸借の一覧が読めない（架空）</p>', s1030)
+        self.assertEqual(s1030.count("該当なし"), 1)
+        i = n.index('data-hpk="10:30"')
+        self.assertEqual(n[i:n.index("</details>", i)].count("該当なし"), 2)
         # a market holiday shows nothing; no file; another day's file is not today's
         self.assertIn("市場の休みの日は出しません。", o["off"])
         self.assertNotIn("9001", o["off"])

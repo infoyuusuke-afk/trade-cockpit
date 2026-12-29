@@ -6,7 +6,10 @@ What is checked: the rules file is the one fixed on 2026-12-29 (SHA-256) and the
 borrowable only for shorts, unknown kinds left out, the 8:30/9:00 and 9:30+ conditions, methods A-D), values from after
 the run are not used, each slot is fixed once with a hash and never replaced, a stopped cockpit gives 記録なし, the
 30-minute and close returns include the costs (and the lending fee for shorts), missing values stay missing, holidays
-write nothing, and the past-day test's random comparison, halves and verdict."""
+write nothing, and the past-day test's random comparison, halves and verdict.
+Audit 8203014965: rules v2 (only the close sentence changed), an unreadable day file is never replaced, a close is a price
+recorded at 15:30 or later, an unreadable 貸借 list is not 該当なし, the time is taken after the live file is read, the view
+file is written again when replacing fails, and a day whose records start late has no opening price."""
 import csv
 import hashlib
 import importlib
@@ -19,12 +22,14 @@ import unittest
 from contextlib import redirect_stdout
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 hp = importlib.import_module("v10_hourly_picks")
 bt = importlib.import_module("v10_hourly_picks_backtest")
-RULES_FILE = ROOT / "config" / "hourly_picks_rules_v1_20261229.json"
+RULES_FILE = ROOT / "config" / "hourly_picks_rules_v2_20261230.json"
+RULES_V1_FILE = ROOT / "config" / "hourly_picks_rules_v1_20261229.json"
 RULES = json.loads(RULES_FILE.read_text(encoding="utf-8"))
 K = {"1001": "貸借銘柄", "1002": "貸借銘柄", "1003": "制度信用銘柄", "1004": "貸借銘柄", "1005": "貸借銘柄", "1006": "貸借銘柄",
      "1007": "貸借銘柄", "1008": "貸借銘柄"}
@@ -89,6 +94,26 @@ class TheRulesFile(unittest.TestCase):
     def test_it_is_the_file_fixed_before_the_results(self):
         self.assertEqual(hashlib.sha256(RULES_FILE.read_bytes()).hexdigest(), hp.RULES_SHA)
         self.assertTrue(RULES["fixed_at"].startswith("2026-12-29 12:50"))
+        # v2 has its own time and hash; v1 stays as it was
+        side = (ROOT / "config" / "hourly_picks_rules_v2_20261230.sha256.txt").read_text(encoding="utf-8")
+        self.assertTrue(side.startswith(hp.RULES_SHA + "  hourly_picks_rules_v2_20261230.json"))
+        self.assertIn("fixed_at " + hp.RULES_FIXED_AT, side)
+        self.assertEqual(hashlib.sha256(RULES_V1_FILE.read_bytes()).hexdigest(), hp.RULES_V1_SHA)
+        self.assertEqual(hp.RULES_V1_SHA, "347889c8d56961e257dafaf49ce0ead51db9145018d9ae4aa7c66b854a11b82a")
+
+    def test_v2_changes_only_the_close_sentence(self):
+        v1, v2 = RULES_V1_FILE.read_bytes(), RULES_FILE.read_bytes()
+        d1 = [l for l in v1.split(b"\n") if l not in v2.split(b"\n")]
+        d2 = [l for l in v2.split(b"\n") if l not in v1.split(b"\n")]
+        self.assertEqual(len(d1), 1)
+        self.assertEqual(len(d2), 1)
+        self.assertTrue(d2[0].strip().startswith('"close": '.encode()))
+        self.assertIn("15:30以降に記録された値段だけ".encode(), d2[0])
+        a, b = json.loads(v1), json.loads(v2)
+        b1 = json.loads(v2)
+        b1["results"]["close"] = a["results"]["close"]
+        self.assertEqual(a, b1)
+        self.assertEqual(hp.CLOSE_FROM, "15:30:00")
 
     def test_the_script_uses_the_same_numbers(self):
         self.assertEqual(hp.SLOTS, RULES["slots"])
@@ -239,16 +264,18 @@ class ADay(unittest.TestCase):
         s10 = P.day(D)["slots"]["10:00"]
         self.assertEqual((s10["status"], s10["note"]), ("記録なし", "コクピットの値が古い・止まっている"))
         self.assertNotIn("10:00", P.day(D)["trail"])
-        # 15:40 with the cockpit stopped: the close comes from the day's last recorded price; 10:30..15:00 are 記録なし
+        # 15:40 with the cockpit stopped: the close comes from the day's records at 15:30 or later only (v2); 10:30..15:00 are 記録なし
         with open(P.ms2 / "records" / D / "market_snapshots.csv", "w", encoding="utf-8-sig", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(["captured_at", "ticker", "price"])
-            w.writerow([D + "T15:29:50+09:00", "1001.T", "108"])
-            w.writerow([D + "T15:29:50+09:00", "1002.T", "94"])
+            w.writerow([D + "T11:49:50+09:00", "1001.T", "120"])    # a price from the middle of the day is not a close
+            w.writerow([D + "T15:29:50+09:00", "1002.T", "93"])     # nor one from just before 15:30
+            w.writerow([D + "T15:30:01+09:00", "1001.T", "108"])
+            w.writerow([D + "T15:30:01+09:00", "1002.T", "94"])
         P.run(D, "15:40")
         rec = P.day(D)
         self.assertEqual(rec["close"], {"1001": 108.0, "1002": 94.0})
-        self.assertEqual(rec["close_from"], "記録の最後の値段")
+        self.assertEqual(rec["close_from"], "記録の15:30以降の最後の値段")
         for s in hp.SLOTS[4:]:
             self.assertEqual(rec["slots"][s]["status"], "記録なし", s)
         v = P.view()
@@ -267,6 +294,163 @@ class ADay(unittest.TestCase):
         self.assertAlmostEqual(p["rclose"], round((1 - 94 / 96) * 100 - 0.10 - 2 * 1 / 96 * 100 - 1.15 / 365, 3))
         self.assertEqual(v["stats_days"], 1)
         self.assertTrue(all(x["after30"]["state"] in ("検証中", "値なし") for x in v["stats"]["by_slot"]))
+
+    def test_a_close_before_1530_is_no_value(self):
+        """audit 8203014965 (2) reproduced: records ending 11:49:50 gave a close and a +4.754% return. Now 値なし."""
+        P, D = self.P, self.D
+        P.live(D, "09:29:59", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000}})
+        P.run(D, "09:30")
+        (P.ms2 / "records" / D).mkdir(parents=True)
+        with open(P.ms2 / "records" / D / "market_snapshots.csv", "w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["captured_at", "ticker", "price"])
+            w.writerow([D + "T11:49:50+09:00", "1001.T", "111.5"])
+        P.run(D, "15:40")
+        self.assertEqual(P.day(D)["close"], {})
+        p = P.view()["slots"][2]["buy"][0]
+        self.assertEqual(p["code"], "1001")
+        self.assertIsNone(p["close"])
+        self.assertIsNone(p["rclose"])
+        # the cockpit running at 15:40 with a value stamped before 15:30 (an issue that stopped trading): no close either
+        P2 = Place()
+        try:
+            P2.live(D, "09:29:59", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000}})
+            P2.run(D, "09:30")
+            P2.live(D, "15:30:58", {"1001": {"price": 109, "open_price": 104, "vwap": 105, "volume": 30000000}})
+            (P2.ms2 / "live_ms2.json").write_text((P2.ms2 / "live_ms2.json").read_text(encoding="utf-8").replace(D + "T15:30:58", D + "T15:29:59"), encoding="utf-8")
+            P2.run(D, "15:31")                                   # fresh (61 s) but stamped before 15:30
+            self.assertEqual(P2.day(D)["close"], {})
+            P2.live(D, "15:31:58", {"1001": {"price": 109, "open_price": 104, "vwap": 105, "volume": 30000000}})
+            (P2.home / "日" / (D + ".json")).write_text(json.dumps(dict(P2.day(D), close_done=False), ensure_ascii=False), encoding="utf-8")
+            P2.run(D, "15:32")
+            self.assertEqual(P2.day(D)["close"], {"1001": 109})
+        finally:
+            P2.close()
+
+    def test_an_unreadable_day_file_is_never_replaced(self):
+        """audit 8203014965 (1) reproduced: one failed read at 10:00 turned the fixed 9:30 into 記録なし. Now it stops without writing."""
+        P, D = self.P, self.D
+        P.live(D, "09:29:59", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000}})
+        P.run(D, "09:30")
+        f = P.home / "日" / (D + ".json")
+        good = f.read_bytes()
+        s930 = P.day(D)["slots"]["09:30"]
+        self.assertEqual(s930["status"], "OK")
+        f.write_bytes(good[:40])                                     # cut in the middle (being written / broken)
+        P.live(D, "09:59:59", {"1001": {"price": 107, "open_price": 104, "vwap": 105, "volume": 30000000}})
+        with mock.patch.object(hp.time, "sleep") as sl:
+            self.assertEqual(P.run(D, "10:00"), 3)
+        self.assertEqual(sl.call_count, 9)                           # read again 10 times before giving up
+        self.assertEqual(f.read_bytes(), good[:40])                  # not written
+        f.write_bytes(good)
+        self.assertEqual(P.day(D)["slots"]["09:30"], s930)
+        # a read that fails once and then works: the run goes on and 9:30 stays fixed
+        real, calls = hp.load, []
+
+        def flaky(path, default=None):
+            if Path(path) == f and not calls:
+                calls.append(1)
+                return default
+            return real(path, default)
+        with mock.patch.object(hp, "load", flaky), mock.patch.object(hp.time, "sleep"):
+            self.assertEqual(P.run(D, "10:00"), 0)
+        self.assertEqual(P.day(D)["slots"]["09:30"], s930)
+        self.assertEqual(P.day(D)["slots"]["10:00"]["status"], "OK")
+        # another rules hash in today's file: stop without writing
+        f.write_text(json.dumps(dict(P.day(D), rules_sha256=hp.RULES_V1_SHA), ensure_ascii=False), encoding="utf-8")
+        before = f.read_bytes()
+        self.assertEqual(P.run(D, "10:30"), 3)
+        self.assertEqual(f.read_bytes(), before)
+
+    def test_an_unreadable_older_day_is_said(self):
+        P, D = self.P, self.D
+        (P.home / "日").mkdir(parents=True)
+        (P.home / "日" / "2030-01-04.json").write_text("{broken", encoding="utf-8")
+        (P.home / "日" / "2030-01-03.json").write_text(json.dumps({"day": "2030-01-03", "rules_sha256": hp.RULES_V1_SHA, "slots": {}}), encoding="utf-8")
+        P.live(D, "09:29:59", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000}})
+        with mock.patch.object(hp.time, "sleep"):
+            self.assertEqual(P.run(D, "09:30"), 0)
+        v = P.view()
+        self.assertEqual(v["stats_unread_days"], ["2030-01-04"])
+        self.assertEqual(v["stats_other_rules_days"], ["2030-01-03"])
+        self.assertEqual(v["stats_days"], 1)
+        self.assertIn("手法のサインではありません", v["methods_note"])
+        self.assertEqual((v["rules"]["sha256"], v["rules"]["version"]), (hp.RULES_SHA, "v2"))
+
+    def test_an_unreadable_margin_list_is_not_no_candidates(self):
+        """audit 8203014965 (3) reproduced: without margin_kind_v1.json the slot was OK with no shorts (該当なし)."""
+        P, D = self.P, self.D
+        (P.ms2 / "margin_kind_v1.json").unlink()
+        P.live(D, "09:29:59", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000},
+                               "1002": {"price": 96, "open_price": 98, "vwap": 97, "volume": 30000000}})
+        with mock.patch.object(hp.time, "sleep"):
+            P.run(D, "09:30")
+        s = P.day(D)["slots"]["09:30"]
+        self.assertEqual((s["status"], s["short"]), ("OK", []))
+        self.assertTrue(s["short_note"].startswith("貸借の一覧が読めない"))
+        self.assertEqual(P.view()["slots"][2]["short_note"], s["short_note"])
+        self.assertEqual([x["code"] for x in s["buy"]], ["1001"])   # the buy side is chosen as before
+        # readable but empty is the same; readable with kinds gives no note
+        (P.ms2 / "margin_kind_v1.json").write_text(json.dumps({"kinds": {}}), encoding="utf-8")
+        with mock.patch.object(hp.time, "sleep"):
+            self.assertIsNone(hp.kind_map())
+        (P.ms2 / "margin_kind_v1.json").write_text(json.dumps({"kinds": K}, ensure_ascii=False), encoding="utf-8")
+        P.live(D, "09:59:59", {"1002": {"price": 96, "open_price": 98, "vwap": 97, "volume": 30000000}})
+        P.run(D, "10:00")
+        s = P.day(D)["slots"]["10:00"]
+        self.assertEqual(([x["code"] for x in s["short"]], s["short_note"]), (["1002"], ""))
+
+    def test_the_time_is_taken_after_the_live_file_is_read(self):
+        """audit 8203014965 (5) reproduced: the Collector wrote 1 s after the time was taken, so the slot became 記録なし."""
+        P, D = self.P, self.D
+        clock = [at(D, "09:30:00")]
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return clock[0]
+        real = hp.load_retry
+
+        def read(path, *a, **k):
+            if Path(path).name == "live_ms2.json":   # the Collector writes a new file while it is being read
+                clock[0] = at(D, "09:30:01")
+                P.live(D, "09:30:01", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000}})
+            return real(path, *a, **k)
+        with mock.patch.object(hp, "datetime", Clock), mock.patch.object(hp, "load_retry", read):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(hp.main(["x"]), 0)
+        s = P.day(D)["slots"]["09:30"]
+        self.assertEqual((s["status"], s["fixed_at"]), ("OK", "09:30:01"))
+
+    def test_the_view_file_is_written_again_when_replacing_fails(self):
+        P = self.P
+        real, n = hp.os.replace, []
+
+        def busy(a, b):
+            n.append(1)
+            if len(n) <= 2:
+                raise PermissionError("in use")
+            return real(a, b)
+        with mock.patch.object(hp.os, "replace", busy), mock.patch.object(hp.time, "sleep") as sl:
+            hp.save(P.tmp / "v.json", {"a": 1})
+        self.assertEqual((len(n), sl.call_count), (3, 2))
+        self.assertEqual(json.loads((P.tmp / "v.json").read_text(encoding="utf-8")), {"a": 1})
+        with mock.patch.object(hp.os, "replace", side_effect=PermissionError("in use")), mock.patch.object(hp.time, "sleep"):
+            with self.assertRaises(OSError):
+                hp.save(P.tmp / "w.json", {"a": 1})
+        # in a run: the day record is written, the view could not be: exit 5, the old view stays
+        D = self.D
+        P.live(D, "09:29:59", {"1001": {"price": 106, "open_price": 104, "vwap": 105, "volume": 30000000}})
+        real_save = hp.save
+
+        def save(path, v, *a, **k):
+            if Path(path).name == "hourly_picks_v1.json":
+                raise PermissionError("in use")
+            return real_save(path, v, *a, **k)
+        with mock.patch.object(hp, "save", save):
+            self.assertEqual(P.run(D, "09:30"), 5)
+        self.assertEqual(P.day(D)["slots"]["09:30"]["status"], "OK")
+        self.assertFalse((P.ms2 / "hourly_picks_v1.json").exists())
 
     def test_an_unsafe_cockpit_file_is_not_used(self):
         P, D = self.P, self.D
@@ -338,7 +522,12 @@ class ThePastDayTest(unittest.TestCase):
                 for t, p in (("09:00:10", 100), ("09:14:50", 103), ("09:25:00", 101), ("09:30:04", 102), ("09:30:06", 150), ("15:29:50", 99)):
                     w.writerow(["2030-01-07T" + t + "+09:00", "1001.T", p, 1000, 101])
             D = bt.day_data("2030-01-07", {"1001"})["1001"]
-            self.assertEqual((D["open"], D["oh"], D["ol"], D["last"]), (100, 103, 100, 99))
+            # v2: 15:29:50 is not a close
+            self.assertEqual((D["open"], D["oh"], D["ol"], D["last"], D["late"]), (100, 103, 100, None, False))
+            with open(d / "market_snapshots.csv", "a", encoding="utf-8", newline="") as fh:
+                csv.writer(fh).writerow(["2030-01-07T15:30:02+09:00", "1001.T", 98, 1000, 101])
+            D = bt.day_data("2030-01-07", {"1001"})["1001"]
+            self.assertEqual((D["open"], D["last"]), (100, 98))
             self.assertEqual(D["at"]["09:30"]["price"], 102)          # 09:30:06 is after the time + 5 s: not used
             self.assertNotIn("10:00", D["at"])                         # nothing near 10:00: missing, not carried
             with open(d / "preopen.csv", "w", encoding="utf-8-sig", newline="") as fh:
@@ -352,6 +541,29 @@ class ThePastDayTest(unittest.TestCase):
             self.assertEqual(fut["08:30"], 0.5)
             self.assertEqual(pre["09:00"], {})
             self.assertIsNone(fut["09:00"])
+        finally:
+            P.close()
+
+    def test_a_day_whose_records_start_late_has_no_open(self):
+        """audit 8203014965 (7): the first recorded price after 9:00 is not the opening price when the records start late"""
+        P = Place()
+        try:
+            d = P.ms2 / "records" / "2030-01-07"
+            d.mkdir(parents=True)
+            with open(d / "market_snapshots.csv", "w", encoding="utf-8-sig", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow(["captured_at", "ticker", "price", "volume", "vwap"])
+                for t, p in (("08:59:00", 99), ("09:11:30", 104), ("09:14:50", 105), ("09:30:04", 106), ("15:30:02", 107)):
+                    w.writerow(["2030-01-07T" + t + "+09:00", "1001.T", p, 1000, 101])
+            D = bt.day_data("2030-01-07", {"1001"})["1001"]
+            self.assertEqual((D["open"], D["oh"], D["ol"], D["late"]), (None, None, None, True))
+            self.assertEqual((D["at"]["09:30"]["price"], D["last"]), (106, 107))   # the 9:30 price and the close stay
+            # a 9:30 row with no open is not chosen
+            base = {"1001": [1.0] * len(hp.HM_SLOTS)}
+            r = {"code": "1001", "name": "x", "price": 106, "open": D["open"], "vwap": 101, "yen": 5.0, "time": "09:30:04"}
+            self.assertEqual(hp.select("09:30", [r], K, None, base, 570, None)[0], "値なし")
+            self.assertIsNone(hp.ret("buy", D["open"], 107))
+            self.assertEqual(bt.LATE_START, "09:01:00")
         finally:
             P.close()
 

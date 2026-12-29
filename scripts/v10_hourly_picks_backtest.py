@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """OWNER 2026-12-29 (7): the past-day test of the hourly picks, pre-market and intraday apart; a fail is written on the tab.
 It applies the same fixed rules (v10_hourly_picks.py) to the cockpit's past records. Heavy: only after the close.
-  python -I v10_hourly_picks_backtest.py   -> HOME/過去の検証_v1.json and HOME/過去の検証_v1_YYYYMMDD.txt
+  python -I v10_hourly_picks_backtest.py   -> HOME/過去の検証_v2.json and HOME/過去の検証_v2_YYYYMMDD.txt (the v1 files are kept)
 Read only: records and the daily closes. It does not write to the heatmap cache (the usual turnover is built here in memory).
 The daily closes come from a function given in hourly_picks_local.json ("closes_module_dir"; condition_bruteforce.daily)."""
 import csv, json, random, sys
@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import v10_hourly_picks as hp  # noqa: E402
 
 TRIALS = 2000
+LATE_START = "09:01:00"   # audit 8203014965 (7): a day whose records start after this has no opening price (値なし)
 
 
 def rec_dir():
@@ -24,7 +25,7 @@ def day_data(day, codes):
     if not f.is_file():
         return None
     cut = {s: s + ":05" for s in hp.SLOTS}
-    D = {}
+    D, first = {}, None
     with open(f, encoding="utf-8-sig", errors="replace", newline="") as fh:
         for r in csv.DictReader(fh):
             c = hp.code_of(r.get("ticker"))
@@ -34,6 +35,8 @@ def day_data(day, codes):
             p, v, w = hp.num(r.get("price")), hp.num(r.get("volume")), hp.num(r.get("vwap"))
             if not t or not p or p <= 0:
                 continue
+            if t >= "09:00:00" and (first is None or t < first):
+                first = t
             d = D.setdefault(c, {"open": None, "oh": None, "ol": None, "at": {}, "curve": {}, "last": None})
             if v and v > 0 and t >= "09:00:00":
                 if d["open"] is None:
@@ -43,11 +46,16 @@ def day_data(day, codes):
                     d["ol"] = p if d["ol"] is None else min(d["ol"], p)
                 if w and w > 0:
                     d["curve"][t[:5]] = v * w / 1e8
-                d["last"] = p
+                if t >= hp.CLOSE_FROM:   # v2: only a price recorded at 15:30 or later
+                    d["last"] = p
                 for s in hp.SLOTS[2:]:
                     if t <= cut[s] and t >= "%02d:%02d:05" % divmod(hp.hm_min(s) - 5, 60):
                         d["at"][s] = {"price": p, "vwap": w if w and w > 0 else None, "yen": v * w / 1e8 if w and w > 0 else None, "time": t}
+    late = first is None or first > LATE_START
     for c, d in D.items():
+        if late:   # the first recorded price is not the opening price: nothing that needs the open is counted
+            d["open"] = d["oh"] = d["ol"] = None
+        d["late"] = late
         ks, i, last, row = sorted(d["curve"]), 0, None, []
         for s in hp.HM_SLOTS:
             while i < len(ks) and ks[i] < s:
@@ -154,12 +162,13 @@ def main():
         return 1
     hol, today = hp.holidays(), now.strftime("%Y-%m-%d")
     kinds = hp.kind_map()
+    kinds_ok = kinds is not None
     live = hp.load(hp.MS2 / "live_ms2.json", {}) or {}
     names = {hp.code_of(r.get("ticker")): str(r.get("name") or "") for r in live.get("all_targets") or [] if isinstance(r, dict)}
     codes = set(names)
     days = [p.name for p in sorted(rec_dir().glob("20??-??-??")) if p.name < today and hp.trading_day(p.name, hol)]
     closes = daily_closes(codes)
-    curves, rows, pools, used = [], [], {}, []
+    curves, rows, pools, used, late_days = [], [], {}, [], []
     for day in days:
         D = day_data(day, codes)
         if not D:
@@ -167,6 +176,8 @@ def main():
         base = {c: hp.median_base([cv.get(c) for cv in curves[-20:] if cv.get(c)]) for c in codes} if len(curves) >= 5 else {}
         curves.append({c: d["curve"] for c, d in D.items()})
         curves = curves[-25:]
+        if any(d.get("late") for d in D.values()):
+            late_days.append(day)
         P, F = pre_data(day, codes)
         close = {c: (closes.get(c) or {}).get(day) or (D.get(c) or {}).get("last") for c in codes}
         used.append(day)
@@ -196,7 +207,7 @@ def main():
                 ent = lambda c: (D.get(c) or {}).get("open") if slot in hp.PRE else ((D.get(c) or {}).get("at", {}).get(slot) or {}).get("price")
                 for p in picks:
                     rows.append(res(p["code"], side, ent(p["code"])))
-                pools[(day, slot, side)] = [res(c, side, ent(c)) for c in pool_codes if side == "buy" or kinds.get(c) == "貸借銘柄"]
+                pools[(day, slot, side)] = [res(c, side, ent(c)) for c in pool_codes if side == "buy" or (kinds or {}).get(c) == "貸借銘柄"]
     pre = [r for r in rows if r["slot"] in hp.PRE]
     intra = [r for r in rows if r["slot"] not in hp.PRE]
     out = {"made_at": now.strftime("%Y-%m-%d %H:%M"), "rules_sha256": hp.RULES_SHA, "days": "%s〜%s・%d日" % (used[0], used[-1], len(used)) if used else "—",
@@ -208,16 +219,21 @@ def main():
     out["verdict_note"] = "（寄り前・場中とも、30分後・引けのどちらも合格ライン（30回・費用込みプラス・ランダムに95%・前半後半プラス）を通っていません）" if not good else ""
     out["note"] = ("コクピットの記録の過去の日に、今日と同じ決まりを当てたもの。銘柄は今の監視100、貸借の種類は今の一覧、"
                    "場中のふだんの売買代金はその日より前の記録の日だけ（5日たまってから）。寄り前は始値で入る。引けは Yahoo の日足の終値。"
-                   "地合いの「弱」は過去の分が無いので手法Bは数えていない（手法の印は成績の判定に使っていない）。研究のみ。")
-    hp.save(hp.HOME / "過去の検証_v1.json", out)
-    L = ["時間ごとの銘柄 過去の検証（決まり v1・SHA-256 %s）%s" % (hp.RULES_SHA[:12], out["made_at"]), "期間：" + out["days"], "判定：" + out["verdict"], ""]
+                   "地合いの「弱」は過去の分が無いので手法Bは数えていない（手法の印は成績の判定に使っていない）。"
+                   "記録が9:01より後に始まった日（%d日：%s）は始値が分からないので、始値の要るもの（寄り前の入り・場中の寄りからの動き）を値なしにした。"
+                   "引けは日足の終値、無ければ15:30以降に記録された値段だけ。%s研究のみ。" % (
+                       len(late_days), "、".join(late_days) if late_days else "なし",
+                       "" if kinds_ok else "貸借の一覧が読めなかったので、空売り側は数えていない（該当なしではない）。"))
+    out["late_days"], out["kinds_readable"] = late_days, kinds_ok
+    hp.save(hp.HOME / "過去の検証_v2.json", out)
+    L = ["時間ごとの銘柄 過去の検証（決まり v2・SHA-256 %s）%s" % (hp.RULES_SHA[:12], out["made_at"]), "期間：" + out["days"], "判定：" + out["verdict"], ""]
     for k, l in (("pre", "寄り前（8:30・9:00）"), ("intra", "場中（9:30〜15:00）")):
         for ek, e in (("after30", "30分後"), ("close", "引け")):
             s = out[k][ek]
             L.append("%s・%s：回数 %s・費用込み1回平均 %s%%・勝率 %s%%・ランダムに勝つ %s%%・前半 %s%%・後半 %s%%・%s" % (
                 l, e, s.get("n"), s.get("mean_pct"), s.get("win_pct"), s.get("random_pct"), s.get("first_pct"), s.get("second_pct"), s.get("verdict")))
     L += ["", out["note"]]
-    (hp.HOME / ("過去の検証_v1_%s.txt" % now.strftime("%Y%m%d"))).write_text("\n".join(L) + "\n", encoding="utf-8")
+    (hp.HOME / ("過去の検証_v2_%s.txt" % now.strftime("%Y%m%d"))).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
 
