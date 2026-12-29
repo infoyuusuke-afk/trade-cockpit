@@ -1385,6 +1385,31 @@ function Get-ThemeHeatmapView([string]$RuntimeDir) {
     }
 }
 
+# OWNER 2026-12-29 "today's plan tab: stocks by time" (display only, no signal, no voice, no order card): RuntimeDir\hourly_picks_v1.json,
+# written on this PC at 8:30, 9:00 ... 15:00 and 15:40 by hourly_picks.py (never in the repo): the stocks fixed at each time with their hash,
+# the prices 30 minutes later and at the close, and the figures after cost. Served as is when its flags are safe.
+function Get-HourlyPicksView([string]$RuntimeDir) {
+    $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
+    try {
+        if ([string]::IsNullOrWhiteSpace($RuntimeDir) -or -not [IO.Path]::IsPathRooted($RuntimeDir)) { return (& $fail 'RUNTIME_DIR_UNKNOWN') }
+        $file = Join-Path $RuntimeDir 'hourly_picks_v1.json'
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return (& $fail 'HOURLY_PICKS_MISSING') }
+        $item = Get-Item -LiteralPath $file -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or $item.Length -le 2 -or $item.Length -gt 524288) {
+            return (& $fail 'HOURLY_PICKS_FILE_UNTRUSTED')
+        }
+        $text = [IO.File]::ReadAllText($file, [Text.UTF8Encoding]::new($false))
+        $view = $text | ConvertFrom-Json -ErrorAction Stop
+        if ([string]$view.schema_version -cne '100b-v10-hourly-picks-v1' -or $view.real_submit_allowed -ne $false -or
+            $view.trade_instruction -ne $false) {
+            return (& $fail 'HOURLY_PICKS_FLAGS_INVALID')
+        }
+        return @{ status = '200 OK'; body = $text }
+    } catch {
+        return (& $fail 'HOURLY_PICKS_UNREADABLE')
+    }
+}
+
 # OWNER 2026-12-15: the prices of the theme stocks outside the 100, read by the Collector from one extra sheet of the same workbook.
 function Get-ThemeOutsideView([string]$RuntimeDir) {
     $fail = { param([string]$Reason) @{ status = '503 Service Unavailable'; body = ('{"state":"UNAVAILABLE","reason":"' + $Reason + '","real_submit_allowed":false}') } }
@@ -3829,6 +3854,11 @@ try {
             if ($path -eq '/rotation.json') {
                 $rotView = Get-RotationView $RuntimeDir
                 Send-Response $stream $rotView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$rotView.body))
+                continue
+            }
+            if ($path -eq '/hourly_picks.json') {
+                $hourView = Get-HourlyPicksView $RuntimeDir
+                Send-Response $stream $hourView.status 'application/json; charset=utf-8' ($utf8.GetBytes([string]$hourView.body))
                 continue
             }
             if ($path -eq '/theme_heatmap.json') {

@@ -31,8 +31,9 @@ class PlanByTime(unittest.TestCase):
             self.assertEqual(a[1], b[0])
 
     def test_first_box_and_figures(self):
-        self.assertIn("box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+raw+", HTML)
-        self.assertEqual(HTML.count("+phaseBox(day,null,null)+rankBox(day);return;}"), 2)
+        # 2026-12-29: the stocks by time (hourlyBox) come after the scenarios and after the list
+        self.assertIn("box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+hourlyBox(day,main,u)+raw+", HTML)
+        self.assertEqual(HTML.count("+phaseBox(day,null,null)+rankBox(day)+hourlyBox(day,null,null);return;}"), 2)
         self.assertIn("cat.time_slots", self.W)
         self.assertIn("num(x.n)>0&&num(x.n)<MIN_N?' <span class=\"tp-tag tp-wip\">検証中</span>':''", self.W)
         self.assertIn("30回以上でも、合格の印や売買の合図ではありません", self.W)
