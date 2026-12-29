@@ -6795,24 +6795,24 @@ document.addEventListener("DOMContentLoaded",()=>{
     const side=(s,k)=>{const l=Array.isArray(s[k])?s[k]:[],due=a30[s.slot]==="close"||!a30[s.slot]?"15:40":a30[s.slot];
       const h='<div class="tp-hp-side '+(k==="buy"?"tp-up":"tp-dn")+'">'+(k==="buy"?"買い側":"空売り側（貸借だけ）")+'</div>';
       if(!l.length)return h+'<p class="tp-g">該当なし</p>';
-      return h+'<table class="tp-rank tp-hp-t"><tr><th>銘柄</th><th>選んだ理由</th><th>値段（時刻）</th><th>手法</th><th>次に見る条件</th><th>30分後</th><th>引け</th></tr>'+
+      return h+'<table class="tp-rank tp-hp-t"><thead><tr><th>銘柄</th><th>選んだ理由</th><th>値段（時刻）</th><th>手法</th><th>次に見る条件</th><th>30分後</th><th>引け</th></tr></thead><tbody>'+
         l.map(p=>{const off=(Array.isArray(p.methods)?p.methods:[]).some(x=>stop.includes(HP_LET[x]||""));
           return '<tr'+(off?' class="tp-hp-grey"':'')+'><td><b>'+esc(p.code)+'</b> '+esc(p.name||"")+'</td><td>'+esc(p.reason||"")+'</td><td>'+esc(hpYen(p.price))+'<small>（'+esc(String(p.time||"").slice(0,5)||"—")+'）</small></td><td>'+mth(p)+'</td><td>'+esc(p.next||"")+'</td>'+
-            hpCell(p.r30,due,now.hm,isToday)+hpCell(p.rclose,"15:40",now.hm,isToday)+'</tr>';}).join("")+'</table>';};
+            hpCell(p.r30,due,now.hm,isToday)+hpCell(p.rclose,"15:40",now.hm,isToday)+'</tr>';}).join("")+'</tbody></table>';};
     const done=slots.filter(s=>s.status!=="まだ").slice().reverse();
     const cards=done.map((s,i)=>{const head='<div class="tp-hp-h"><b>'+esc(s.slot)+'</b><span class="'+st(s.status)+'">'+esc(s.status==="OK"?"固めた":s.status)+'</span>'+
-        (s.fixed_at?'<small>'+esc(String(s.fixed_at).slice(0,5))+'に固めた</small>':'')+(s.sha256?'<small class="tp-hp-sha" title="'+esc(s.sha256)+'">SHA-256 '+esc(String(s.sha256).slice(0,12))+'…</small>':'')+
+        (s.fixed_at?'<small>'+esc(String(s.fixed_at).slice(0,5))+(s.status==="OK"?'に固めた':'に記録なしと決めた')+'</small>':'')+(s.sha256?'<small class="tp-hp-sha" title="'+esc(s.sha256)+'">SHA-256 '+esc(String(s.sha256).slice(0,12))+'…</small>':'')+
         (s.future&&num(s.future.chg)!==null?'<small>先物 '+esc(hpPct(s.future.chg))+'</small>':'')+'</div>';
       const body=s.status==="OK"?side(s,"buy")+side(s,"short"):'<p class="tp-g">'+esc(s.status)+(s.note?'（'+esc(s.note)+'）':'')+'</p>';
       return '<details class="tp-hp-slot"'+(i<2?' open':'')+'><summary>'+head+'</summary>'+body+'</details>';}).join("");
     const S=hp.stats&&typeof hp.stats==="object"?hp.stats:{},sideName=k=>k==="buy"?"買い":"空売り";
-    const ftab=(rows,label)=>Array.isArray(rows)&&rows.length?'<table class="tp-rank"><tr><th>'+esc(label)+'</th><th>向き</th><th>30分後</th><th>引け</th></tr>'+rows.map(r=>'<tr><td><b>'+esc(label==="手法"&&HP_LET[r.key]?r.key+"（"+HP_LET[r.key]+"）":r.key)+'</b></td><td class="'+(r.side==="buy"?"tp-up":"tp-dn")+'">'+esc(sideName(r.side))+'</td>'+hpFig(r.after30,minN)+hpFig(r.close,minN)+'</tr>').join("")+'</table>':'<p class="tp-g">まだ記録がありません。</p>';
+    const ftab=(rows,label)=>Array.isArray(rows)&&rows.length?'<table class="tp-rank"><thead><tr><th>'+esc(label)+'</th><th>向き</th><th>30分後</th><th>引け</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+esc(label==="手法"&&HP_LET[r.key]?r.key+"（"+HP_LET[r.key]+"）":r.key)+'</b></td><td class="'+(r.side==="buy"?"tp-up":"tp-dn")+'">'+esc(sideName(r.side))+'</td>'+hpFig(r.after30,minN)+hpFig(r.close,minN)+'</tr>').join("")+'</tbody></table>':'<p class="tp-g">まだ記録がありません。</p>';
     const figs='<details class="tp-raw tp-hp-figs"><summary>成績（費用込み・'+esc(num(hp.stats_days)??0)+'日分・'+esc(num(hp.min_n)||30)+'回までは検証中）</summary>'+
       '<div class="tp-ph-t">手法ごと</div>'+ftab(S.by_method,"手法")+'<div class="tp-ph-t">時刻ごと</div>'+ftab(S.by_slot,"時刻")+'<div class="tp-ph-t">日ごと</div>'+ftab(S.by_day,"日")+
       '<p class="tp-g">'+esc(hp.cost_note||"")+'。寄り前の回は始値で入り、30分後は9:30の値段で数えます。値が無いものは0にせず外しています。</p></details>';
     const pt=x=>x&&num(x.n)?'<td class="'+cls(x.mean_pct)+'">'+esc(hpPct(x.mean_pct))+'<small> '+esc(num(x.n))+'回</small></td><td>'+esc(num(x.random_pct)===null?"—":num(x.random_pct).toFixed(1)+"%")+'</td><td class="'+cls(x.first_pct)+'">'+esc(hpPct(x.first_pct)??"—")+'</td><td class="'+cls(x.second_pct)+'">'+esc(hpPct(x.second_pct)??"—")+'</td><td>'+esc(x.verdict||"—")+'</td>':'<td colspan="5" class="tp-g">値なし</td>';
     const ptRows=past?[["寄り前（8:30・9:00）","pre"],["場中（9:30〜15:00）","intra"]].flatMap(([l,k])=>[["30分後","after30"],["引け","close"]].map(([e,ek])=>'<tr><td>'+esc(l)+'</td><td>'+esc(e)+'</td>'+pt(past[k]&&past[k][ek])+'</tr>')).join(""):'';
-    const pastBox=past?'<details class="tp-raw"><summary>今日より前の日で試した成績（'+esc(past.days||"—")+'）：'+esc(past.verdict||"—")+'</summary><table class="tp-rank"><tr><th>回</th><th>出口</th><th>1回平均</th><th>ランダムに勝つ</th><th>前半</th><th>後半</th><th>判定</th></tr>'+ptRows+'</table><p class="tp-g">'+esc(past.note||"")+'</p></details>':
+    const pastBox=past?'<details class="tp-raw"><summary>今日より前の日で試した成績（'+esc(past.days||"—")+'）：'+esc(past.verdict||"—")+'</summary><table class="tp-rank"><thead><tr><th>回</th><th>出口</th><th>1回平均</th><th>ランダムに勝つ</th><th>前半</th><th>後半</th><th>判定</th></tr></thead><tbody>'+ptRows+'</tbody></table><p class="tp-g">'+esc(past.note||"")+'</p></details>':
       '<p class="tp-g">今日より前の日で試した成績は、まだありません。</p>';
     return '<section class="tp-box tp-hp">'+title+bad+chips+(isToday&&!done.length?'<p class="tp-g">まだ最初の時刻（8:30）になっていません。</p>':'')+cards+figs+pastBox+
       '<p class="tp-g">決まり '+esc(hp.rules&&hp.rules.file||"")+'（'+esc(hp.rules&&hp.rules.fixed_at||"")+'に固定・SHA-256 '+esc(String(hp.rules&&hp.rules.sha256||"").slice(0,12))+'…）。灰色の「止める」は、アナリストの今日の最新の答えで止める手法です。'+esc(hp.note||"")+'</p></section>';

@@ -114,6 +114,12 @@ class HourlyPicks(unittest.TestCase):
         for s in ("08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "15:00"):
             self.assertIn("<b>%s</b>" % s, n)
         self.assertIn("記録なし（コクピットの値が古い・止まっている）", n)
+        # a slot with no record is not shown as "fixed" (固めた); its time says when it was decided
+        self.assertIn("08:30に記録なしと決めた", n)
+        self.assertNotIn("08:30に固めた", n)
+        # headers sit in <thead> so the card adapter does not turn them into a card of their own
+        self.assertIn('<table class="tp-rank tp-hp-t"><thead><tr><th>銘柄</th>', n)
+        self.assertIn("</tr></thead><tbody>", n)
         self.assertIn("値なし（日経225ミニ先物の値がありません（差が出せない））", n)
         self.assertIn("SHA-256 cdcdcdcdcdcd…", n)
         self.assertLess(n.index("<b>10:30</b><span"), n.index("<b>09:30</b><span"))
