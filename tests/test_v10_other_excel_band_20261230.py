@@ -117,5 +117,58 @@ class OtherExcelBand(unittest.TestCase):
         self.assertEqual(o["start"], {"open": False, "spoken": False})
 
 
+CTL_RAW = (ROOT / "downloads" / "AI_COCKPIT_CONTROLLER_V10.ps1").read_bytes()
+CTL = CTL_RAW.decode("ascii").replace("\r\n", "\n")
+BASE_EXITS = 6   # [Environment]::Exit calls in the controller, the same as before this change (the stop conditions and ways are not changed)
+
+
+class StopReasons(unittest.TestCase):
+    """OWNER 2026-12-30: when the watcher (the controller's supervision loop) stops everything, the time and the condition are
+    appended to a record file on the PC; a new start does not overwrite it; no account data and no file name."""
+
+    def fn(self):
+        i = CTL.index("function Write-StopReason(")
+        return CTL[i:CTL.index("\n}\n", i)]
+
+    def test_append_only_to_a_file_the_start_does_not_touch(self):
+        f = self.fn()
+        self.assertIn('[IO.File]::AppendAllText((Join-Path $Root "Logs\\V10_STOP_REASONS.log"), $line + "`r`n", [Text.UTF8Encoding]::new($false))', f)
+        self.assertIn("} catch { }", f)                          # an error in writing never changes the stop
+        self.assertEqual(CTL.count("V10_STOP_REASONS.log"), 2)  # the comment and the append: nothing else opens, moves or clears it
+        # the start moves Logs\\V10 aside (V10_backup_...), not the Logs folder itself
+        run = (ROOT / "downloads" / "RUN_AI_COCKPIT_V10.ps1").read_text(encoding="utf-8", errors="replace")
+        self.assertIn('$logDir = Join-Path $root "Logs\\V10"', run)
+        self.assertNotIn("Remove-Item", run[run.index('$logDir = Join-Path $root "Logs\\V10"'):run.index("Starting Controller V10...")])
+        for d in ("LAUNCH_AI_COCKPIT_V10.ps1", "RUN_AI_COCKPIT_V10.ps1", "START_AI_COCKPIT_V10.ps1", "STOP_AI_COCKPIT_V10.ps1"):
+            p = ROOT / "downloads" / d
+            if p.exists():
+                self.assertNotIn("V10_STOP_REASONS", p.read_text(encoding="utf-8", errors="replace"), d)
+
+    def test_every_stop_of_the_loop_writes_its_condition_first(self):
+        self.assertEqual(CTL.count("[Environment]::Exit("), BASE_EXITS)
+        loop = CTL[CTL.index("    # ---------------------------------------------------- supervision loop"):]
+        exits = [m.start() for m in re.finditer(r"\[Environment\]::Exit\(", loop)]
+        self.assertEqual(len(exits), 6)
+        for x in exits:
+            before = loop[max(0, x - 400):x]
+            self.assertIn("Write-StopReason ", before, loop[x - 200:x + 30])
+        for code in ('"CANONICAL_WORKBOOK_CONFLICT"', '"WORKBOOK_CLOSED"', '"EXIT_3"', '"EXIT_0"', '"STOPPED_ON_ERROR"'):
+            self.assertIn("Write-StopReason " + code, loop)
+        self.assertEqual(loop.count('Write-StopReason "EXIT_2"'), 3)
+        # the conditions themselves are the same as before
+        self.assertIn("if ($foreignExcelNow.Count -gt 0) {", loop)
+        self.assertIn("if (-not $stillOpen -and $excelMisses -ge 4) {", loop)
+
+    def test_no_account_data_no_file_name_no_window_title(self):
+        lines = [l for l in CTL.splitlines() if "Write-StopReason " in l and "function" not in l]
+        self.assertEqual(len(lines), 8)
+        for l in lines:
+            for bad in ("$WorkbookPath", "$WorkbookName", "MainWindowTitle", "$excelCmd", "Exception.Message", "position", "account",
+                        "$foreignExcel.", ".Id", "$state.excel_pid"):
+                self.assertNotIn(bad, l, l)
+        self.assertIn("error type=\" + [string]$_.Exception.GetType().FullName", CTL)
+        self.assertTrue(all(b < 128 for b in CTL_RAW))
+
+
 if __name__ == "__main__":
     unittest.main()
