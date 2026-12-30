@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T01:47:45.034381+09:00",
+  "updated_at": "2026-12-30T12:00:13.988484+09:00",
   "calendar": [
     {
       "code": "2354",
@@ -816,9 +816,9 @@
       },
       "momentum": {
         "available": true,
-        "last_close": 477.0,
-        "return_5d_pct": -0.83,
-        "return_20d_pct": -1.85,
+        "last_close": 481.0,
+        "return_5d_pct": 1.05,
+        "return_20d_pct": -0.41,
         "momentum_direction": "中立"
       }
     },
@@ -10593,7 +10593,7 @@
   "analysis_note": "上方修正等は表題で明示されたものだけ分類。方向不明の修正は要確認。確率や決算前の上昇予測は未算出。",
   "momentum_target_date": "2027-01-04",
   "momentum_validation": {
-    "resolved_n": 3508,
+    "resolved_n": 3509,
     "hit_rate_pct": 35.1,
     "min_n_threshold": 20,
     "status": "参考値（要検証）"
