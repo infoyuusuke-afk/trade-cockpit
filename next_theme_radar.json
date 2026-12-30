@@ -1,21 +1,21 @@
 {
   "schema_version": "next-theme-radar-0.2",
-  "updated_at": "2026-12-30T16:22:29.911821+09:00",
+  "updated_at": "2026-12-31T00:26:37.323492+09:00",
   "source_note": "ニュース集約RSSは一次資料ではない。価格・資金流入は取得済み証拠だけで採点。",
   "themes": [
     {
       "theme_id": "jpy-stablecoin",
       "theme": "円ステーブルコイン",
-      "status": "WATCH",
-      "score": 50,
+      "status": "NO_EVENT",
+      "score": 15,
       "score_breakdown": {
-        "novelty": 15,
-        "catalyst": 10,
+        "novelty": 0,
+        "catalyst": 0,
         "money_flow": 0,
         "japan_link": 15,
         "breadth": 0,
         "small_cap": 0,
-        "overseas_lead": 10,
+        "overseas_lead": 0,
         "price_confirmation": 0
       },
       "weights": {
@@ -28,22 +28,9 @@
         "overseas_lead": 10,
         "price_confirmation": 5
       },
-      "first_seen": "2026-12-29T20:42:19.139424+09:00",
-      "last_event_at": "2026-12-29T19:19:14+09:00",
-      "events": [
-        {
-          "title": "JPYC Stablecoin: 2,300 Partners, 3 Megabanks - shattered.io",
-          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNUXR2bGQzbjRzcnZIQ0tUNzc1OXdfNTloaVdZd3FiNjV1MldOOXpjQmZycnZvLTl6bG9vSlNOSExxQnNpQnhTZzhmUm1penZscTNZY1g2eWQxN3pJNEdld3dvNWpGaHBHNGRxdkJZRllRaHdHWTBENWZMRmJ1dmxZMFNXWktOSjREa1o0ekR1d1UwYnpnZU1TT0Zn?oc=5",
-          "published_at": "2026-12-29T19:19:14+09:00",
-          "source": "shattered.io"
-        },
-        {
-          "title": "Yen Stablecoin Issuer JPYC Brings Series B Total to JPY 6.6bn with Pegasus Tech Ventures Backing - Medium",
-          "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQSjhjc2ZNcFZ1RzFPQjdfSjdwbmJHS3ZkT3VPVkpwNl96YjdsT2hSQkRpaE8xSEJzb3h5UDF4LTlpbXI2TUpsZC1EVkxIT1ZUajk0VTdJYXNJalBReHp6eG9LMi1pRGJvS2IzSC0zOWlTZDVhdENoUjRBbFA1Y3A4SWxzXzZfSWhSeXJkZ2pUbGdpLU5hUUpxX2tQdkVRSmRHcGRRQXJQbmluTG9GMDNxa3RZdHdHVkRDcDJMVzgxT2Fxd2ZTdTh1QkxjZ3l6VmhTSEFHMEowdFRjdw?oc=5",
-          "published_at": "2026-12-29T19:01:56+09:00",
-          "source": "Medium"
-        }
-      ],
+      "first_seen": null,
+      "last_event_at": null,
+      "events": [],
       "stocks": [
         {
           "code": "3853",
@@ -81,18 +68,14 @@
       ],
       "reacting_stock_count": 0,
       "evidence": {
-        "news_fresh": true,
+        "news_fresh": false,
         "money_flow_fresh": false,
         "money_flow_anomaly": false,
         "tv_fresh": true,
         "money_flow_source": null
       },
       "emergency_display": false,
-      "handoff_codes": [
-        "3853",
-        "4072",
-        "4382"
-      ],
+      "handoff_codes": [],
       "trading_enabled": false,
       "real_submit_allowed": false
     }
