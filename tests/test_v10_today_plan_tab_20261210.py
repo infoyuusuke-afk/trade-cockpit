@@ -22,9 +22,10 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn('b.textContent="今日の作戦"', w)
         self.assertIn("nav.querySelector('.cockpit-tab[data-tab=\"methods\"]')", w)
 
-    def test_reads_only_the_two_safe_files(self):
+    def test_reads_only_the_safe_files(self):
+        # OWNER 2026-12-29 「今日の作戦タブに時間ごとの銘柄を足す版を作って」: the third file is /hourly_picks.json (its own test checks its flags)
         w = block()
-        self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z_]+\.json)"\)', w))), ["/methods_catalog.json", "/today_scenario.json"])
+        self.assertEqual(sorted(set(re.findall(r'get\("(/[a-z_]+\.json)"\)', w))), ["/hourly_picks.json", "/methods_catalog.json", "/today_scenario.json"])
         self.assertIn("s&&s.real_submit_allowed===false&&s.trade_instruction===false&&Array.isArray(s.items)", w)
         self.assertIn('c.schema_version==="100b-v10-methods-catalog-v1"&&c.real_submit_allowed===false&&c.trade_instruction===false', w)
 
@@ -94,8 +95,8 @@ class TodayPlanTab(unittest.TestCase):
         self.assertIn("並べただけで、合格の印でも売買の合図でもありません", w)
         # the order is kept on the screen only; the list shows even before the answers come
         self.assertIn("if(t&&Object.prototype.hasOwnProperty.call(RANKS,t.dataset.rk)){rankBy=t.dataset.rk;paint();}", w)
-        self.assertEqual(w.count("+rankBox(day);return;}"), 2)
-        self.assertIn("box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+raw+", w)
+        self.assertEqual(w.count("+rankBox(day)+hourlyBox(day,null,null);return;}"), 2)   # 2026-12-29: the stocks by time after the list
+        self.assertIn("box.innerHTML=head+phaseBox(day,main,u)+top+methods+rank+scen+hourlyBox(day,main,u)+raw+", w)
 
     def test_analyst_totals(self):
         # OWNER 2026-12-10 「アナリストの向きには通算の当たりも並べる」

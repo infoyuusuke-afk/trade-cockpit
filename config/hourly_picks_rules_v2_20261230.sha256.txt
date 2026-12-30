@@ -1,0 +1,3 @@
+796a618e335e75f82906b16b3f01c64d840bd5308f8b5601cf39132b98dc6ce6  hourly_picks_rules_v2_20261230.json
+fixed_at 2026-12-30 08:32 JST (before any v2 result was seen)
+changed from v1 (347889c8d56961e257dafaf49ce0ead51db9145018d9ae4aa7c66b854a11b82a): only results.close (audit 8203014965 item 2: a close is a price recorded at 15:30 or later, else no value). Selection conditions unchanged. v1 records are not mixed with v2.
