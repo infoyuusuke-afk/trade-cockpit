@@ -6421,6 +6421,11 @@ document.addEventListener("DOMContentLoaded",()=>{
 // (2) The gateway's /health counts Excel windows other than the V10 Excel in this Windows session (Safe Stop refuses to stop while
 //     one is open). When one appears, it is said once; it is said again only after it was closed and another one opened.
 // Voice and console only: nothing is stopped or changed, no order.
+// OWNER 2026-12-30 「コクピットが動いている間に別のExcelが起動したら、画面に赤い帯で『別のExcelが開いています』と出し、声で1回だけ
+// 知らせる。別のExcelは閉じない、触らない、ファイル名も記録しない。損切りの声は消さない。」: (2) also shows a red band while one is open.
+// Only the gateway's count is used (it is counted only while the V10 Excel is known, i.e. the cockpit is running); no name, window
+// title or file name is read, shown or kept. The voice is said once per appearance and waits while the real account's stop-loss band
+// is on (its voice comes first, nothing of it is cut); the band sits under the stop-loss band. A count that cannot be read changes nothing.
 document.addEventListener("DOMContentLoaded",()=>{
   const HOLIDAYS=["2026-11-23","2026-12-31","2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-22","2027-04-29",
     "2027-05-03","2027-05-04","2027-05-05","2027-07-19","2027-08-11","2027-09-20","2027-09-23","2027-10-11","2027-11-03","2027-11-23",
@@ -6448,15 +6453,38 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(n.hms>="08:05:00"){quotes.spoken=true;keep("cockpitQuoteCheckV1",quotes);
       say(s?"8時を過ぎても、MS2の値が動いていません。マーケットスピードとRSSを確かめてください。":"8時を過ぎても、MS2の値が読めません。マーケットスピードとRSSを確かめてください。");}
   }
-  let excelOpen=(load("cockpitOtherExcelV1")||{}).open===true;
+  // what was said survives the 15-minute reload; the old note (said = open) is read once
+  const old1=load("cockpitOtherExcelV1")||{};
+  let xl=Object.assign({open:old1.open===true,spoken:old1.open===true},load("cockpitOtherExcelV2")||{});
+  // s = {open, spoken}, c = the count (null = unknown), stopOn = the stop-loss band is on; returns the next state and whether to speak
+  function excelStep(s,c,stopOn){
+    if(c===null||c===undefined||c===""||!Number.isFinite(Number(c)))return {open:s.open,spoken:s.spoken,say:false};   // unknown: nothing changes
+    if(Number(c)<=0)return {open:false,spoken:false,say:false};
+    const spoken=s.open?s.spoken:false,go=!spoken&&!stopOn;
+    return {open:true,spoken:spoken||go,say:go};
+  }
+  const XL_TEXT="別のExcelが開いています";
+  function excelBand(open){
+    let el=document.getElementById("other-excel-band");
+    if(!open){if(el)el.style.display="none";return;}
+    const stop=document.getElementById("stop-loss-band");
+    if(!el){el=document.createElement("div");el.id="other-excel-band";el.setAttribute("role","alert");
+      el.style.cssText="position:sticky;top:0;z-index:9998;background:#B71C1C;color:#fff;font-size:18px;font-weight:800;padding:6px 12px;text-align:center";
+      el.textContent=XL_TEXT+"（AIコクピットのExcelではありません。コクピットはそのExcelに何もしません）";}
+    if(stop&&el.previousElementSibling!==stop)stop.insertAdjacentElement("afterend",el);else if(!stop&&el.parentElement!==document.body)document.body.prepend(el);
+    el.style.top=(stop&&stop.style.display!=="none"?stop.offsetHeight:0)+"px";   // under the stop-loss band, never over it
+    el.style.display="block";
+  }
   async function excelCheck(){
     let h=null;try{const r=await fetch("/health?t="+Date.now(),{cache:"no-store"});h=r.ok?await r.json():null;}catch(_){h=null;}
     const c=h&&h.runtime?h.runtime.other_excel_count:null;
-    if(c===null||c===undefined||!Number.isFinite(Number(c)))return;   // unknown: no voice, the state is kept
-    if(Number(c)>0&&!excelOpen){excelOpen=true;keep("cockpitOtherExcelV1",{open:true});say("AIコクピット以外のExcelが開いています。止める前に、そのExcelを閉じてください。");}
-    else if(Number(c)===0&&excelOpen){excelOpen=false;keep("cockpitOtherExcelV1",{open:false});}
+    const g=typeof window.realGuardFresh==="function"?window.realGuardFresh():null,stopOn=!!(g&&Array.isArray(g.stop)&&g.stop.length);
+    const n=excelStep(xl,c,stopOn);
+    if(n.open!==xl.open||n.spoken!==xl.spoken){xl={open:n.open,spoken:n.spoken};keep("cockpitOtherExcelV2",xl);}
+    excelBand(xl.open);
+    if(n.say)say(XL_TEXT+"。止める前に、そのExcelを閉じてください。");
   }
-  setInterval(quoteCheck,30000);setInterval(excelCheck,60000);quoteCheck();excelCheck();
+  setInterval(quoteCheck,30000);setInterval(excelCheck,30000);setInterval(()=>{if(xl.open)excelBand(true);},2000);quoteCheck();excelCheck();
 });
 </script>
 <script>

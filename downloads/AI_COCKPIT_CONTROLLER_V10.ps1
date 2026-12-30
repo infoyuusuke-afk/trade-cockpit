@@ -252,6 +252,17 @@ function Wait-CloseOrTimeout([int]$Seconds = 120) {
         }
     } catch { }
 }
+# OWNER 2026-12-30: when the supervision loop stops everything, the time and the condition are appended to a record file on
+# the PC (Logs\V10_STOP_REASONS.log; the start moves only Logs\V10 aside). It is only appended to: a new start does not overwrite or move it.
+# One line per event: time, a fixed code, a short fixed text and counts. No account data, no file or workbook name, no window
+# title. Writing it never changes when or how anything is stopped (any error is ignored).
+function Write-StopReason([string]$Code, [string]$Text) {
+    try {
+        $line = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss") + "`t" + $Code + "`t" + $Text
+        [IO.File]::AppendAllText((Join-Path $Root "Logs\V10_STOP_REASONS.log"), $line + "`r`n", [Text.UTF8Encoding]::new($false))
+    } catch { }
+}
+
 function Save-State($state) {
     $tmp = $StateFile + "." + $PID + ".tmp"
     $json = ($state | ConvertTo-Json -Depth 6)
@@ -1546,6 +1557,7 @@ try {
         $foreignExcelNow = @(Get-CanonicalWorkbookConflicts $WorkbookPath $WorkbookName $allowedExcelPids)
         if ($foreignExcelNow.Count -gt 0) {
             Write-Status "CANONICAL WORKBOOK CONFLICT - FAIL-CLOSED SAFETY STOP." Red
+            Write-StopReason "CANONICAL_WORKBOOK_CONFLICT" ("another Excel process has the cockpit workbook open; stopping everything this controller started; other Excel processes=" + $foreignExcelNow.Count)
             foreach ($foreignExcel in $foreignExcelNow) {
                 Write-Status ("  leaving foreign Excel untouched: PID " + $foreignExcel.Id + " / " + $foreignExcel.MainWindowTitle) Yellow
             }
@@ -1567,6 +1579,7 @@ try {
             }
 
             Save-State $state
+            Write-StopReason "EXIT_3" ("after the workbook conflict; owned Excel stopped=" + [bool]$ownedExcelStopped)
             [Environment]::Exit(3)
         }
 
@@ -1586,6 +1599,7 @@ try {
             }
             if (-not $stillOpen -and $excelMisses -ge 4) {
                 Write-Status "Workbook close detected - stopping managed processes..." Yellow
+                Write-StopReason "WORKBOOK_CLOSED" ("the cockpit Excel window was not seen in 4 checks in a row; stopping everything this controller started; Excel process present=" + ($null -ne $xp))
                 Stop-OwnedJobBridge $PORT_COLLECTOR ([int]$state.collector_pid) "Collector JSON" | Out-Null
                 Stop-OwnedJobBridge $PORT_WATCHER ([int]$state.watcher_pid) "Watcher JSON" | Out-Null
                 Stop-ManagedWorkersOnWorkbookClose $state
@@ -1668,6 +1682,7 @@ try {
                             ) Red
 
                             Save-State $state
+                            Write-StopReason "EXIT_2" "after the workbook close; the verified hidden cockpit Excel did not end"
                             [Environment]::Exit(2)
                         }
 
@@ -1692,6 +1707,7 @@ try {
                         # Keep state for diagnosis instead of deleting our
                         # only ownership evidence.
                         Save-State $state
+                        Write-StopReason "EXIT_2" ("after the workbook close; the remaining Excel was not verified as ours and was not stopped; hidden=" + $isHidden + ", canonical=" + $isCanonicalWorkbook + ", child=" + $isControllerChild + ", other Excel=" + $otherExcelPresent)
                         [Environment]::Exit(2)
                     }
                 }
@@ -1707,6 +1723,7 @@ try {
                     ) Red
 
                     Save-State $state
+                    Write-StopReason "EXIT_2" "after the workbook close; the tracked Excel still exists"
                     [Environment]::Exit(2)
                 }
 
@@ -1715,6 +1732,7 @@ try {
                 Remove-Item -LiteralPath $StateFile -Force -ErrorAction SilentlyContinue
                 Write-Status "Managed-worker shutdown requested. Review the process checks for any remaining processes." Green
                 Start-Sleep -Seconds 2
+                Write-StopReason "EXIT_0" "after the workbook close; the tracked cockpit Excel is gone"
                 [Environment]::Exit(0)
             }
         }
@@ -1942,6 +1960,7 @@ try {
     Write-Host ""
     try { Add-Content -LiteralPath (Join-Path $LogDir "controller_stopped_on_error.log") -Value ((Get-Date).ToString("yyyy-MM-dd HH:mm:ss") + " " + [string]$_.Exception.Message) -Encoding UTF8 } catch { }
     Write-Host "The cause above is also kept in controller_stopped_on_error.log in the log folder." -ForegroundColor Cyan
+    Write-StopReason "STOPPED_ON_ERROR" ("the controller stopped on an error; error type=" + [string]$_.Exception.GetType().FullName)
     Wait-CloseOrTimeout 120
     [Environment]::Exit(1)
 }
