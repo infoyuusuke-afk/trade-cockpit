@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 23:40:11 JST",
+  "updated_at": "2026-12-31 23:52:07 JST",
   "source": "固定監視リスト（JPX取得失敗）",
   "universe_count": 100,
   "scanned_count": 100,
@@ -12776,8 +12776,8 @@
   "overnight_short": [],
   "investor_regime": {
     "model_version": "investor-regime-1.2.0",
-    "generated_at": "2026-12-30T23:40:05+09:00",
-    "decision_at": "2026-12-30T23:40:05+09:00",
+    "generated_at": "2026-12-31T23:51:58+09:00",
+    "decision_at": "2026-12-31T23:51:58+09:00",
     "source": {
       "equity_page": "https://www.jpx.co.jp/markets/statistics-equities/investor-type/index.html",
       "derivative_page": "https://www.jpx.co.jp/markets/statistics-derivatives/sector/index.html",
@@ -23712,5 +23712,5 @@
   "daily_capitulation_reversals": [],
   "note": "日足終値ベース。準備足高値を翌日以降に上抜いた場合のみIN。最終判断は板・出来高・会社IRで確認。",
   "horizon": "day",
-  "tagged_at": "2026-12-30 23:43:04 JST"
+  "tagged_at": "2026-12-31 23:54:38 JST"
 }
