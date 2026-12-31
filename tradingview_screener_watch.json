@@ -1,6 +1,6 @@
 {
   "schema_version": "tradingview-screener-watch-1.0",
-  "updated_at": "2026-12-31 18:53:06 JST",
+  "updated_at": "2026-12-31 22:31:09 JST",
   "source": "TradingViewスクリーナー（非公式・無保証API、scanner.tradingview.com）",
   "note": "参考・未検証。MS2 RSSのリアルタイムデータではない。$buy/$short判定・音声通知には一切使用しない。固定100銘柄ウォッチリストに無い銘柄はalready_watched=falseで示すのみで、ウォッチリストへの自動追加は行わない。market_ranking_watch.py（Yahoo!ファイナンス版）とは独立した別実装で、互いのフォールバックとして併存させる。",
   "rankings": {
@@ -51,7 +51,7 @@
           "vwap": 1951,
           "high": 2107,
           "low": 1639,
-          "market_cap": 13469210595,
+          "market_cap": 16625440376.999998,
           "sector": "Communications",
           "already_watched": false
         },
@@ -344,7 +344,7 @@
           "vwap": 1083,
           "high": 1220,
           "low": 1000,
-          "market_cap": 67214974548,
+          "market_cap": 53698919884,
           "sector": "Finance",
           "already_watched": false
         },
@@ -360,7 +360,7 @@
           "vwap": 398.6666666666667,
           "high": 430,
           "low": 374,
-          "market_cap": 14885250340,
+          "market_cap": 13112400299,
           "sector": "Finance",
           "already_watched": false
         },
@@ -408,7 +408,7 @@
           "vwap": 721.6666666666666,
           "high": 759,
           "low": 703,
-          "market_cap": 18768389294,
+          "market_cap": 16872349966.000002,
           "sector": "Industrial Services",
           "already_watched": false
         },
@@ -424,7 +424,7 @@
           "vwap": 259.3333333333333,
           "high": 303,
           "low": 237,
-          "market_cap": 3220336294,
+          "market_cap": 2925343657,
           "sector": "Technology Services",
           "already_watched": false
         },
@@ -552,7 +552,7 @@
           "vwap": 1125.6666666666667,
           "high": 1148,
           "low": 1111,
-          "market_cap": 111354162712,
+          "market_cap": 107229934464,
           "sector": "Retail Trade",
           "already_watched": false
         },
@@ -616,7 +616,7 @@
           "vwap": 6948.666666666667,
           "high": 7190,
           "low": 6745,
-          "market_cap": 683468007660,
+          "market_cap": 665274281822,
           "sector": "Producer Manufacturing",
           "already_watched": true
         },
@@ -749,7 +749,7 @@
           "vwap": 1951,
           "high": 2107,
           "low": 1639,
-          "market_cap": 13469210595,
+          "market_cap": 16625440376.999998,
           "sector": "Communications",
           "already_watched": false
         },
@@ -941,7 +941,7 @@
           "vwap": 119.33333333333333,
           "high": 131,
           "low": 110,
-          "market_cap": 1697658035,
+          "market_cap": 1712293018,
           "sector": "Electronic Technology",
           "already_watched": false
         },
@@ -957,7 +957,7 @@
           "vwap": 3956.666666666666,
           "high": 4130,
           "low": 3675,
-          "market_cap": 119565818863,
+          "market_cap": 120604231682,
           "sector": "Health Technology",
           "already_watched": false
         },
@@ -994,7 +994,7 @@
           "vwap": 3956.666666666666,
           "high": 4130,
           "low": 3675,
-          "market_cap": 119565818863,
+          "market_cap": 120604231682,
           "sector": "Health Technology",
           "already_watched": false
         },
@@ -1154,7 +1154,7 @@
           "vwap": 259.3333333333333,
           "high": 303,
           "low": 237,
-          "market_cap": 3220336294,
+          "market_cap": 2925343657,
           "sector": "Technology Services",
           "already_watched": false
         },
@@ -1202,7 +1202,7 @@
           "vwap": 1083,
           "high": 1220,
           "low": 1000,
-          "market_cap": 67214974548,
+          "market_cap": 53698919884,
           "sector": "Finance",
           "already_watched": false
         },
@@ -1218,7 +1218,7 @@
           "vwap": 721.6666666666666,
           "high": 759,
           "low": 703,
-          "market_cap": 18768389294,
+          "market_cap": 16872349966.000002,
           "sector": "Industrial Services",
           "already_watched": false
         },
@@ -1250,7 +1250,7 @@
           "vwap": 1060,
           "high": 1150,
           "low": 1005,
-          "market_cap": 7950996593,
+          "market_cap": 7881790626,
           "sector": "Technology Services",
           "already_watched": false
         },
@@ -1266,7 +1266,7 @@
           "vwap": 57.666666666666664,
           "high": 60,
           "low": 55,
-          "market_cap": 3989436401,
+          "market_cap": 4059426514,
           "sector": "Health Technology",
           "already_watched": false
         },
@@ -1282,7 +1282,7 @@
           "vwap": 398.6666666666667,
           "high": 430,
           "low": 374,
-          "market_cap": 14885250340,
+          "market_cap": 13112400299,
           "sector": "Finance",
           "already_watched": false
         },
@@ -1367,7 +1367,7 @@
           "vwap": 37470,
           "high": 37900,
           "low": 36810,
-          "market_cap": 3392520519257,
+          "market_cap": 3379075920105,
           "sector": "Electronic Technology",
           "already_watched": true
         },
@@ -1383,7 +1383,7 @@
           "vwap": 2511.8333333333335,
           "high": 2563,
           "low": 2419,
-          "market_cap": 4426152484863,
+          "market_cap": 4481435515503,
           "sector": "Producer Manufacturing",
           "already_watched": true
         },
@@ -1447,7 +1447,7 @@
           "vwap": 6948.666666666667,
           "high": 7190,
           "low": 6745,
-          "market_cap": 683468007660,
+          "market_cap": 665274281822,
           "sector": "Producer Manufacturing",
           "already_watched": true
         },
@@ -1607,7 +1607,7 @@
           "vwap": 3956.666666666666,
           "high": 4130,
           "low": 3675,
-          "market_cap": 119565818863,
+          "market_cap": 120604231682,
           "sector": "Health Technology",
           "already_watched": false
         },
@@ -1707,7 +1707,7 @@
       "vwap": 32.666666666666664,
       "high": 33,
       "low": 32,
-      "market_cap": 8735179688,
+      "market_cap": 9008154053,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -1755,7 +1755,7 @@
       "vwap": 596.4333333333333,
       "high": 600.4,
       "low": 591.7,
-      "market_cap": 17051427033284.002,
+      "market_cap": 17306444612344.998,
       "sector": "Finance",
       "already_watched": false
     },
@@ -1771,7 +1771,7 @@
       "vwap": 2511.8333333333335,
       "high": 2563,
       "low": 2419,
-      "market_cap": 4426152484863,
+      "market_cap": 4481435515503,
       "sector": "Producer Manufacturing",
       "already_watched": true
     },
@@ -1819,7 +1819,7 @@
       "vwap": 270.3666666666666,
       "high": 274.4,
       "low": 265.4,
-      "market_cap": 938079400410,
+      "market_cap": 948568548115,
       "sector": "Consumer Durables",
       "already_watched": false
     },
@@ -2059,7 +2059,7 @@
       "vwap": 1951,
       "high": 2107,
       "low": 1639,
-      "market_cap": 13469210595,
+      "market_cap": 16625440376.999998,
       "sector": "Communications",
       "already_watched": false
     },
@@ -2075,7 +2075,7 @@
       "vwap": 1312,
       "high": 1345,
       "low": 1274,
-      "market_cap": 751382857849,
+      "market_cap": 755974960876,
       "sector": "Non-Energy Minerals",
       "already_watched": false
     },
@@ -2139,7 +2139,7 @@
       "vwap": 601.2666666666667,
       "high": 607,
       "low": 596.8,
-      "market_cap": 1317677988950,
+      "market_cap": 1312428222656,
       "sector": "Retail Trade",
       "already_watched": true
     },
@@ -2171,7 +2171,7 @@
       "vwap": 6948.666666666667,
       "high": 7190,
       "low": 6745,
-      "market_cap": 683468007660,
+      "market_cap": 665274281822,
       "sector": "Producer Manufacturing",
       "already_watched": true
     },
@@ -2235,7 +2235,7 @@
       "vwap": 3956.666666666666,
       "high": 4130,
       "low": 3675,
-      "market_cap": 119565818863,
+      "market_cap": 120604231682,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -2267,7 +2267,7 @@
       "vwap": 2390.5,
       "high": 2408,
       "low": 2370.5,
-      "market_cap": 18439046524658,
+      "market_cap": 18614063840332,
       "sector": "Distribution Services",
       "already_watched": false
     },
@@ -2331,7 +2331,7 @@
       "vwap": 2600.3333333333335,
       "high": 2684,
       "low": 2521,
-      "market_cap": 149482582169,
+      "market_cap": 152119476013,
       "sector": "Industrial Services",
       "already_watched": false
     },
@@ -2363,7 +2363,7 @@
       "vwap": 1083,
       "high": 1220,
       "low": 1000,
-      "market_cap": 67214974548,
+      "market_cap": 53698919884,
       "sector": "Finance",
       "already_watched": false
     },
@@ -2459,7 +2459,7 @@
       "vwap": 3001.3333333333335,
       "high": 3023,
       "low": 2958,
-      "market_cap": 7003902099609,
+      "market_cap": 7057598682373,
       "sector": "Consumer Durables",
       "already_watched": true
     },
@@ -2619,7 +2619,7 @@
       "vwap": 2862.5,
       "high": 2893,
       "low": 2838,
-      "market_cap": 3047434579834,
+      "market_cap": 3028351670654,
       "sector": "Producer Manufacturing",
       "already_watched": true
     },
@@ -2635,7 +2635,7 @@
       "vwap": 59,
       "high": 63,
       "low": 55,
-      "market_cap": 8829496826,
+      "market_cap": 9302505585,
       "sector": "Technology Services",
       "already_watched": false
     },
@@ -2811,7 +2811,7 @@
       "vwap": 1829.333333333333,
       "high": 1840.5,
       "low": 1814.5,
-      "market_cap": 6530773019531,
+      "market_cap": 6602816847656,
       "sector": "Finance",
       "already_watched": false
     },
@@ -2843,7 +2843,7 @@
       "vwap": 1663,
       "high": 1675,
       "low": 1654.5,
-      "market_cap": 4429755322266,
+      "market_cap": 4455259974121,
       "sector": "Finance",
       "already_watched": false
     },
@@ -2859,7 +2859,7 @@
       "vwap": 259.3333333333333,
       "high": 303,
       "low": 237,
-      "market_cap": 3220336294,
+      "market_cap": 2925343657,
       "sector": "Technology Services",
       "already_watched": false
     },
@@ -2891,7 +2891,7 @@
       "vwap": 1652.5,
       "high": 1660.5,
       "low": 1644.5,
-      "market_cap": 4556012726562,
+      "market_cap": 4557391665039,
       "sector": "Finance",
       "already_watched": false
     },
@@ -2923,7 +2923,7 @@
       "vwap": 4296.333333333333,
       "high": 4362,
       "low": 4219,
-      "market_cap": 7282598876221,
+      "market_cap": 7473424478027,
       "sector": "Technology Services",
       "already_watched": true
     },
@@ -2971,7 +2971,7 @@
       "vwap": 6147.333333333333,
       "high": 6179,
       "low": 6094,
-      "market_cap": 10846161110596,
+      "market_cap": 10952687492432,
       "sector": "Consumer Non-Durables",
       "already_watched": false
     },
@@ -3003,7 +3003,7 @@
       "vwap": 1060,
       "high": 1150,
       "low": 1005,
-      "market_cap": 7950996593,
+      "market_cap": 7881790626,
       "sector": "Technology Services",
       "already_watched": false
     },
@@ -3035,7 +3035,7 @@
       "vwap": 1081.8333333333333,
       "high": 1092.5,
       "low": 1075.5,
-      "market_cap": 664475472687,
+      "market_cap": 665092728119,
       "sector": "Consumer Durables",
       "already_watched": false
     },
@@ -3051,7 +3051,7 @@
       "vwap": 1373.3333333333333,
       "high": 1396,
       "low": 1329.5,
-      "market_cap": 354174707794,
+      "market_cap": 372752173599,
       "sector": "Technology Services",
       "already_watched": true
     },
@@ -3243,7 +3243,7 @@
       "vwap": 2927.1666666666665,
       "high": 2944.5,
       "low": 2897,
-      "market_cap": 10646426389038,
+      "market_cap": 10836244965820,
       "sector": "Communications",
       "already_watched": true
     },
@@ -3291,7 +3291,7 @@
       "vwap": 2971,
       "high": 2987.5,
       "low": 2942,
-      "market_cap": 3923491298279,
+      "market_cap": 3930077652649,
       "sector": "Electronic Technology",
       "already_watched": true
     },
@@ -3355,7 +3355,7 @@
       "vwap": 37470,
       "high": 37900,
       "low": 36810,
-      "market_cap": 3392520519257,
+      "market_cap": 3379075920105,
       "sector": "Electronic Technology",
       "already_watched": true
     },
@@ -3403,7 +3403,7 @@
       "vwap": 1760,
       "high": 1776,
       "low": 1745,
-      "market_cap": 2652834445862,
+      "market_cap": 2674884373901,
       "sector": "Consumer Non-Durables",
       "already_watched": false
     },
@@ -3419,7 +3419,7 @@
       "vwap": 5514.333333333333,
       "high": 5546,
       "low": 5469,
-      "market_cap": 5707218997192,
+      "market_cap": 5762466961914,
       "sector": "Finance",
       "already_watched": false
     },
@@ -3467,7 +3467,7 @@
       "vwap": 6306.333333333333,
       "high": 6393,
       "low": 6251,
-      "market_cap": 5854277550659,
+      "market_cap": 5803411000061,
       "sector": "Producer Manufacturing",
       "already_watched": true
     },
@@ -3483,7 +3483,7 @@
       "vwap": 3059,
       "high": 3080,
       "low": 3030,
-      "market_cap": 5486254392700,
+      "market_cap": 5580876359009,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -3595,7 +3595,7 @@
       "vwap": 398.6666666666667,
       "high": 430,
       "low": 374,
-      "market_cap": 14885250340,
+      "market_cap": 13112400299,
       "sector": "Finance",
       "already_watched": false
     },
@@ -3611,7 +3611,7 @@
       "vwap": 7530,
       "high": 7627,
       "low": 7387,
-      "market_cap": 2913318066467,
+      "market_cap": 3023879664551,
       "sector": "Transportation",
       "already_watched": true
     },
@@ -3627,7 +3627,7 @@
       "vwap": 2756.8333333333335,
       "high": 2779,
       "low": 2732,
-      "market_cap": 1815422328003,
+      "market_cap": 1824679626343,
       "sector": "Finance",
       "already_watched": false
     },
@@ -3643,7 +3643,7 @@
       "vwap": 1613.5,
       "high": 1623.5,
       "low": 1608,
-      "market_cap": 1781975843262,
+      "market_cap": 1781422262695,
       "sector": "Finance",
       "already_watched": false
     },
@@ -3771,7 +3771,7 @@
       "vwap": 2565.6666666666665,
       "high": 2582,
       "low": 2557,
-      "market_cap": 2867084293945,
+      "market_cap": 2852587173828,
       "sector": "Producer Manufacturing",
       "already_watched": false
     },
@@ -3787,7 +3787,7 @@
       "vwap": 2752.5,
       "high": 2781.5,
       "low": 2728.5,
-      "market_cap": 4061705889404,
+      "market_cap": 4059489607544,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -3819,7 +3819,7 @@
       "vwap": 119.33333333333333,
       "high": 131,
       "low": 110,
-      "market_cap": 1697658035,
+      "market_cap": 1712293018,
       "sector": "Electronic Technology",
       "already_watched": false
     },
@@ -3883,7 +3883,7 @@
       "vwap": 57.666666666666664,
       "high": 60,
       "low": 55,
-      "market_cap": 3989436401,
+      "market_cap": 4059426514,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -3995,7 +3995,7 @@
       "vwap": 2378,
       "high": 2428,
       "low": 2299,
-      "market_cap": 151911022369,
+      "market_cap": 158564540695,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -4011,7 +4011,7 @@
       "vwap": 2927.666666666666,
       "high": 2948,
       "low": 2908,
-      "market_cap": 2360771657593,
+      "market_cap": 2371303583313,
       "sector": "Consumer Non-Durables",
       "already_watched": false
     },
@@ -4107,7 +4107,7 @@
       "vwap": 37.666666666666664,
       "high": 39,
       "low": 36,
-      "market_cap": 14123826355,
+      "market_cap": 14505551392,
       "sector": "Commercial Services",
       "already_watched": false
     },
@@ -4395,7 +4395,7 @@
       "vwap": 861.3333333333335,
       "high": 886,
       "low": 845,
-      "market_cap": 26860496492,
+      "market_cap": 26365941896,
       "sector": "Process Industries",
       "already_watched": false
     },
@@ -4491,7 +4491,7 @@
       "vwap": 347.56666666666666,
       "high": 349.5,
       "low": 346.6,
-      "market_cap": 339637401123,
+      "market_cap": 338271049719,
       "sector": "Finance",
       "already_watched": false
     },
@@ -4619,7 +4619,7 @@
       "vwap": 1886,
       "high": 1908.5,
       "low": 1860,
-      "market_cap": 1566319632660,
+      "market_cap": 1587321504913,
       "sector": "Consumer Services",
       "already_watched": false
     },
@@ -4667,7 +4667,7 @@
       "vwap": 1255.8333333333333,
       "high": 1273.5,
       "low": 1246.5,
-      "market_cap": 639268429382,
+      "market_cap": 632424556427,
       "sector": "Technology Services",
       "already_watched": false
     },
@@ -4731,7 +4731,7 @@
       "vwap": 45.666666666666664,
       "high": 47,
       "low": 44,
-      "market_cap": 5415031357,
+      "market_cap": 5535365387,
       "sector": "Health Technology",
       "already_watched": false
     },
@@ -4747,7 +4747,7 @@
       "vwap": 2269.3333333333335,
       "high": 2283.5,
       "low": 2253.5,
-      "market_cap": 2269626187531,
+      "market_cap": 2291318547180,
       "sector": "Finance",
       "already_watched": false
     },
@@ -4763,7 +4763,7 @@
       "vwap": 1013.6666666666666,
       "high": 1027,
       "low": 1000,
-      "market_cap": 142192504883,
+      "market_cap": 144183199951,
       "sector": "Electronic Technology",
       "already_watched": true
     },
@@ -4795,7 +4795,7 @@
       "vwap": 2834.6666666666665,
       "high": 2859.5,
       "low": 2802.5,
-      "market_cap": 3000241513672,
+      "market_cap": 3038733564453,
       "sector": "Utilities",
       "already_watched": false
     },
@@ -4811,7 +4811,7 @@
       "vwap": 3610.3333333333335,
       "high": 3632,
       "low": 3578,
-      "market_cap": 1703553866913,
+      "market_cap": 1723545278595,
       "sector": "Transportation",
       "already_watched": false
     },
@@ -4859,7 +4859,7 @@
       "vwap": 2954.1666666666665,
       "high": 2974,
       "low": 2927.5,
-      "market_cap": 2094432676758,
+      "market_cap": 2118037963074,
       "sector": "Consumer Durables",
       "already_watched": false
     },
@@ -4923,7 +4923,7 @@
       "vwap": 7418.666666666667,
       "high": 7473,
       "low": 7316,
-      "market_cap": 6383104618164,
+      "market_cap": 6514849943115,
       "sector": "Finance",
       "already_watched": false
     },
@@ -4939,7 +4939,7 @@
       "vwap": 2362.6666666666665,
       "high": 2382,
       "low": 2350,
-      "market_cap": 1621782929199,
+      "market_cap": 1612883318359,
       "sector": "Finance",
       "already_watched": false
     },
@@ -5051,7 +5051,7 @@
       "vwap": 721.6666666666666,
       "high": 759,
       "low": 703,
-      "market_cap": 18768389294,
+      "market_cap": 16872349966.000002,
       "sector": "Industrial Services",
       "already_watched": false
     },
@@ -5147,7 +5147,7 @@
       "vwap": 1663.6666666666667,
       "high": 1713,
       "low": 1595,
-      "market_cap": 65944828125,
+      "market_cap": 70066379883,
       "sector": "Commercial Services",
       "already_watched": false
     },
@@ -5163,7 +5163,7 @@
       "vwap": 1824.3333333333333,
       "high": 1838.5,
       "low": 1807,
-      "market_cap": 1948098240601,
+      "market_cap": 1959895147095,
       "sector": "Finance",
       "already_watched": false
     },
@@ -5227,7 +5227,7 @@
       "vwap": 3709.3333333333335,
       "high": 3737,
       "low": 3684,
-      "market_cap": 1722219556274,
+      "market_cap": 1695688683960,
       "sector": "Producer Manufacturing",
       "already_watched": false
     },
@@ -5323,7 +5323,7 @@
       "vwap": 1125.6666666666667,
       "high": 1148,
       "low": 1111,
-      "market_cap": 111354162712,
+      "market_cap": 107229934464,
       "sector": "Retail Trade",
       "already_watched": false
     },
@@ -5371,7 +5371,7 @@
       "vwap": 3744,
       "high": 3782,
       "low": 3720,
-      "market_cap": 3441394456787,
+      "market_cap": 3445088922119,
       "sector": "Finance",
       "already_watched": false
     },
@@ -5387,7 +5387,7 @@
       "vwap": 2007.5,
       "high": 2018,
       "low": 1989,
-      "market_cap": 521205903168,
+      "market_cap": 529748107834,
       "sector": "Consumer Durables",
       "already_watched": false
     },
@@ -5755,7 +5755,7 @@
       "vwap": 6192.666666666667,
       "high": 6256,
       "low": 6110,
-      "market_cap": 1700871660187,
+      "market_cap": 1694053992798,
       "sector": "Non-Energy Minerals",
       "already_watched": true
     },
@@ -5851,7 +5851,7 @@
       "vwap": 1261.8333333333333,
       "high": 1272,
       "low": 1255,
-      "market_cap": 901664951416,
+      "market_cap": 905261540771,
       "sector": "Finance",
       "already_watched": false
     },
@@ -5931,7 +5931,7 @@
       "vwap": 3755,
       "high": 3778,
       "low": 3730,
-      "market_cap": 1625666791992,
+      "market_cap": 1641836058472,
       "sector": "Transportation",
       "already_watched": false
     },
@@ -6315,7 +6315,7 @@
       "vwap": 513.3333333333334,
       "high": 524,
       "low": 501,
-      "market_cap": 24423328686,
+      "market_cap": 23958122425,
       "sector": "Commercial Services",
       "already_watched": false
     },
